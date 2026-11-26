@@ -1,0 +1,129 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+
+import ContentLayout from "@/components/cards/ContentLayout";
+import { Badge } from "@/components/ui/badge";
+import { ResponsiveTable, type TableColumn } from "@/components/tables/ResponsiveTable";
+import { useUserList } from "@/hooks/useUsers";
+import { roleLabel } from "@/lib/rbac/roles";
+import type { UserResponseDto } from "@/types/dto/users/users.dto";
+
+export function DirectoryClient() {
+  const router = useRouter();
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+  const [q, setQ] = useState("");
+  const [orderBy, setOrderBy] = useState<"fullName" | "email">("fullName");
+  const [order, setOrder] = useState<"ASC" | "DESC">("ASC");
+  const [status, setStatus] = useState("");
+
+  const { data, isPending, error } = useUserList({
+    page,
+    limit: pageSize,
+    order,
+    orderBy,
+    q: q.trim() || undefined,
+    isActive: status === "true" ? true : status === "false" ? false : undefined,
+  });
+
+  const columns = useMemo<TableColumn<UserResponseDto>[]>(
+    () => [
+      {
+        key: "fullName",
+        label: "Nom",
+        priority: "high",
+        sortable: true,
+        sortKey: "fullName",
+      },
+      {
+        key: "email",
+        label: "Email",
+        priority: "high",
+        sortable: true,
+        sortKey: "email",
+      },
+      {
+        key: "roles",
+        label: "Rôles",
+        priority: "medium",
+        render: (_value, row) => (
+          <div className="flex flex-wrap gap-1">
+            {row.roles.map((role) => (
+              <Badge key={role} variant="secondary">
+                {roleLabel(role)}
+              </Badge>
+            ))}
+          </div>
+        ),
+      },
+      {
+        key: "isActive",
+        label: "Statut",
+        priority: "high",
+        filter: {
+          values: [
+            { label: "Actif", value: "true" },
+            { label: "Inactif", value: "false" },
+          ],
+        },
+        render: (_value, row) => (row.isActive ? "Actif" : "Inactif"),
+      },
+    ],
+    [],
+  );
+
+  return (
+    <ContentLayout
+      title="Collaborateurs"
+      description={
+        error
+          ? error.message
+          : data
+            ? `${data.meta.total} collaborateur${data.meta.total > 1 ? "s" : ""}`
+            : "Recherche par nom ou email."
+      }
+    >
+      {error ? (
+        <p className="mb-3 text-sm text-muted-foreground">
+          Tant que `GET /api/v1/users` n’est pas ouvert à tous les actifs, cet
+          écran reste réservé à l’administration.
+        </p>
+      ) : null}
+      <ResponsiveTable
+        columns={columns}
+        data={data?.items ?? []}
+        keyField="userId"
+        isLoading={isPending}
+        searchPlaceholder="Nom ou email"
+        onRowClick={(row) => router.push(`/directory/${row.userId}`)}
+        pagination={{
+          totalItems: data?.meta.total ?? 0,
+          currentPage: page,
+          pageSize,
+          order,
+          orderBy,
+          onPageChange: setPage,
+          onPageSizeChange: (size) => {
+            setPageSize(size);
+            setPage(1);
+          },
+          onSearchChange: (term) => {
+            setQ(term);
+            setPage(1);
+          },
+          onFilterChange: (next) => {
+            setStatus(next.isActive ?? "");
+            setPage(1);
+          },
+          onSortChange: (nextOrderBy, nextOrder) => {
+            setOrderBy(nextOrderBy === "email" ? "email" : "fullName");
+            setOrder(nextOrder);
+            setPage(1);
+          },
+        }}
+      />
+    </ContentLayout>
+  );
+}

@@ -1,0 +1,23 @@
+---
+description: DTO then service, action, hook, page. No browser-to-Hono calls.
+alwaysApply: true
+---
+
+# Data Flow
+
+Ordre obligatoire pour une nouvelle ressource API :
+
+1. **DTO** `src/types/dto/<domaine>/*.dto.ts` : types alignés sur `@jba/shared-contracts` / core-api. Pas de mapping UI ici.
+2. **Service** `src/services/<domaine>/*.service.ts` : `handleApi` + client Hono. Un fichier par ressource.
+3. **Action** `src/actions/*.actions.ts` : Server Action, retourne `{ data }` ou `{ error, detail, code }`. Pas de React Query ici.
+4. **Hook** `src/hooks/use*.ts` : TanStack Query, clés stables (`["users", "list", query]`), `placeholderData` si pagination. Invalide le domaine au `onSuccess` des mutations.
+5. **Page** `src/app/(app)/.../page.tsx` : RBAC serveur, fil d’Ariane. **Client** `*Client.tsx` : lit le hook, rend UI.
+
+Le navigateur **ne** parle **pas** à Hono. Pas de `fetch` vers l’API dans un composant.
+
+```
+page (RSC) → Client → hook → action → service → API
+```
+
+- Un propriétaire de données par domaine. Avant un nouveau hook, vérifier bootstrap, store, cache React Query.
+- Query keys : inclure les params (`page`, `q`, `orderBy`). Ne pas inventer de filtres / tris absents du DTO.

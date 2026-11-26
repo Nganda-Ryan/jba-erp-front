@@ -1,0 +1,1177 @@
+"use client";
+
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Search,
+  ListCollapse,
+  Inbox,
+  ChevronDown,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Combobox } from "@/components/ui/combobox";
+import { Label } from "@/components/ui/label";
+import { TableColumnHeader } from "@/components/tables/table-column-header";
+import { TableMobileToolbar } from "@/components/tables/TableMobileToolbar";
+import { TablePaginationBar } from "@/components/tables/table-pagination-bar";
+
+// ---------------------------------------------------------------------------
+// Types
+// ---------------------------------------------------------------------------
+
+export interface TableColumn<T> {
+  key: string;
+  label: string;
+  render?: (value: unknown, row: T) => React.ReactNode;
+  priority?: "high" | "medium" | "low";
+  /** Trie serveur : `key` ou `sortKey` doit matcher `orderBy` de l’API. */
+  sortable?: boolean;
+  sortKey?: string;
+  /** Filtre serveur affiché en icône sur l’en-tête de colonne. */
+  filter?: { values: { label: string; value: string }[] };
+  filterKey?: string;
+}
+
+export interface ShowMoreOption {
+  label?: string;
+  url: string;
+}
+
+export interface FilterOption {
+  key: string;
+  label?: string;
+  values: { label: string; value: string }[];
+}
+
+interface ProcessedFilterOption extends FilterOption {
+  options: { label: string; value: string }[];
+}
+
+export interface ServerPaginationConfig {
+  /** Nombre total d'items côté API */
+  totalItems: number;
+  /** Page courante (1-indexé) */
+  currentPage: number;
+  /** Nombre d'items par page */
+  pageSize: number;
+  /** Appelé quand l'utilisateur change de page */
+  onPageChange: (page: number) => void;
+  /** Appelé quand l'utilisateur change la taille de page */
+  onPageSizeChange: (size: number) => void;
+  /** Appelé (avec debounce) quand l'utilisateur tape dans la recherche */
+  onSearchChange?: (term: string) => void;
+  /** Appelé quand l'utilisateur change un filtre */
+  onFilterChange?: (filters: Record<string, string>) => void;
+  order?: "ASC" | "DESC";
+  orderBy?: string;
+  onSortChange?: (orderBy: string, order: "ASC" | "DESC") => void;
+}
+
+/** Sélection contrôlée des lignes (clés = `keyField`). */
+export interface TableSelectionConfig {
+  selectedKeys: string[];
+  onSelectedKeysChange: (keys: string[]) => void;
+}
+
+export function resolveTableRowKey<T extends object>(
+  row: T,
+  keyField: string,
+  index: number,
+): string {
+  return (
+    String((row as Record<string, unknown>)[keyField] ?? "") || `row-${index}`
+  );
+}
+
+/** Contexte passé au render prop de carte mobile. */
+export interface MobileCardContext<T> {
+  row: T;
+  index: number;
+  isSelected: boolean;
+  isExpanded: boolean;
+  toggleSelect: (checked: boolean) => void;
+  toggleExpand: (e: React.MouseEvent) => void;
+}
+
+export function TableSelectCheckbox({
+  checked,
+  indeterminate = false,
+  onCheckedChange,
+  "aria-label": ariaLabel,
+  className,
+}: {
+  checked: boolean;
+  indeterminate?: boolean;
+  onCheckedChange: (checked: boolean) => void;
+  "aria-label": string;
+  className?: string;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (inputRef.current) {
+      inputRef.current.indeterminate = indeterminate && !checked;
+    }
+  }, [indeterminate, checked]);
+
+  return (
+    <input
+      ref={inputRef}
+      type="checkbox"
+      checked={checked}
+      aria-label={ariaLabel}
+      className={cn(
+        "size-4 shrink-0 cursor-pointer rounded border border-input bg-background accent-primary",
+        className,
+      )}
+      onClick={(event) => event.stopPropagation()}
+      onChange={(event) => onCheckedChange(event.target.checked)}
+    />
+  );
+}
+
+export interface DataTableProps<T> {
+  columns: TableColumn<T>[];
+  data: T[];
+  pagination: ServerPaginationConfig;
+  searchKey?: string | string[];
+  showMore?: ShowMoreOption;
+  onRowClick?: (row: T) => void;
+  locale?: "fr" | "en";
+  isLoading?: boolean;
+  searchPlaceholder?: string;
+  filters?: FilterOption[];
+  /** Contenu additionnel dans la barre de filtres (ex. DatePicker). */
+  filterExtras?: React.ReactNode;
+  keyField?: string;
+  getRowClassName?: (row: T) => string;
+  expandedRowRender?: (row: T) => React.ReactNode;
+  /** When set with expandedRowRender, only matching rows show a chevron / expand. */
+  isRowExpandable?: (row: T) => boolean;
+  /** Active la colonne de sélection (checkbox en-tête = tout / rien). */
+  selection?: TableSelectionConfig;
+  /** Actions affichées dans la barre d’en-tête du tableau (droite). */
+  headerActions?: React.ReactNode;
+  /** Render prop optionnel pour remplacer le rendu standard de la carte sur mobile. */
+  renderMobileCard?: (row: T, ctx: MobileCardContext<T>) => React.ReactNode;
+}
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+function getValueByPath(
+  obj: object | null | undefined,
+  parts: string[],
+): string {
+  if (obj == null) return "";
+  let value: unknown = obj as Record<string, unknown>;
+  
+  const len = parts.length;
+  for (let i = 0; i < len; i++) {
+    if (value == null) return "";
+    value = (value as Record<string, unknown>)[parts[i]];
+  }
+  
+  if (value == null) return "";
+  
+  if (Array.isArray(value)) {
+    let hasObject = false;
+    const vLen = value.length;
+    for (let i = 0; i < vLen; i++) {
+      if (typeof value[i] === "object" && value[i] != null) {
+        hasObject = true;
+        break;
+      }
+    }
+
+    if (!hasObject) return value.join(", ");
+
+    const segments: string[] = [];
+    for (let i = 0; i < vLen; i++) {
+      const item = value[i];
+      if (typeof item === "object" && item != null) {
+        let str = "";
+        for (const k in item) {
+          if (Object.prototype.hasOwnProperty.call(item, k)) {
+            str += (str ? " " : "") + String((item as Record<string, unknown>)[k]);
+          }
+        }
+        segments.push(str);
+      } else {
+        segments.push(String(item));
+      }
+    }
+    return segments.join(" | ");
+  }
+  
+  if (typeof value === "object") {
+    let str = "";
+    for (const k in value) {
+      if (Object.prototype.hasOwnProperty.call(value, k)) {
+        str += (str ? " " : "") + String((value as Record<string, unknown>)[k]);
+      }
+    }
+    return str;
+  }
+
+  return String(value);
+}
+
+function isActionsColumn<T>(column: TableColumn<T>): boolean {
+  return column.key === "actions" || column.key === "__actions";
+}
+
+// ---------------------------------------------------------------------------
+// Sous-composants mémoïsés
+// ---------------------------------------------------------------------------
+
+const SKELETON_BAR_BG =
+  "rounded bg-linear-to-r from-gray-200 to-gray-300 dark:from-gray-700 dark:to-gray-600";
+
+/** Largeurs cycliques : évite un damier trop régulier sans casser la stabilité du rendu. */
+const SKELETON_LABEL_WIDTHS = ["w-20", "w-16", "w-24", "w-14"];
+const SKELETON_VALUE_WIDTHS = ["w-28", "w-20", "w-32", "w-24"];
+
+const SkeletonRow = React.memo(({ columnsCount }: { columnsCount: number }) => (
+  <tr>
+    {Array.from({ length: columnsCount }).map((_, i) => (
+      <td key={i} className="p-3">
+        <div
+          className={cn(
+            "h-4 animate-pulse",
+            SKELETON_BAR_BG,
+            SKELETON_VALUE_WIDTHS[i % SKELETON_VALUE_WIDTHS.length],
+          )}
+        />
+      </td>
+    ))}
+  </tr>
+));
+SkeletonRow.displayName = "SkeletonRow";
+
+/** Une ligne « label: valeur » du skeleton, calquée sur les lignes de la carte mobile. */
+function SkeletonCardLine({
+  index,
+  labelHeight,
+  valueHeight,
+}: {
+  index: number;
+  labelHeight: string;
+  valueHeight: string;
+}) {
+  return (
+    <div className="flex min-w-0 items-start justify-between gap-4">
+      <div
+        className={cn(
+          "shrink-0",
+          labelHeight,
+          SKELETON_BAR_BG,
+          SKELETON_LABEL_WIDTHS[index % SKELETON_LABEL_WIDTHS.length],
+        )}
+      />
+      <div
+        className={cn(
+          valueHeight,
+          SKELETON_BAR_BG,
+          SKELETON_VALUE_WIDTHS[index % SKELETON_VALUE_WIDTHS.length],
+        )}
+      />
+    </div>
+  );
+}
+
+const SkeletonDivider = ({ className }: { className?: string }) => (
+  <div
+    className={cn("border-t border-gray-100 dark:border-gray-700", className)}
+  />
+);
+
+interface SkeletonCardProps {
+  hasSelection: boolean;
+  actionCount: number;
+  highCount: number;
+  mediumCount: number;
+  lowCount: number;
+  hasExpand: boolean;
+}
+
+const SkeletonCard = React.memo(function SkeletonCard({
+  hasSelection,
+  actionCount,
+  highCount,
+  mediumCount,
+  lowCount,
+  hasExpand,
+}: SkeletonCardProps) {
+  return (
+    <div className="animate-pulse overflow-hidden rounded-xl border border-gray-200 bg-white px-5 py-3 dark:border-gray-700 dark:bg-gray-800">
+      <div className="flex items-center gap-3">
+        {hasSelection ? (
+          <div className="flex shrink-0 items-center self-center">
+            <div className="size-4 shrink-0 rounded border border-input bg-gray-200 dark:bg-gray-700" />
+          </div>
+        ) : null}
+        <div className="min-w-0 flex-1">
+          {actionCount > 0 ? (
+            <div className="space-y-3">
+              {Array.from({ length: actionCount }).map((_, i) => (
+                <div
+                  key={i}
+                  className="flex min-w-0 items-center justify-between gap-4"
+                >
+                  <div className={cn("h-4 w-16 shrink-0", SKELETON_BAR_BG)} />
+                  <div className="flex items-center gap-2">
+                    <div className="size-8 rounded-md bg-gray-200 dark:bg-gray-700" />
+                    <div className="size-8 rounded-md bg-gray-200 dark:bg-gray-700" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : null}
+
+          {highCount > 0 ? (
+            <>
+              {actionCount > 0 ? <SkeletonDivider className="mb-3 mt-2" /> : null}
+              <div className="space-y-3">
+                {Array.from({ length: highCount }).map((_, i) => (
+                  <SkeletonCardLine
+                    key={i}
+                    index={i}
+                    labelHeight="h-4"
+                    valueHeight="h-4"
+                  />
+                ))}
+              </div>
+            </>
+          ) : null}
+
+          {mediumCount > 0 ? (
+            <>
+              <SkeletonDivider className="mb-3 mt-2" />
+              <div className="space-y-2">
+                {Array.from({ length: mediumCount }).map((_, i) => (
+                  <SkeletonCardLine
+                    key={i}
+                    index={i + 1}
+                    labelHeight="h-4"
+                    valueHeight="h-4"
+                  />
+                ))}
+              </div>
+            </>
+          ) : null}
+
+          {lowCount > 0 ? (
+            <>
+              <SkeletonDivider className="my-3" />
+              <div className="space-y-2">
+                {Array.from({ length: lowCount }).map((_, i) => (
+                  <SkeletonCardLine
+                    key={i}
+                    index={i + 2}
+                    labelHeight="h-3"
+                    valueHeight="h-3"
+                  />
+                ))}
+              </div>
+            </>
+          ) : null}
+
+          {hasExpand ? (
+            <div className="mt-3 border-t border-gray-100 pt-2 dark:border-gray-700">
+              <div className="flex items-center gap-1">
+                <div className="size-3.5 rounded-full bg-gray-200 dark:bg-gray-700" />
+                <div className={cn("h-3 w-24", SKELETON_BAR_BG)} />
+              </div>
+            </div>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+});
+SkeletonCard.displayName = "SkeletonCard";
+
+const EmptyState = React.memo(({ locale }: { locale: "fr" | "en" }) => (
+  <div className="flex flex-col items-center justify-center py-16 px-4">
+    <div className="w-20 h-20 bg-linear-to-br from-blue-50 to-indigo-50 dark:from-blue-900/20 dark:to-indigo-900/20 rounded-2xl flex items-center justify-center mb-6 shadow-sm">
+      <Inbox className="w-10 h-10 text-blue-400 dark:text-blue-500" />
+    </div>
+    <h3 className="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-2">
+      {locale === "fr" ? "Aucune donnée disponible" : "No data available"}
+    </h3>
+    <p className="text-gray-500 dark:text-gray-400 text-center max-w-sm">
+      {locale === "fr"
+        ? "Il n'y a actuellement aucune donnée à afficher dans ce tableau."
+        : "There is currently no data to display in this table."}
+    </p>
+  </div>
+));
+EmptyState.displayName = "EmptyState";
+
+const NoResultsState = React.memo(({ locale }: { locale: "fr" | "en" }) => (
+  <div className="flex flex-col items-center py-12">
+    <div className="w-16 h-16 bg-linear-to-br from-gray-100 to-gray-200 dark:from-gray-700 dark:to-gray-600 rounded-2xl flex items-center justify-center mb-4">
+      <Search className="w-8 h-8 text-gray-400 dark:text-gray-500" />
+    </div>
+    <p className="font-semibold text-gray-900 dark:text-gray-100 mb-1">
+      {locale === "fr" ? "Aucun résultat trouvé" : "No results found"}
+    </p>
+    <p className="text-sm text-gray-500 dark:text-gray-400">
+      {locale === "fr"
+        ? "Essayez de modifier votre recherche"
+        : "Try adjusting your search"}
+    </p>
+  </div>
+));
+NoResultsState.displayName = "NoResultsState";
+
+const MobileFiltersPanel = React.memo(
+  function MobileFiltersPanel({
+    processedFilters,
+    selectedFilters,
+    locale,
+    anyFilterActive,
+    onFilterChange,
+    onReset: _onReset,
+  }: {
+    processedFilters: ProcessedFilterOption[];
+    selectedFilters: Record<string, string>;
+    locale: "fr" | "en";
+    anyFilterActive: boolean;
+    onFilterChange: (key: string, value: string) => void;
+    onReset: () => void;
+  }) {
+    return (
+      <div className="space-y-3">
+        {processedFilters.map((filter) => (
+          <div key={filter.key} className="space-y-1">
+            <Label className="text-xs font-medium text-gray-600 dark:text-gray-400">
+              {filter.label ?? filter.key}
+            </Label>
+            <Combobox
+              value={selectedFilters[filter.key] || ""}
+              className="h-11 w-full text-base font-normal"
+              onChange={(value) => onFilterChange(filter.key, value)}
+              options={filter.options}
+              placeholder={
+                locale === "fr"
+                  ? `Filtrer par ${filter.label ?? filter.key}`
+                  : `Filter by ${filter.label ?? filter.key}`
+              }
+            />
+          </div>
+        ))}
+      </div>
+    );
+  },
+  (prev, next) => {
+    return (
+      prev.locale === next.locale &&
+      prev.anyFilterActive === next.anyFilterActive &&
+      prev.processedFilters === next.processedFilters &&
+      Object.keys(prev.selectedFilters).length === Object.keys(next.selectedFilters).length &&
+      Object.keys(prev.selectedFilters).every((k) => prev.selectedFilters[k] === next.selectedFilters[k])
+    );
+  }
+);
+MobileFiltersPanel.displayName = "MobileFiltersPanel";
+
+const SKELETON_COUNT = 10;
+const SEARCH_DEBOUNCE_MS = 600;
+const TABLE_ROW_HOVER_BG = "hover:bg-muted/50";
+
+export const ResponsiveTable = <T extends object>({
+  columns,
+  data,
+  pagination,
+  showMore,
+  onRowClick,
+  locale = "fr",
+  isLoading = false,
+  searchPlaceholder,
+  filters = [],
+  filterExtras,
+  keyField = "id",
+  getRowClassName,
+  expandedRowRender,
+  isRowExpandable,
+  selection,
+  headerActions,
+  renderMobileCard,
+}: DataTableProps<T>) => {
+  const {
+    totalItems,
+    currentPage,
+    pageSize,
+    onPageChange,
+    onPageSizeChange,
+    onSearchChange,
+    onFilterChange,
+    order = "ASC",
+    orderBy,
+    onSortChange,
+  } = pagination;
+
+  // --- État local UI uniquement ---
+  const [searchInput, setSearchInput] = useState("");
+  const [selectedFilters, setSelectedFilters] = useState<Record<string, string>>({});
+  const [expandedKeys, setExpandedKeys] = useState<Set<string>>(new Set());
+
+  // Ref stable pour le callback de recherche (évite de relancer le debounce si la ref change)
+  const onSearchChangeRef = useRef(onSearchChange);
+  useEffect(() => {
+    onSearchChangeRef.current = onSearchChange;
+  }, [onSearchChange]);
+
+  const onFilterChangeRef = useRef(onFilterChange);
+  useEffect(() => {
+    onFilterChangeRef.current = onFilterChange;
+  }, [onFilterChange]);
+
+  const selectedFiltersRef = useRef(selectedFilters);
+  useEffect(() => {
+    selectedFiltersRef.current = selectedFilters;
+  }, [selectedFilters]);
+
+  // Debounce recherche → callback parent
+  useEffect(() => {
+    if (!onSearchChangeRef.current) return;
+    const timer = setTimeout(() => {
+      onSearchChangeRef.current?.(searchInput);
+    }, SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
+
+  const toggleExpand = useCallback((key: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setExpandedKeys((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) {
+        next.delete(key);
+      } else {
+        next.add(key);
+      }
+      return next;
+    });
+  }, []);
+
+  const effectiveColumnCount =
+    columns.length +
+    (expandedRowRender ? 1 : 0) +
+    (selection ? 1 : 0);
+  const anyFilterActive = Object.values(selectedFilters).some((v) => v && v !== "");
+  const hasSearch = searchInput.trim().length > 0;
+  const hasFilterExtras = Boolean(filterExtras);
+
+  const pageRowKeys = useMemo(
+    () => data.map((row, index) => resolveTableRowKey(row, keyField, index)),
+    [data, keyField],
+  );
+
+  const selectedKeySet = useMemo(
+    () => new Set(selection?.selectedKeys ?? []),
+    [selection?.selectedKeys],
+  );
+
+  const allPageSelected =
+    Boolean(selection) &&
+    pageRowKeys.length > 0 &&
+    pageRowKeys.every((key) => selectedKeySet.has(key));
+
+  const somePageSelected =
+    Boolean(selection) &&
+    pageRowKeys.some((key) => selectedKeySet.has(key));
+
+  const toggleSelectAllPage = useCallback(
+    (checked: boolean) => {
+      if (!selection) return;
+      const next = new Set(selection.selectedKeys);
+      for (const key of pageRowKeys) {
+        if (checked) next.add(key);
+        else next.delete(key);
+      }
+      selection.onSelectedKeysChange(Array.from(next));
+    },
+    [pageRowKeys, selection],
+  );
+
+  const toggleSelectRow = useCallback(
+    (key: string, checked: boolean) => {
+      if (!selection) return;
+      const next = new Set(selection.selectedKeys);
+      if (checked) next.add(key);
+      else next.delete(key);
+      selection.onSelectedKeysChange(Array.from(next));
+    },
+    [selection],
+  );
+
+  // Colonnes triées par priorité (pour la vue carte mobile).
+  // Les actions restent toujours en première ligne, hors ordre de priorité.
+  const {
+    actionCols,
+    contentColsCount,
+    highPriorityCols,
+    mediumPriorityCols,
+    lowPriorityCols,
+  } = useMemo(() => {
+    const actionCols = columns.filter(isActionsColumn);
+    const contentCols = columns.filter((c) => !isActionsColumn(c));
+    return {
+      actionCols,
+      contentColsCount: contentCols.length,
+      highPriorityCols: contentCols.filter((c) => c.priority === "high"),
+      mediumPriorityCols: contentCols.filter((c) => c.priority === "medium"),
+      lowPriorityCols: contentCols.filter((c) => c.priority === "low"),
+    };
+  }, [columns]);
+
+  // Sans priorité déclarée, aucun groupe n'est rempli : on approxime la hauteur
+  // de la carte avec toutes les colonnes de contenu.
+  const skeletonHighCount =
+    highPriorityCols.length ||
+    (mediumPriorityCols.length || lowPriorityCols.length
+      ? 0
+      : contentColsCount);
+
+  const resolvedFilters = useMemo<FilterOption[]>(() => {
+    if (filters.length > 0) return filters;
+    return columns
+      .filter((column) => column.filter?.values.length)
+      .map((column) => ({
+        key: column.filterKey ?? column.key,
+        label: column.label,
+        values: column.filter!.values,
+      }));
+  }, [columns, filters]);
+
+  const processedFilters = useMemo<ProcessedFilterOption[]>(() => {
+    const allLabel = locale === "fr" ? "Tous" : "All";
+
+    return resolvedFilters.map((filter) => ({
+      ...filter,
+      options: [{ value: "", label: allLabel }, ...filter.values],
+    }));
+  }, [resolvedFilters, locale]);
+
+  const hasFilterControls = resolvedFilters.length > 0 || hasFilterExtras;
+
+  const keyPartsByColumn = useMemo(
+    () =>
+      Object.fromEntries(
+        columns.map((column) => [column.key, column.key.split(".")]),
+      ) as Record<string, string[]>,
+    [columns],
+  );
+
+  const renderCellContent = useCallback(
+    (row: T, col: TableColumn<T>) => {
+      const rawValue = getValueByPath(
+        row as object,
+        keyPartsByColumn[col.key] ?? [col.key],
+      );
+
+      if (col.render) {
+        return col.render(rawValue, row);
+      }
+
+      return rawValue;
+    },
+    [keyPartsByColumn],
+  );
+
+  // --- Handlers ---
+  const handleSearchChange = (term: string) => {
+    setSearchInput(term);
+  };
+
+  const handleFilterChange = useCallback((key: string, value: string) => {
+    const updated = { ...selectedFiltersRef.current, [key]: value };
+    selectedFiltersRef.current = updated;
+    setSelectedFilters(updated);
+    // Defer parent update: Combobox/cmdk may invoke onChange during render.
+    queueMicrotask(() => {
+      onFilterChangeRef.current?.(updated);
+    });
+  }, []);
+
+  const handleFiltersReset = useCallback(() => {
+    selectedFiltersRef.current = {};
+    setSelectedFilters({});
+    queueMicrotask(() => {
+      onFilterChangeRef.current?.({});
+    });
+  }, []);
+
+  const activeFilterCount = Object.values(selectedFilters).filter(
+    (v) => v && v !== "",
+  ).length;
+
+  const filterSummary = processedFilters
+    .map((filter) => {
+      const value = selectedFilters[filter.key];
+      if (!value) return null;
+      return (
+        filter.options.find((option) => option.value === value)?.label ?? value
+      );
+    })
+    .filter(Boolean)
+    .join(" · ");
+
+  // ---------------------------------------------------------------------------
+  // Render helpers partagés
+  // ---------------------------------------------------------------------------
+
+  const searchLabel =
+    searchPlaceholder ?? (locale === "fr" ? "Rechercher..." : "Search...");
+
+  const renderSearchBar = (className?: string) => (
+    <div className={cn("relative", className)}>
+      <Search className="pointer-events-none absolute top-1/2 left-2.5 z-10 size-4 -translate-y-1/2 text-muted-foreground" />
+      <Input
+        aria-label={searchLabel}
+        placeholder={searchLabel}
+        value={searchInput}
+        onChange={(e) => handleSearchChange(e.target.value)}
+        className="h-11 w-full pl-9 pr-3 text-base font-normal md:h-8 md:text-sm"
+        disabled={isLoading}
+      />
+    </div>
+  );
+
+  const renderResultCount = () =>
+    (hasSearch || anyFilterActive) ? (
+      <div className="text-xs text-gray-600 dark:text-gray-400 whitespace-nowrap">
+        <span className="font-semibold text-gray-900 dark:text-gray-100">
+          {totalItems}
+        </span>{" "}
+        {locale === "fr" ? "résultat" : "result"}
+        {totalItems !== 1 ? "s" : ""}
+      </div>
+    ) : null;
+
+  const renderPaginationControls = (variant: "desktop" | "mobile") => (
+    <TablePaginationBar
+      variant={variant}
+      locale={locale}
+      totalItems={totalItems}
+      currentPage={currentPage}
+      pageSize={pageSize}
+      isLoading={isLoading}
+      onPageChange={onPageChange}
+      onPageSizeChange={onPageSizeChange}
+    />
+  );
+
+  // ---------------------------------------------------------------------------
+  // Render
+  // ---------------------------------------------------------------------------
+
+  return (
+    <div className="w-full min-w-0 space-y-3 md:space-y-0">
+      {/* ── Barre de recherche + filtres : Mobile ── */}
+      <TableMobileToolbar
+        locale={locale}
+        search={renderSearchBar()}
+        hasFilterControls={hasFilterControls}
+        filterCount={activeFilterCount}
+        filterSummary={filterSummary}
+        onResetFilters={anyFilterActive ? handleFiltersReset : undefined}
+        resultCount={renderResultCount()}
+        headerActions={headerActions}
+        filterPanel={
+          <>
+            {filters.length > 0 ? (
+              <MobileFiltersPanel
+                processedFilters={processedFilters}
+                selectedFilters={selectedFilters}
+                locale={locale}
+                anyFilterActive={anyFilterActive}
+                onFilterChange={handleFilterChange}
+                onReset={handleFiltersReset}
+              />
+            ) : null}
+            {hasFilterExtras ? (
+              <div className="flex flex-col gap-2">{filterExtras}</div>
+            ) : null}
+          </>
+        }
+      />
+
+      {/* ── Vue carte : Mobile ── */}
+      <div className="md:hidden space-y-3">
+        {isLoading ? (
+          Array.from({ length: SKELETON_COUNT }).map((_, i) => (
+            <SkeletonCard
+              key={i}
+              hasSelection={Boolean(selection)}
+              actionCount={actionCols.length}
+              highCount={skeletonHighCount}
+              mediumCount={mediumPriorityCols.length}
+              lowCount={lowPriorityCols.length}
+              hasExpand={Boolean(expandedRowRender)}
+            />
+          ))
+        ) : data.length === 0 ? (
+          <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700">
+            {hasSearch || anyFilterActive ? (
+              <div className="p-8">
+                <NoResultsState locale={locale} />
+              </div>
+            ) : (
+              <EmptyState locale={locale} />
+            )}
+          </div>
+        ) : (
+            data.map((row, index) => {
+            const rKey = resolveTableRowKey(row, keyField, index);
+            const isExpanded = expandedKeys.has(rKey);
+            const rowExpandable =
+              Boolean(expandedRowRender) &&
+              (isRowExpandable ? isRowExpandable(row) : true);
+            const isSelected = selectedKeySet.has(rKey);
+
+            if (renderMobileCard) {
+              return (
+                <React.Fragment key={rKey}>
+                  {renderMobileCard(row, {
+                    row,
+                    index,
+                    isSelected,
+                    isExpanded,
+                    toggleSelect: (checked) => toggleSelectRow(rKey, checked),
+                    toggleExpand: (e) => toggleExpand(rKey, e),
+                  })}
+                </React.Fragment>
+              );
+            }
+
+            return (
+              <div
+                key={rKey}
+                onClick={() => onRowClick?.(row)}
+                className={cn(
+                  "bg-white dark:bg-gray-800 rounded-xl px-5 py-3 border border-gray-200 dark:border-gray-700 hover:shadow-lg hover:border-blue-200 dark:hover:border-blue-800 cursor-pointer transition-all duration-300 transform hover:-translate-y-0.5 overflow-hidden",
+                  getRowClassName?.(row)
+                )}
+              >
+                <div className="flex items-center gap-3">
+                  {selection ? (
+                    <div className="flex shrink-0 items-center self-center">
+                      <TableSelectCheckbox
+                        checked={isSelected}
+                        aria-label={
+                          locale === "fr"
+                            ? "Sélectionner la ligne"
+                            : "Select row"
+                        }
+                        onCheckedChange={(checked) =>
+                          toggleSelectRow(rKey, checked)
+                        }
+                      />
+                    </div>
+                  ) : null}
+                  <div className="min-w-0 flex-1">
+                {/* High priority */}
+                {highPriorityCols.length > 0 ? (
+                  <>
+                    <div className="space-y-3">
+                      {highPriorityCols.map((col) => (
+                        <div key={col.key} className="flex min-w-0 justify-between items-start gap-4">
+                          <span className="text-sm font-semibold text-gray-700 dark:text-gray-300 shrink-0">
+                            {col.label}:
+                          </span>
+                          <span className="min-w-0 max-w-[65%] overflow-hidden text-ellipsis whitespace-nowrap text-sm text-right text-gray-900 dark:text-gray-100 font-medium">
+                            {renderCellContent(row, col)}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                ) : null}
+
+                {/* Medium priority */}
+                {mediumPriorityCols.length > 0 && (
+                  <>
+                    <div className="border-t border-gray-100 dark:border-gray-700 mb-3 mt-2" />
+                    <div className="space-y-2">
+                      {mediumPriorityCols.map((col) => (
+                        <div key={col.key} className="flex min-w-0 justify-between items-start gap-4">
+                          <span className="text-sm font-medium text-gray-600 dark:text-gray-400 shrink-0">
+                            {col.label}:
+                          </span>
+                          <span className="min-w-0 max-w-[65%] overflow-hidden text-ellipsis whitespace-nowrap text-sm text-right text-gray-800 dark:text-gray-200">
+                            {renderCellContent(row, col)}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                )}
+
+                {/* Low priority */}
+                {lowPriorityCols.length > 0 && (
+                  <>
+                    <div className="border-t border-gray-100 dark:border-gray-700 my-3" />
+                    <div className="space-y-2">
+                      {lowPriorityCols.map((col) => (
+                        <div key={col.key} className="flex min-w-0 justify-between items-start gap-4">
+                          <span className="text-xs text-gray-500 dark:text-gray-400 shrink-0">
+                            {col.label}:
+                          </span>
+                          <span className="min-w-0 max-w-[65%] overflow-hidden text-ellipsis whitespace-nowrap text-xs text-right text-gray-700 dark:text-gray-300">
+                            {renderCellContent(row, col)}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                )}
+
+                {/* Ligne expandable */}
+                {rowExpandable && expandedRowRender ? (
+                  <>
+                    <div className="border-t border-gray-100 dark:border-gray-700 mt-3 pt-2">
+                      <button
+                        className="flex items-center gap-1 text-xs font-medium text-blue-600 dark:text-blue-400"
+                        onClick={(e) => toggleExpand(rKey, e)}
+                      >
+                        <ChevronDown
+                          className={cn(
+                            "h-3.5 w-3.5 transition-transform duration-200",
+                            isExpanded && "rotate-180"
+                          )}
+                        />
+                        {isExpanded
+                          ? locale === "fr" ? "Masquer le détail" : "Hide details"
+                          : locale === "fr" ? "Voir le détail" : "Show details"}
+                      </button>
+                    </div>
+                    {isExpanded && (
+                      <div className="mt-2 pt-2">{expandedRowRender(row)}</div>
+                    )}
+                  </>
+                ) : null}
+
+                {actionCols.length > 0 ? (
+                  <div
+                    className="mt-2 flex justify-end border-t border-gray-100 pt-2 dark:border-gray-700"
+                    onClick={(event) => event.stopPropagation()}
+                  >
+                    {actionCols.map((col) => (
+                      <div key={col.key} className="flex min-w-0 justify-end">
+                        {renderCellContent(row, col)}
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
+                  </div>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* ── Vue tableau : Desktop ── */}
+      <div className="mb-0 hidden min-w-0 max-w-full rounded-xl border border-border bg-card md:block">
+        <div className="flex items-center gap-2 border-b border-border px-3 py-2">
+          <div className="max-w-xs min-w-0 flex-1">
+            {renderSearchBar()}
+          </div>
+          {hasFilterExtras ? (
+            <div className="flex flex-wrap items-center gap-2">{filterExtras}</div>
+          ) : null}
+          {renderResultCount()}
+          {headerActions ? (
+            <div className="ml-auto flex shrink-0 items-center gap-2">
+              {headerActions}
+            </div>
+          ) : null}
+        </div>
+        <div className="overflow-x-auto">
+        <table className="min-w-full divide-y divide-border">
+          <thead className="bg-muted/40">
+            <tr>
+              {selection ? (
+                <th className="w-10 px-3 py-1.5 text-left align-middle">
+                  <div className="flex items-center justify-center">
+                    <TableSelectCheckbox
+                      checked={allPageSelected}
+                      indeterminate={somePageSelected && !allPageSelected}
+                      aria-label={
+                        locale === "fr"
+                          ? "Tout sélectionner"
+                          : "Select all"
+                      }
+                      onCheckedChange={toggleSelectAllPage}
+                    />
+                  </div>
+                </th>
+              ) : null}
+              {expandedRowRender && <th className="w-8 px-2 py-1.5" />}
+              {columns.map((col) => {
+                const sortKey = col.sortKey ?? col.key;
+                const filterKey = col.filterKey ?? col.key;
+                const sortable = Boolean(col.sortable && onSortChange);
+                return (
+                  <th
+                    key={col.key}
+                    className="px-2 py-1.5 text-left"
+                    aria-sort={
+                      sortable && orderBy === sortKey
+                        ? order === "ASC"
+                          ? "ascending"
+                          : "descending"
+                        : undefined
+                    }
+                  >
+                    <TableColumnHeader
+                      label={col.label}
+                      locale={locale}
+                      sortable={sortable}
+                      sortActive={orderBy === sortKey}
+                      sortOrder={order}
+                      onSort={
+                        sortable
+                          ? () =>
+                              onSortChange?.(
+                                sortKey,
+                                orderBy === sortKey && order === "ASC"
+                                  ? "DESC"
+                                  : "ASC",
+                              )
+                          : undefined
+                      }
+                      filterValues={col.filter?.values}
+                      filterValue={selectedFilters[filterKey] ?? ""}
+                      onFilterChange={
+                        col.filter
+                          ? (value) => handleFilterChange(filterKey, value)
+                          : undefined
+                      }
+                    />
+                  </th>
+                );
+              })}
+            </tr>
+          </thead>
+
+          <tbody className="divide-y divide-gray-100 dark:divide-border bg-transparent text-sm">
+            {isLoading ? (
+              Array.from({ length: SKELETON_COUNT }).map((_, i) => (
+                <SkeletonRow key={i} columnsCount={effectiveColumnCount} />
+              ))
+            ) : data.length === 0 ? (
+              <tr>
+                <td colSpan={effectiveColumnCount} className="p-0 text-sm">
+                  {hasSearch || anyFilterActive ? (
+                    <NoResultsState locale={locale} />
+                  ) : (
+                    <EmptyState locale={locale} />
+                  )}
+                </td>
+              </tr>
+            ) : (
+              data.map((row, index) => {
+                const rKey = resolveTableRowKey(row, keyField, index);
+                const isExpanded = expandedKeys.has(rKey);
+                const rowExpandable =
+                  Boolean(expandedRowRender) &&
+                  (isRowExpandable ? isRowExpandable(row) : true);
+                const isSelected = selectedKeySet.has(rKey);
+                return (
+                  <React.Fragment key={rKey}>
+                    <tr
+                      className={cn(
+                        TABLE_ROW_HOVER_BG,
+                        "transition-all duration-200",
+                        isExpanded && rowExpandable && "bg-blue-50/40 dark:bg-white/5",
+                        getRowClassName?.(row)
+                      )}
+                      onClick={(e) => {
+                        if (rowExpandable) toggleExpand(rKey, e);
+                        onRowClick?.(row);
+                      }}
+                    >
+                      {selection ? (
+                        <td className="w-10 p-3 align-middle">
+                          <div className="flex items-center justify-center">
+                            <TableSelectCheckbox
+                              checked={isSelected}
+                              aria-label={
+                                locale === "fr"
+                                  ? "Sélectionner la ligne"
+                                  : "Select row"
+                              }
+                              onCheckedChange={(checked) =>
+                                toggleSelectRow(rKey, checked)
+                              }
+                            />
+                          </div>
+                        </td>
+                      ) : null}
+                      {expandedRowRender && (
+                        <td className="w-8 px-3 py-2 text-gray-400">
+                          {rowExpandable ? (
+                            <ChevronDown
+                              className={cn(
+                                "h-4 w-4 transition-transform duration-200",
+                                isExpanded && "rotate-180"
+                              )}
+                            />
+                          ) : null}
+                        </td>
+                      )}
+                      {columns.map((col) => (
+                        <td
+                          key={col.key}
+                          className="px-3 py-2 text-sm text-foreground"
+                        >
+                          {renderCellContent(row, col)}
+                        </td>
+                      ))}
+                    </tr>
+
+                    {rowExpandable && isExpanded && expandedRowRender ? (
+                      <tr className="bg-blue-50/30 dark:bg-transparent">
+                        <td
+                          colSpan={effectiveColumnCount}
+                          className="px-8 py-3 border-b border-blue-100 dark:border-blue-900/30"
+                        >
+                          {expandedRowRender(row)}
+                        </td>
+                      </tr>
+                    ) : null}
+                  </React.Fragment>
+                );
+              })
+            )}
+          </tbody>
+        </table>
+        </div>
+
+        {renderPaginationControls("desktop")}
+      </div>
+
+      {/* ── Pagination Mobile ── */}
+      {renderPaginationControls("mobile")}
+
+      {/* ── ShowMore ── */}
+      {!isLoading && showMore && (
+        <div className="text-center pt-2">
+          <a
+            href={showMore.url}
+            className="inline-flex items-center gap-2 p-4 bg-linear-to-r from-blue-50 to-indigo-50 dark:from-blue-900/20 dark:to-indigo-900/20 hover:from-blue-100 hover:to-indigo-100 dark:hover:from-blue-900/30 dark:hover:to-indigo-900/30 text-blue-700 dark:text-blue-400 font-medium rounded-lg border border-blue-200 dark:border-blue-800 transition-all duration-200 hover:shadow-md"
+          >
+            {showMore.label || (locale === "fr" ? "Voir plus" : "Show more")}
+            <ListCollapse size={18} />
+          </a>
+        </div>
+      )}
+    </div>
+  );
+};

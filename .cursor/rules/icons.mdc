@@ -1,0 +1,20 @@
+---
+description: AnimateIcons for navigation, Lucide for dense UI
+alwaysApply: true
+---
+
+# Icons
+
+- **Navigation** (sidebar, tab bar mobile, collapse menu) : icônes [AnimateIcons Lucide](https://animateicons.in/icons/lucide). Import `@animateicons/react/lucide`. Animer au survol de la **ligne**, pas seulement du SVG : `useIconHover` sur le `Link` / `button`, `ref` sur l’icône.
+- Taille menu : 18 px (items), 16 px (sous-items). `currentColor` par défaut.
+- **UI dense** (tableaux, boutons, pagination, dialogs) : `lucide-react` statique. N’animer que si le mouvement aide à comprendre (cloche, collapse).
+- Ne pas mixer Lucide statique et AnimateIcons pour le même item de menu.
+- Chercher d’abord un nom Lucide existant dans `@animateicons/react/lucide` (ex. `KanbanIcon` si pas de `FolderKanbanIcon`). Fallback Lucide uniquement si l’icône n’existe pas.
+
+```tsx
+const { ref, triggerProps } = useIconHover();
+<Link {...triggerProps} onClick={onNavigate}>
+  <UsersIcon ref={ref} size={18} aria-hidden />
+  Équipe
+</Link>
+```

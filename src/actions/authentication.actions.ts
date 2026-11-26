@@ -1,0 +1,57 @@
+"use server";
+
+import { handleApi } from "@/lib/api/handle-api";
+import { getPostLoginRedirectPath } from "@/lib/routing/redirect-by-context";
+import {
+  createSession,
+  defaultSessionExpiry,
+  deleteSession,
+  getServerSessionPayload,
+} from "@/lib/session";
+import { authenticationService } from "@/services/auth/authentication.service";
+import type { SessionPayload } from "@/types/authTypes";
+import type { MeResponseDto } from "@/types/dto/users/users.dto";
+
+function toSessionPayload(me: MeResponseDto): SessionPayload {
+  return {
+    email: me.email,
+    roles: me.roles,
+    user: me,
+    expiresAt: defaultSessionExpiry(),
+  };
+}
+
+export async function authLoginAction(email: string) {
+  return handleApi(async () => {
+    const me = await authenticationService.getMeWithEmail(email);
+    await createSession(toSessionPayload(me));
+    return { me, redirectTo: getPostLoginRedirectPath() };
+  });
+}
+
+export async function authLogoutAction() {
+  return handleApi(async () => {
+    await deleteSession();
+    return { ok: true as const };
+  });
+}
+
+export async function authGetMeAction() {
+  return handleApi(async () => authenticationService.getMe());
+}
+
+export async function authGetSessionMetaAction() {
+  return handleApi(async () => {
+    const session = await getServerSessionPayload();
+    if (!session) return null;
+    return {
+      email: session.email,
+      roles: session.roles,
+      user: session.user,
+      expiresAt:
+        session.expiresAt instanceof Date
+          ? session.expiresAt.toISOString()
+          : String(session.expiresAt),
+    };
+  });
+}

@@ -1,0 +1,13 @@
+---
+description: SaaS performance and maintainability standards
+alwaysApply: true
+---
+
+# Performance And Maintainability
+
+- Treat this project as a SaaS product: avoid unnecessary network calls, duplicate fetches, avoidable re-renders, and unbounded client work.
+- Prefer one clear data owner per global domain. Load shared app scope data once near the shell/bootstrap layer, then let feature components read from stores or scoped query keys.
+- Before adding a hook that fetches data, check whether an existing store, bootstrap, server payload, or React Query cache already owns that data.
+- Keep components simple: UI components should read state and render; fetching, normalization, and cache invalidation should live in hooks/services/stores.
+- The browser never calls the Hono API directly: pages and hooks use Server Actions; actions use `handleApi` + `services/*`.
+- Choose the smallest maintainable abstraction that removes real duplication or prevents repeated work.

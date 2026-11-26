@@ -1,0 +1,22 @@
+---
+description: Drawers for create/edit, modals for confirmations
+alwaysApply: true
+---
+
+# Drawers And Modals
+
+- **Drawer** (`src/components/ui/drawer.tsx`, Vaul) : création et modification. Formulaire long, plusieurs champs, sélection de rôles.
+- **Modal** (`Dialog` ou `ConfirmDialog`) : confirmation, suppression, désactivation, déconnexion. Une question, deux actions (Annuler / Confirmer).
+- Palette de commandes : rester sur `CommandDialog` (recherche, pas un formulaire).
+- Ne pas ouvrir un formulaire de création dans un `Dialog`. Ne pas confirmer une suppression dans un drawer.
+- Footer du drawer : Annuler + action primaire. Footer de confirmation : Annuler + action destructive ou primaire.
+- Réutiliser `ConfirmDialog` (`src/components/ui/confirm-dialog.tsx`) au lieu d’un nouveau dialogue à chaque fois.
+
+```tsx
+// ❌ création en modal
+<Dialog><CreateUserForm /></Dialog>
+
+// ✅ création en drawer, risque en modal
+<Drawer><CreateUserForm /></Drawer>
+<ConfirmDialog title="Désactiver ce compte ?" confirmVariant="destructive" />
+```

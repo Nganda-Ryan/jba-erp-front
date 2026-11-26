@@ -1,0 +1,50 @@
+import "server-only";
+
+import { resolveAuthSecret } from "@/lib/env/auth-secret";
+
+export { DEV_AUTH_SECRET_FALLBACK } from "@/lib/env/auth-secret";
+
+function requireEnv(name: string): string {
+  const v = process.env[name]?.trim();
+  if (!v) {
+    throw new Error(`Missing required environment variable: ${name}`);
+  }
+  return v;
+}
+
+function envOrDefault(name: string, fallback: string): string {
+  const v = process.env[name]?.trim();
+  return v && v.length > 0 ? v : fallback;
+}
+
+/** Base URL du worker `core-api` (slash final normalisé). */
+export function getBaseUrl(): string {
+  const raw = requireEnv("BASE_URL");
+  return raw.endsWith("/") ? raw : `${raw}/`;
+}
+
+export function getApiAcceptLanguage(): string {
+  return envOrDefault("API_ACCEPT_LANGUAGE", "fr-FR");
+}
+
+/** Secret pour le cookie session chiffré (`jose`, `src/lib/session.ts`). */
+export function getAuthSecret(): string {
+  const resolved = resolveAuthSecret();
+  if (resolved) {
+    if (
+      process.env.NODE_ENV !== "production" &&
+      !process.env.AUTH_SECRET?.trim()
+    ) {
+      console.warn(
+        "[env] AUTH_SECRET manquant : utilisation d’un secret de développement. " +
+          "Ajoutez AUTH_SECRET dans `.env` ou `.env.local`.",
+      );
+    }
+    return resolved;
+  }
+  return requireEnv("AUTH_SECRET");
+}
+
+export function isProduction(): boolean {
+  return process.env.NODE_ENV === "production";
+}
