@@ -30,6 +30,12 @@ export const USER_WRITE_ROLES: readonly RoleCode[] = [
 
 export const PILOTAGE_ROLES: readonly RoleCode[] = [ROLE.GERANT];
 
+/** Création, modification et suppression des directions. */
+export const DEPARTMENT_WRITE_ROLES: readonly RoleCode[] = [
+  ROLE.SYS_ADMIN,
+  ROLE.GERANT,
+];
+
 export const ALL_ROLE_CODES: RoleCode[] = Object.values(ROLE);
 
 export function hasRole(roles: readonly string[], key: string): boolean {

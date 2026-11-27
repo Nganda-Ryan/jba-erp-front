@@ -78,7 +78,7 @@ export function buildAppMenuConfig(): MenuItem[] {
         },
         {
           label: "Organisation",
-          href: "/admin/organization",
+          href: "/organization",
           requiredRolesAny: USER_WRITE_ROLES,
           icon: Building2Icon,
         },
