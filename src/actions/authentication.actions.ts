@@ -40,6 +40,19 @@ export async function authGetMeAction() {
   return handleApi(async () => authenticationService.getMe());
 }
 
+export async function authRefreshSessionAction() {
+  return handleApi(async () => {
+    const me = await authenticationService.getMe();
+    const current = await getServerSessionPayload();
+    const payload = toSessionPayload(me);
+    if (current?.expiresAt) {
+      payload.expiresAt = new Date(current.expiresAt);
+    }
+    await createSession(payload);
+    return { roles: me.roles };
+  });
+}
+
 export async function authGetSessionMetaAction() {
   return handleApi(async () => {
     const session = await getServerSessionPayload();
