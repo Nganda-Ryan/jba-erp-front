@@ -12,13 +12,14 @@ function initials(fullName: string): string {
 }
 
 export function UserChip({ userId }: { userId: string }) {
-  const { data, isPending, isError } = useUser(userId);
+  const { data, isPending } = useUser(userId);
+  const user = data?.error ? null : data?.data;
 
   if (isPending) {
     return <span className="text-sm text-muted-foreground">Chargement…</span>;
   }
 
-  if (isError || !data) {
+  if (!user) {
     return (
       <span className="text-sm text-muted-foreground">Compte indisponible</span>
     );
@@ -30,9 +31,9 @@ export function UserChip({ userId }: { userId: string }) {
         aria-hidden
         className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-[10px] font-medium"
       >
-        {initials(data.fullName)}
+        {initials(user.fullName)}
       </span>
-      <span className="truncate text-sm">{data.fullName}</span>
+      <span className="truncate text-sm">{user.fullName}</span>
     </span>
   );
 }

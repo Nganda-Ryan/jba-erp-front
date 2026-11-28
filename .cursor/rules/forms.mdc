@@ -1,0 +1,48 @@
+---
+description: Forms use React Hook Form, not useState per field.
+alwaysApply: true
+---
+
+# Formulaires
+
+- Tout formulaire (drawer de création / édition, champs multiples, validation) utilise **React Hook Form** (`useForm`, `register`, `Controller`).
+- Pas de `useState` par champ, pas de `useEffect` pour hydrater le formulaire.
+- Validation via `register` / `rules`. Erreurs affichées depuis `formState.errors`.
+- Champ custom (combobox, picker) : `Controller`.
+- Create / edit : `defaultValues` au montage ; remonter avec `key` (id ou `"create"`) plutôt que de resetter à la main.
+- Soumission : `handleSubmit` ; erreurs API via `getApiErrorMessage`, pas `res.detail`.
+- Aide de champ (explication, contrainte, « ne pourra plus être changé ») : **tooltip** (`src/components/ui/tooltip.tsx`) à côté du `Label`, icône Lucide `CircleHelp`. Pas de paragraphe d’aide sous l’input. Dans un drawer : `TooltipContent` avec `z-[100010]`.
+
+```tsx
+// ❌
+<Label>Code</Label>
+<p className="text-xs text-muted-foreground">{t("org.department.form.codeHelp")}</p>
+
+// ✅
+<div className="flex items-center gap-1.5">
+  <Label htmlFor="department-code">Code</Label>
+  <Tooltip>
+    <TooltipTrigger asChild>
+      <button type="button" aria-label={t("org.department.form.codeHelp")}>
+        <CircleHelp size={14} aria-hidden />
+      </button>
+    </TooltipTrigger>
+    <TooltipContent className="z-[100010]">{t("org.department.form.codeHelp")}</TooltipContent>
+  </Tooltip>
+</div>
+```
+
+```tsx
+// ❌
+const [name, setName] = useState("");
+useEffect(() => { setName(department?.name ?? ""); }, [department]);
+
+// ✅
+const { register, control, handleSubmit, formState: { errors } } = useForm({
+  defaultValues: { name: department?.name ?? "", headUserId: department?.headUserId ?? null },
+});
+<input {...register("name", { required: t("org.department.nameRequired") })} />
+<Controller name="headUserId" control={control} render={({ field }) => (
+  <DepartmentHeadPicker value={field.value} onChange={field.onChange} />
+)} />
+```

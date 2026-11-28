@@ -32,15 +32,7 @@ function invalidateAllUsers(queryClient: QueryClient) {
 export function useUserList(query: UserListQueryDto) {
   return useQuery({
     queryKey: [...usersRootKey, "list", query] as const,
-    queryFn: async () => {
-      const result = await findAllUsersAction(query);
-      if (result.error) {
-        throw Object.assign(new Error(result.detail ?? "Liste indisponible."), {
-          code: result.code,
-        });
-      }
-      return result.data;
-    },
+    queryFn: () => findAllUsersAction(query),
     placeholderData: keepPreviousData,
   });
 }
@@ -48,15 +40,7 @@ export function useUserList(query: UserListQueryDto) {
 export function useUser(id: string) {
   return useQuery({
     queryKey: [...usersRootKey, "detail", id] as const,
-    queryFn: async () => {
-      const result = await findOneUserAction(id);
-      if (result.error) {
-        throw Object.assign(new Error(result.detail ?? "Utilisateur introuvable."), {
-          code: result.code,
-        });
-      }
-      return result.data;
-    },
+    queryFn: () => findOneUserAction(id),
     enabled: id.length > 0,
   });
 }
@@ -64,41 +48,30 @@ export function useUser(id: string) {
 export function useUserCreate() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (body: CreateUserBodyDto) => {
-      const result = await createUserAction(body);
-      if (result.error) {
-        throw new Error(result.detail ?? "Création impossible.");
-      }
-      return result.data;
+    mutationFn: (body: CreateUserBodyDto) => createUserAction(body),
+    onSuccess: (res) => {
+      if (!res.error) invalidateAllUsers(queryClient);
     },
-    onSuccess: () => invalidateAllUsers(queryClient),
   });
 }
 
 export function useUserUpdate(id: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (body: PatchUserBodyDto) => {
-      const result = await updateUserAction(id, body);
-      if (result.error) {
-        throw new Error(result.detail ?? "Mise à jour impossible.");
-      }
-      return result.data;
+    mutationFn: (body: PatchUserBodyDto) => updateUserAction(id, body),
+    onSuccess: (res) => {
+      if (!res.error) invalidateAllUsers(queryClient);
     },
-    onSuccess: () => invalidateAllUsers(queryClient),
   });
 }
 
 export function useUserStatus(id: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (body: PatchUserStatusBodyDto) => {
-      const result = await updateUserStatusAction(id, body);
-      if (result.error) {
-        throw new Error(result.detail ?? "Changement de statut impossible.");
-      }
-      return result.data;
+    mutationFn: (body: PatchUserStatusBodyDto) =>
+      updateUserStatusAction(id, body),
+    onSuccess: (res) => {
+      if (!res.error) invalidateAllUsers(queryClient);
     },
-    onSuccess: () => invalidateAllUsers(queryClient),
   });
 }

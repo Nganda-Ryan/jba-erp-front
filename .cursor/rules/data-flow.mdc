@@ -8,15 +8,28 @@ alwaysApply: true
 Ordre obligatoire pour une nouvelle ressource API :
 
 1. **DTO** `src/types/dto/<domaine>/*.dto.ts` : types alignés sur `@jba/shared-contracts` / core-api. Pas de mapping UI ici.
-2. **Service** `src/services/<domaine>/*.service.ts` : `handleApi` + client Hono. Un fichier par ressource.
-3. **Action** `src/actions/*.actions.ts` : Server Action, retourne `{ data }` ou `{ error, detail, code }`. Pas de React Query ici.
-4. **Hook** `src/hooks/use*.ts` : TanStack Query, clés stables (`["users", "list", query]`), `placeholderData` si pagination. Invalide le domaine au `onSuccess` des mutations.
-5. **Page** `src/app/(app)/.../page.tsx` : RBAC serveur, fil d’Ariane. **Client** `*Client.tsx` : lit le hook, rend UI.
+2. **Service** `src/services/<domaine>/*.service.ts` : client Axios uniquement. Un fichier par ressource. **Pas** de `handleApi`.
+3. **Action** `src/actions/*.actions.ts` : Server Action, `handleApi(() => getX())`, retourne `ApiResponse<T>`. Pas de React Query ici.
+4. **Hook** `src/hooks/use*.ts` : TanStack Query, clés stables (`["departments", "list"]`). Invalide le domaine au `onSuccess` si `!res.error`. Ne pas `throw` une `ApiResponse` d’erreur.
+5. **Page** : lit le hook (`data?.data`, `data?.error`), rend l’UI.
 
 Le navigateur **ne** parle **pas** à Hono. Pas de `fetch` vers l’API dans un composant.
 
 ```
-page (RSC) → Client → hook → action → service → API
+page → hook → action → handleApi → service → API
+```
+
+```ts
+// ❌
+export async function getDepartments() {
+  return handleApi(() => apiPrivate.get("api/v1/departments"));
+}
+
+// ✅
+export async function getDepartments() {
+  const { data } = await apiPrivate.get<DepartmentDto[]>("api/v1/departments");
+  return data;
+}
 ```
 
 - Un propriétaire de données par domaine. Avant un nouveau hook, vérifier bootstrap, store, cache React Query.

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
+import { UserChip } from "@/components/features/organization/departments/UserChip";
 import { Can } from "@/components/auth/Can";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -27,95 +28,136 @@ import {
   useDepartment,
   useDepartmentDelete,
 } from "@/hooks/useDepartments";
+import { t } from "@/i18n/t";
+import { getApiErrorMessage } from "@/lib/api/api-error-message";
+import {
+  isPermissionDenied,
+  refreshAppSessionAfterDenied,
+} from "@/lib/api/permission-denied";
+import { ErrorCode } from "@/lib/constants/error-codes.enum";
 import { DEPARTMENT_WRITE_ROLES } from "@/lib/rbac/roles";
 import type { DepartmentDto } from "@/types/dto/organization/departments.dto";
 
-import {
-  DEPARTMENT_HAS_POLES_MESSAGE,
-  DEPARTMENT_MISSING_MESSAGE,
-  isDepartmentBlockedByPoles,
-  isDepartmentMissing,
-  isPermissionDenied,
-  polesBlockHint,
-  reloadRolesAfterDenied,
-} from "./department-errors";
-import { UserChip } from "./UserChip";
+function polesDeleteBlockedHint(count: number): string {
+  if (count <= 1) return t("org.poles.hint.one");
+  return t("org.poles.hint.many", undefined, { count });
+}
 
 export function DepartmentDetailDrawer({
+  open,
   departmentId,
-  onClose,
+  onOpenChange,
   onEdit,
   onDeleted,
   onMissing,
 }: {
-  departmentId: string;
-  onClose: () => void;
+  open: boolean;
+  departmentId: string | null;
+  onOpenChange: (open: boolean) => void;
   onEdit: (department: DepartmentDto) => void;
   onDeleted: () => void;
   onMissing: () => void;
 }) {
   const router = useRouter();
-  const departmentQuery = useDepartment(departmentId);
-  const polesQuery = useCompetencyPoles(departmentId);
+  const id = departmentId ?? "";
+  const departmentQuery = useDepartment(id);
+  const polesQuery = useCompetencyPoles(id);
   const removeDepartment = useDepartmentDelete();
-  const [confirmOpen, setConfirmOpen] = useState(false);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
-  const reportedMissing = useRef(false);
-  const department = departmentQuery.data;
-  const poles = polesQuery.data ?? [];
+  const [confirmForId, setConfirmForId] = useState<string | null>(null);
+  const reportedMissingFor = useRef<string | null>(null);
+
+  const department =
+    departmentQuery.data?.error || !departmentQuery.data?.data
+      ? null
+      : departmentQuery.data.data;
+  const poles =
+    polesQuery.data?.error || !polesQuery.data?.data
+      ? []
+      : polesQuery.data.data;
   const poleCount = poles.length;
-  const blocked = !polesQuery.isPending && !polesQuery.isError && poleCount > 0;
+  const polesFailed = Boolean(polesQuery.data?.error) || polesQuery.isError;
+  const blocked = !polesQuery.isPending && !polesFailed && poleCount > 0;
+  const confirmOpen = confirmForId === id && id.length > 0;
 
   useEffect(() => {
-    if (!isDepartmentMissing(departmentQuery.error) || reportedMissing.current) {
-      return;
-    }
-    reportedMissing.current = true;
-    toast.error(DEPARTMENT_MISSING_MESSAGE);
-    onMissing();
-  }, [departmentQuery.error, onMissing]);
+    reportedMissingFor.current = null;
+  }, [id]);
 
-  function handleDeleteError(error: unknown) {
-    if (isDepartmentBlockedByPoles(error)) {
-      setDeleteError(DEPARTMENT_HAS_POLES_MESSAGE);
-      return;
-    }
-    if (isPermissionDenied(error)) {
-      setConfirmOpen(false);
-      void reloadRolesAfterDenied(() => router.refresh());
-      return;
-    }
-    if (isDepartmentMissing(error)) {
-      setConfirmOpen(false);
-      toast.error(DEPARTMENT_MISSING_MESSAGE);
-      onMissing();
-      return;
-    }
-    toast.error(error instanceof Error ? error.message : "Suppression impossible.");
+  useEffect(() => {
+    if (!open || !id) return;
+    const res = departmentQuery.data;
+    if (!res?.error || res.code !== ErrorCode.RESOURCE_NOT_FOUND) return;
+    if (reportedMissingFor.current === id) return;
+    reportedMissingFor.current = id;
+    toast.error(getApiErrorMessage(res, t("errors.departments.missing")));
+    onMissing();
+  }, [open, id, departmentQuery.data, onMissing]);
+
+  function close() {
+    setConfirmForId(null);
+    onOpenChange(false);
   }
+
+  async function confirmDelete() {
+    reportedMissingFor.current = id;
+    const toastId = toast.loading(t("org.department.form.deleting"));
+    const res = await removeDepartment.mutateAsync(id);
+    if (res.error) {
+      toast.error(getApiErrorMessage(res, t("errors.departments.delete")), {
+        id: toastId,
+      });
+      if (isPermissionDenied(res)) {
+        setConfirmForId(null);
+        void refreshAppSessionAfterDenied(() => router.refresh());
+      }
+      if (res.code === ErrorCode.RESOURCE_NOT_FOUND) {
+        reportedMissingFor.current = id;
+        setConfirmForId(null);
+        onMissing();
+      }
+      return;
+    }
+    reportedMissingFor.current = id;
+    toast.success(t("org.department.deleted"), { id: toastId });
+    setConfirmForId(null);
+    onDeleted();
+  }
+
+  const loadError =
+    departmentQuery.data?.error === true
+      ? getApiErrorMessage(
+          departmentQuery.data,
+          t("errors.departments.unavailable"),
+        )
+      : departmentQuery.isError
+        ? t("errors.departments.unavailable")
+        : null;
 
   return (
     <>
       <Drawer
-        open
+        open={open}
         onOpenChange={(next) => {
-          if (!next) onClose();
+          if (!next) close();
         }}
       >
         <DrawerContent className="data-[vaul-drawer-direction=right]:sm:max-w-md">
           <DrawerHeader className="border-b border-border px-4">
-            <DrawerTitle>Détail de la direction</DrawerTitle>
+            <DrawerTitle>{t("org.department.detail.title")}</DrawerTitle>
             <DrawerDescription>
-              {department?.name ?? "Consultation de la direction."}
+              {department?.name ?? t("org.department.detail.title")}
             </DrawerDescription>
           </DrawerHeader>
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
             {departmentQuery.isPending ? (
-              <p className="text-sm text-muted-foreground">Chargement de la direction.</p>
+              <p className="text-sm text-muted-foreground">
+                {t("org.department.detail.loading")}
+              </p>
             ) : null}
-            {departmentQuery.isError && !isDepartmentMissing(departmentQuery.error) ? (
+            {loadError &&
+            departmentQuery.data?.code !== ErrorCode.RESOURCE_NOT_FOUND ? (
               <p className="text-sm text-destructive" role="alert">
-                {departmentQuery.error.message}
+                {loadError}
               </p>
             ) : null}
             {department ? (
@@ -136,24 +178,32 @@ export function DepartmentDetailDrawer({
                     {department.headUserId ? (
                       <UserChip userId={department.headUserId} />
                     ) : (
-                      <span className="text-muted-foreground">Non désigné</span>
+                      <span className="text-muted-foreground">
+                        {t("org.department.detail.headUnset")}
+                      </span>
                     )}
                   </dd>
                 </div>
               </dl>
             ) : null}
             <section className="space-y-2">
-              <h3 className="text-sm font-medium">Pôles</h3>
+              <h3 className="text-sm font-medium">
+                {t("org.department.detail.polesTitle")}
+              </h3>
               {polesQuery.isPending ? (
-                <p className="text-sm text-muted-foreground">Chargement des pôles.</p>
-              ) : null}
-              {polesQuery.isError ? (
-                <p className="text-sm text-destructive" role="alert">
-                  Impossible de vérifier les pôles.
+                <p className="text-sm text-muted-foreground">
+                  {t("org.department.detail.polesLoading")}
                 </p>
               ) : null}
-              {!polesQuery.isPending && !polesQuery.isError && poles.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Aucun pôle.</p>
+              {polesFailed ? (
+                <p className="text-sm text-destructive" role="alert">
+                  {t("org.department.detail.polesCheckFailed")}
+                </p>
+              ) : null}
+              {!polesQuery.isPending && !polesFailed && poles.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  {t("org.department.detail.polesEmpty")}
+                </p>
               ) : null}
               {poles.length > 0 ? (
                 <ul className="divide-y divide-border">
@@ -167,7 +217,7 @@ export function DepartmentDetailDrawer({
                         <UserChip userId={pole.leadUserId} />
                       ) : (
                         <span className="text-sm text-muted-foreground">
-                          Lead non désigné
+                          {t("org.department.detail.poleLeadUnset")}
                         </span>
                       )}
                     </li>
@@ -177,14 +227,14 @@ export function DepartmentDetailDrawer({
               <Link
                 href={`/organization?tab=poles&departmentId=${departmentId}`}
                 className="text-sm font-medium text-primary underline-offset-4 hover:underline"
-                onClick={onClose}
+                onClick={close}
               >
-                Voir dans l&apos;onglet Pôles
+                {t("org.department.detail.polesTabLink")}
               </Link>
             </section>
           </div>
           <DrawerFooter className="flex-row justify-end gap-2">
-            <Button type="button" variant="outline" onClick={onClose}>
+            <Button type="button" variant="outline" onClick={close}>
               Fermer
             </Button>
             <Can rolesAny={DEPARTMENT_WRITE_ROLES}>
@@ -208,7 +258,7 @@ export function DepartmentDetailDrawer({
                     </span>
                   </TooltipTrigger>
                   <TooltipContent className="z-[100010]">
-                    {polesBlockHint(poleCount)}
+                    {polesDeleteBlockedHint(poleCount)}
                   </TooltipContent>
                 </Tooltip>
               ) : (
@@ -216,10 +266,7 @@ export function DepartmentDetailDrawer({
                   type="button"
                   variant="destructive"
                   disabled={polesQuery.isPending || removeDepartment.isPending}
-                  onClick={() => {
-                    setDeleteError(null);
-                    setConfirmOpen(true);
-                  }}
+                  onClick={() => setConfirmForId(id)}
                 >
                   Supprimer
                 </Button>
@@ -230,25 +277,15 @@ export function DepartmentDetailDrawer({
       </Drawer>
       <ConfirmDialog
         open={confirmOpen}
-        onOpenChange={setConfirmOpen}
-        title="Supprimer cette direction ?"
-        description={
-          deleteError ??
-          `La direction ${department?.name ?? "sélectionnée"} sera supprimée.`
-        }
-        confirmLabel="Supprimer"
+        onOpenChange={(next) => {
+          if (!next) setConfirmForId(null);
+        }}
+        title={t("org.department.detail.deleteTitle")}
+        description={`La direction ${department?.name ?? "sélectionnée"} sera supprimée.`}
+        confirmLabel={t("org.department.detail.deleteConfirm")}
         confirmVariant="destructive"
         pending={removeDepartment.isPending}
-        onConfirm={() =>
-          removeDepartment.mutate(departmentId, {
-            onSuccess: () => {
-              toast.success("Direction supprimée.");
-              setConfirmOpen(false);
-              onDeleted();
-            },
-            onError: handleDeleteError,
-          })
-        }
+        onConfirm={() => void confirmDelete()}
       />
     </>
   );

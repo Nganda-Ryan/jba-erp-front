@@ -11,6 +11,8 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Can } from "@/components/auth/Can";
 import { ResponsiveTable, type TableColumn } from "@/components/tables/ResponsiveTable";
 import { useUserList, useUserStatus } from "@/hooks/useUsers";
+import { t } from "@/i18n/t";
+import { getApiErrorMessage } from "@/lib/api/api-error-message";
 import { roleLabel, USER_WRITE_ROLES } from "@/lib/rbac/roles";
 import type { UserResponseDto } from "@/types/dto/users/users.dto";
 
@@ -50,16 +52,14 @@ function StatusToggle({
         confirmVariant={isActive ? "destructive" : "default"}
         pending={mutation.isPending}
         onConfirm={() =>
-          mutation.mutate(
-            { isActive: !isActive },
-            {
-              onSuccess: () => {
-                toast.success(isActive ? "Compte désactivé." : "Compte activé.");
-                setConfirmOpen(false);
-              },
-              onError: (error) => toast.error(error.message),
-            },
-          )
+          void mutation.mutateAsync({ isActive: !isActive }).then((res) => {
+            if (res.error) {
+              toast.error(getApiErrorMessage(res, t("errors.users.status")));
+              return;
+            }
+            toast.success(isActive ? "Compte désactivé." : "Compte activé.");
+            setConfirmOpen(false);
+          })
         }
       />
     </>
@@ -74,7 +74,7 @@ export function AdminUsersClient() {
   const [orderBy, setOrderBy] = useState<"fullName" | "email">("fullName");
   const [order, setOrder] = useState<"ASC" | "DESC">("ASC");
 
-  const { data, isPending, error } = useUserList({
+  const listQuery = useUserList({
     page,
     limit: pageSize,
     order,
@@ -82,6 +82,13 @@ export function AdminUsersClient() {
     q: q.trim() || undefined,
     isActive: status === "true" ? true : status === "false" ? false : undefined,
   });
+  const users = listQuery.data?.error ? null : listQuery.data?.data;
+  const listError =
+    listQuery.data?.error === true
+      ? getApiErrorMessage(listQuery.data, t("errors.users.list"))
+      : listQuery.isError
+        ? t("errors.users.list")
+        : null;
 
   const columns = useMemo<TableColumn<UserResponseDto>[]>(
     () => [
@@ -147,10 +154,10 @@ export function AdminUsersClient() {
     <ContentLayout
       title="Collaborateurs"
       description={
-        error
-          ? error.message
-          : data
-            ? `${data.meta.total} compte${data.meta.total > 1 ? "s" : ""}`
+        listError
+          ? listError
+          : users
+            ? `${users.meta.total} compte${users.meta.total > 1 ? "s" : ""}`
             : "Création, consultation et activation."
       }
       actions={
@@ -161,12 +168,12 @@ export function AdminUsersClient() {
     >
       <ResponsiveTable
         columns={columns}
-        data={data?.items ?? []}
+        data={users?.items ?? []}
         keyField="userId"
-        isLoading={isPending}
+        isLoading={listQuery.isPending}
         searchPlaceholder="Nom ou email"
         pagination={{
-          totalItems: data?.meta.total ?? 0,
+          totalItems: users?.meta.total ?? 0,
           currentPage: page,
           pageSize,
           order,

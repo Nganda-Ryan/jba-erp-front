@@ -1,0 +1,26 @@
+---
+description: Query staleTime and invalidation for mutable org data.
+globs: src/hooks/**/*.ts, src/app/providers.tsx
+alwaysApply: false
+---
+
+# Cache
+
+- Le `staleTime` global 5 min de `providers.tsx` ne s’applique pas aux données métier mutables (organisation, users). Sur ces hooks : `staleTime: 30_000`.
+- Après mutation réussie : `await queryClient.invalidateQueries` du domaine, pas `void` seul si l’UI doit refléter tout de suite.
+- Les Server Actions ne sont pas un cache GET. Ne pas compter sur le Full Route Cache Next pour une page `"use client"` qui charge via TanStack Query.
+- Interdit : `unwrapAction` qui masque l’erreur et empêche d’invalider seulement si `!res.error`.
+
+```ts
+// ❌
+onSuccess: () => {
+  void queryClient.invalidateQueries({ queryKey: ["departments"] });
+}
+
+// ✅
+onSuccess: async (res) => {
+  if (!res.error) {
+    await queryClient.invalidateQueries({ queryKey: ["departments"] });
+  }
+}
+```

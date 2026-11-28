@@ -20,6 +20,7 @@ import {
   resolveTableRowKey,
   TableSelectCheckbox,
 } from "@/components/tables/ResponsiveTable";
+import { useClientTableView } from "@/components/tables/use-client-table";
 
 export type { MobileCardContext };
 
@@ -45,7 +46,7 @@ interface ProcessedFilterOption extends FilterOption {
 interface DataTableProps<T> {
   columns: TableColumn<T>[];
   data: T[];
-  pagination: ServerPaginationConfig;
+  pagination?: ServerPaginationConfig;
   searchKey?: string | string[];
   showMore?: ShowMoreOption;
   onRowClick?: (row: T) => void;
@@ -302,6 +303,7 @@ export const CompactResponsiveTable = <T extends object>({
   columns,
   data,
   pagination,
+  searchKey,
   showMore,
   onRowClick,
   locale = "fr",
@@ -315,22 +317,31 @@ export const CompactResponsiveTable = <T extends object>({
   renderMobileCard,
 }: DataTableProps<T>) => {
   const {
-    totalItems,
-    currentPage,
-    pageSize,
-    onPageChange,
-    onPageSizeChange,
     onSearchChange,
     onFilterChange,
     order = "ASC",
     orderBy,
     onSortChange,
-  } = pagination;
+  } = pagination ?? {};
 
-  // --- État local UI uniquement ---
   const [searchInput, setSearchInput] = useState("");
   const [selectedFilters, setSelectedFilters] = useState<Record<string, string>>({});
   const [expandedKeys, setExpandedKeys] = useState<Set<string>>(new Set());
+
+  const {
+    rows,
+    totalItems,
+    currentPage,
+    pageSize,
+    onPageChange,
+    onPageSizeChange,
+  } = useClientTableView({
+    data,
+    searchKey,
+    searchTerm: searchInput,
+    selectedFilters,
+    pagination,
+  });
 
   // Ref stable pour le callback de recherche (évite de relancer le debounce si la ref change)
   const onSearchChangeRef = useRef(onSearchChange);
@@ -383,8 +394,8 @@ export const CompactResponsiveTable = <T extends object>({
   const hasSearch = searchInput.trim().length > 0;
 
   const pageRowKeys = useMemo(
-    () => data.map((row, index) => resolveTableRowKey(row, keyField, index)),
-    [data, keyField],
+    () => rows.map((row, index) => resolveTableRowKey(row, keyField, index)),
+    [rows, keyField],
   );
 
   const selectedKeySet = useMemo(
@@ -678,7 +689,7 @@ export const CompactResponsiveTable = <T extends object>({
           Array.from({ length: SKELETON_COUNT }).map((_, i) => (
             <SkeletonCard key={i} />
           ))
-        ) : data.length === 0 ? (
+        ) : rows.length === 0 ? (
           <div className="rounded-lg border border-gray-100 bg-white dark:border-gray-700 dark:bg-gray-800">
             {hasSearch || anyFilterActive ? (
               <div className="p-4">
@@ -689,7 +700,7 @@ export const CompactResponsiveTable = <T extends object>({
             )}
           </div>
         ) : (
-          data.map((row, index) => {
+          rows.map((row, index) => {
             const rKey = resolveTableRowKey(row, keyField, index);
             const isExpanded = expandedKeys.has(rKey);
             const isSelected = selectedKeySet.has(rKey);
@@ -920,7 +931,7 @@ export const CompactResponsiveTable = <T extends object>({
               Array.from({ length: SKELETON_COUNT }).map((_, i) => (
                 <SkeletonRow key={i} columnsCount={effectiveColumnCount} />
               ))
-            ) : data.length === 0 ? (
+            ) : rows.length === 0 ? (
               <tr>
                 <td colSpan={effectiveColumnCount} className="p-0 text-xs">
                   {hasSearch || anyFilterActive ? (
@@ -931,7 +942,7 @@ export const CompactResponsiveTable = <T extends object>({
                 </td>
               </tr>
             ) : (
-              data.map((row, index) => {
+              rows.map((row, index) => {
                 const rKey = resolveTableRowKey(row, keyField, index);
                 const isExpanded = expandedKeys.has(rKey);
                 const isSelected = selectedKeySet.has(rKey);

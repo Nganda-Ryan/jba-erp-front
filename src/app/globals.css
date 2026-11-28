@@ -128,13 +128,34 @@ body {
 }
 
 [data-sonner-toast][data-type="success"] {
-  --toast-icon: var(--color-success-700);
+  --toast-icon: var(--color-success-600);
 }
 
 [data-sonner-toast][data-type="error"] {
-  --toast-icon: var(--color-error-700);
+  --toast-icon: var(--color-error-600);
 }
 
 [data-sonner-toast][data-type="warning"] {
-  --toast-icon: var(--color-warning-700);
+  --toast-icon: var(--color-warning-600);
+}
+
+[data-sonner-toast][data-type="info"],
+[data-sonner-toast][data-type="loading"] {
+  --toast-icon: var(--primary);
+}
+
+.dark [data-sonner-toast][data-type="success"] {
+  --toast-icon: var(--color-success-600);
+}
+
+.dark [data-sonner-toast][data-type="error"] {
+  --toast-icon: var(--color-error-600);
+}
+
+.dark [data-sonner-toast][data-type="warning"] {
+  --toast-icon: var(--color-warning-600);
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-icon] {
+  color: var(--toast-icon);
 }

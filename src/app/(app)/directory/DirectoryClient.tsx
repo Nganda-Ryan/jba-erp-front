@@ -7,6 +7,8 @@ import ContentLayout from "@/components/cards/ContentLayout";
 import { Badge } from "@/components/ui/badge";
 import { ResponsiveTable, type TableColumn } from "@/components/tables/ResponsiveTable";
 import { useUserList } from "@/hooks/useUsers";
+import { t } from "@/i18n/t";
+import { getApiErrorMessage } from "@/lib/api/api-error-message";
 import { roleLabel } from "@/lib/rbac/roles";
 import type { UserResponseDto } from "@/types/dto/users/users.dto";
 
@@ -19,7 +21,7 @@ export function DirectoryClient() {
   const [order, setOrder] = useState<"ASC" | "DESC">("ASC");
   const [status, setStatus] = useState("");
 
-  const { data, isPending, error } = useUserList({
+  const listQuery = useUserList({
     page,
     limit: pageSize,
     order,
@@ -27,6 +29,13 @@ export function DirectoryClient() {
     q: q.trim() || undefined,
     isActive: status === "true" ? true : status === "false" ? false : undefined,
   });
+  const users = listQuery.data?.error ? null : listQuery.data?.data;
+  const listError =
+    listQuery.data?.error === true
+      ? getApiErrorMessage(listQuery.data, t("errors.users.list"))
+      : listQuery.isError
+        ? t("errors.users.list")
+        : null;
 
   const columns = useMemo<TableColumn<UserResponseDto>[]>(
     () => [
@@ -78,14 +87,14 @@ export function DirectoryClient() {
     <ContentLayout
       title="Collaborateurs"
       description={
-        error
-          ? error.message
-          : data
-            ? `${data.meta.total} collaborateur${data.meta.total > 1 ? "s" : ""}`
+        listError
+          ? listError
+          : users
+            ? `${users.meta.total} collaborateur${users.meta.total > 1 ? "s" : ""}`
             : "Recherche par nom ou email."
       }
     >
-      {error ? (
+      {listError ? (
         <p className="mb-3 text-sm text-muted-foreground">
           Tant que `GET /api/v1/users` n’est pas ouvert à tous les actifs, cet
           écran reste réservé à l’administration.
@@ -93,13 +102,13 @@ export function DirectoryClient() {
       ) : null}
       <ResponsiveTable
         columns={columns}
-        data={data?.items ?? []}
+        data={users?.items ?? []}
         keyField="userId"
-        isLoading={isPending}
+        isLoading={listQuery.isPending}
         searchPlaceholder="Nom ou email"
         onRowClick={(row) => router.push(`/directory/${row.userId}`)}
         pagination={{
-          totalItems: data?.meta.total ?? 0,
+          totalItems: users?.meta.total ?? 0,
           currentPage: page,
           pageSize,
           order,

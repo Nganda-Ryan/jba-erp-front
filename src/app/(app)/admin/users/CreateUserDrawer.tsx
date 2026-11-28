@@ -17,6 +17,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useUserCreate } from "@/hooks/useUsers";
+import { t } from "@/i18n/t";
+import { getApiErrorMessage } from "@/lib/api/api-error-message";
 import { ALL_ROLE_CODES, ROLE_LABELS } from "@/lib/rbac/roles";
 
 export function CreateUserDrawer() {
@@ -60,23 +62,21 @@ export function CreateUserDrawer() {
               toast.error("Choisissez au moins un rôle.");
               return;
             }
-            createUser.mutate(
-              {
+            void createUser
+              .mutateAsync({
                 email: email.trim().toLowerCase(),
                 fullName: fullName.trim(),
                 roleCodes,
-              },
-              {
-                onSuccess: () => {
-                  toast.success("Collaborateur créé.");
-                  setOpen(false);
-                  resetForm();
-                },
-                onError: (error) => {
-                  toast.error(error.message);
-                },
-              },
-            );
+              })
+              .then((res) => {
+                if (res.error) {
+                  toast.error(getApiErrorMessage(res, t("errors.users.create")));
+                  return;
+                }
+                toast.success("Collaborateur créé.");
+                setOpen(false);
+                resetForm();
+              });
           }}
         >
           <DrawerHeader className="border-b border-border px-4">

@@ -3,11 +3,20 @@
 import { handleApi } from "@/lib/api/handle-api";
 import { requireSomeRole } from "@/lib/rbac/require-role";
 import { DEPARTMENT_WRITE_ROLES } from "@/lib/rbac/roles";
-import { competencyPolesService } from "@/services/organization/competency-poles.service";
-import { departmentsService } from "@/services/organization/departments.service";
+import { getCompetencyPoles } from "@/services/organization/competency-poles.service";
+import {
+  deleteDepartment,
+  getDepartment,
+  getDepartments,
+  patchDepartment,
+  postDepartment,
+} from "@/services/organization/departments.service";
+import type { ApiResponse } from "@/types/api-response";
 import type {
+  CompetencyPoleDto,
   CompetencyPoleListQueryDto,
   CreateDepartmentBodyDto,
+  DepartmentDto,
   PatchDepartmentBodyDto,
 } from "@/types/dto/organization/departments.dto";
 
@@ -15,40 +24,46 @@ async function assertDepartmentWriteRole() {
   await requireSomeRole(DEPARTMENT_WRITE_ROLES);
 }
 
-export async function findAllDepartmentsAction() {
-  return handleApi(() => departmentsService.findAll());
+export async function findAllDepartmentsAction(): Promise<ApiResponse<DepartmentDto[]>> {
+  return handleApi(() => getDepartments());
 }
 
 export async function findAllCompetencyPolesAction(
   query?: CompetencyPoleListQueryDto,
-) {
-  return handleApi(() => competencyPolesService.findAll(query));
+): Promise<ApiResponse<CompetencyPoleDto[]>> {
+  return handleApi(() => getCompetencyPoles(query));
 }
 
-export async function findOneDepartmentAction(id: string) {
-  return handleApi(() => departmentsService.findOne(id));
+export async function findOneDepartmentAction(
+  id: string,
+): Promise<ApiResponse<DepartmentDto>> {
+  return handleApi(() => getDepartment(id));
 }
 
-export async function createDepartmentAction(body: CreateDepartmentBodyDto) {
+export async function createDepartmentAction(
+  body: CreateDepartmentBodyDto,
+): Promise<ApiResponse<DepartmentDto>> {
   return handleApi(async () => {
     await assertDepartmentWriteRole();
-    return departmentsService.create(body);
+    return postDepartment(body);
   });
 }
 
 export async function updateDepartmentAction(
   id: string,
   body: PatchDepartmentBodyDto,
-) {
+): Promise<ApiResponse<DepartmentDto>> {
   return handleApi(async () => {
     await assertDepartmentWriteRole();
-    return departmentsService.update(id, body);
+    return patchDepartment(id, body);
   });
 }
 
-export async function deleteDepartmentAction(id: string) {
+export async function deleteDepartmentAction(
+  id: string,
+): Promise<ApiResponse<{ ok: true }>> {
   return handleApi(async () => {
     await assertDepartmentWriteRole();
-    return departmentsService.remove(id);
+    return deleteDepartment(id);
   });
 }

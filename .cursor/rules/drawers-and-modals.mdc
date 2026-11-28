@@ -11,6 +11,7 @@ alwaysApply: true
 - Ne pas ouvrir un formulaire de création dans un `Dialog`. Ne pas confirmer une suppression dans un drawer.
 - Footer du drawer : Annuler + action primaire. Footer de confirmation : Annuler + action destructive ou primaire.
 - Réutiliser `ConfirmDialog` (`src/components/ui/confirm-dialog.tsx`) au lieu d’un nouveau dialogue à chaque fois.
+- Le drawer Vaul a `handleOnly` par défaut, `data-vaul-no-drag` et `select-text` sur le contenu : la sélection de texte ne doit pas déplacer le panneau. Ne pas réactiver le drag sur tout le contenu d’un formulaire.
 
 ```tsx
 // ❌ création en modal

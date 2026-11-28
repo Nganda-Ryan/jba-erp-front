@@ -1,0 +1,31 @@
+---
+description: API errors use stable codes mapped in the UI, never English worker messages.
+globs: src/**/*.{ts,tsx}
+alwaysApply: false
+---
+
+# Erreurs API
+
+- Les codes viennent de `@jba/shared-contracts` (copie dans `src/lib/constants/error-codes.enum.ts`). Ne pas inventer `RES_2004` ni inverser `RES_2002` / `RES_2003`.
+- L’UI affiche `getApiErrorMessage(res, t("errors.…"))`. Jamais `res.detail` brut si `code` est connu.
+- Les mutations : toast de chargement, puis le **même** toast passe en succès ou erreur. Pas de throw pour piloter Sonner.
+
+```tsx
+const toastId = toast.loading(t("org.department.form.creating"));
+const res = await create.mutateAsync(body);
+if (res.error) {
+  toast.error(getApiErrorMessage(res, t("errors.departments.save")), { id: toastId });
+  return;
+}
+toast.success(t("org.department.created"), { id: toastId });
+```
+- `handleApi` pose `code` (`PERM_1201`, `RES_2001`, …), pas un statut `"403"` pour un refus de rôle.
+- Interdit : `unwrapAction`, `throw new ActionError`, `console.log` d’une `ApiResponse`.
+
+```tsx
+// ❌
+toast.error(res.detail ?? "Erreur");
+
+// ✅
+toast.error(getApiErrorMessage(res, t("errors.departments.save")));
+```

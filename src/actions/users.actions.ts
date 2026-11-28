@@ -3,46 +3,64 @@
 import { handleApi } from "@/lib/api/handle-api";
 import { requireSomeRole } from "@/lib/rbac/require-role";
 import { USER_WRITE_ROLES } from "@/lib/rbac/roles";
-import { usersService } from "@/services/users/users.service";
+import {
+  getUser,
+  getUsers,
+  patchUser,
+  patchUserStatus,
+  postUser,
+} from "@/services/users/users.service";
+import type { ApiResponse } from "@/types/api-response";
 import type {
   CreateUserBodyDto,
   PatchUserBodyDto,
   PatchUserStatusBodyDto,
   UserListQueryDto,
+  UserListResponseDto,
+  UserResponseDto,
 } from "@/types/dto/users/users.dto";
 
 async function assertUserWriteRole() {
   await requireSomeRole(USER_WRITE_ROLES);
 }
 
-export async function findAllUsersAction(query?: UserListQueryDto) {
-  return handleApi(() => usersService.findAll(query));
+export async function findAllUsersAction(
+  query?: UserListQueryDto,
+): Promise<ApiResponse<UserListResponseDto>> {
+  return handleApi(() => getUsers(query));
 }
 
-export async function findOneUserAction(id: string) {
-  return handleApi(() => usersService.findOne(id));
+export async function findOneUserAction(
+  id: string,
+): Promise<ApiResponse<UserResponseDto>> {
+  return handleApi(() => getUser(id));
 }
 
-export async function createUserAction(body: CreateUserBodyDto) {
+export async function createUserAction(
+  body: CreateUserBodyDto,
+): Promise<ApiResponse<UserResponseDto>> {
   return handleApi(async () => {
     await assertUserWriteRole();
-    return usersService.create(body);
+    return postUser(body);
   });
 }
 
-export async function updateUserAction(id: string, body: PatchUserBodyDto) {
+export async function updateUserAction(
+  id: string,
+  body: PatchUserBodyDto,
+): Promise<ApiResponse<UserResponseDto>> {
   return handleApi(async () => {
     await assertUserWriteRole();
-    return usersService.update(id, body);
+    return patchUser(id, body);
   });
 }
 
 export async function updateUserStatusAction(
   id: string,
   body: PatchUserStatusBodyDto,
-) {
+): Promise<ApiResponse<UserResponseDto>> {
   return handleApi(async () => {
     await assertUserWriteRole();
-    return usersService.updateStatus(id, body);
+    return patchUserStatus(id, body);
   });
 }

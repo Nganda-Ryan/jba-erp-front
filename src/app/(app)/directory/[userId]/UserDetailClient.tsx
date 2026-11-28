@@ -5,25 +5,30 @@ import CompactContentLayout from "@/components/cards/CompactContentLayout";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useUser } from "@/hooks/useUsers";
+import { t } from "@/i18n/t";
+import { getApiErrorMessage } from "@/lib/api/api-error-message";
 import { roleLabel } from "@/lib/rbac/roles";
 
 export function UserDetailClient({ userId }: { userId: string }) {
-  const { data, isPending, error } = useUser(userId);
+  const { data, isPending } = useUser(userId);
+  const user = data?.error ? null : data?.data;
 
   if (isPending) return <Skeleton className="h-48 w-full" />;
-  if (error || !data) {
+  if (!user) {
     return (
       <p className="text-sm text-destructive" role="alert">
-        {error?.message ?? "Fiche indisponible."}
+        {data?.error
+          ? getApiErrorMessage(data, t("errors.users.profile"))
+          : t("errors.users.profile")}
       </p>
     );
   }
 
   return (
     <div className="flex flex-col gap-3">
-      <ContentLayout title={data.fullName} description={data.email}>
+      <ContentLayout title={user.fullName} description={user.email}>
         <div className="flex flex-wrap gap-1.5">
-          {data.roles.map((role) => (
+          {user.roles.map((role) => (
             <Badge key={role} variant="secondary">
               {roleLabel(role)}
             </Badge>
@@ -34,19 +39,19 @@ export function UserDetailClient({ userId }: { userId: string }) {
         <dl className="grid gap-2 text-sm sm:grid-cols-2">
           <div>
             <dt className="text-muted-foreground">Statut</dt>
-            <dd>{data.isActive ? "Actif" : "Inactif"}</dd>
+            <dd>{user.isActive ? "Actif" : "Inactif"}</dd>
           </div>
           <div>
             <dt className="text-muted-foreground">Pôle</dt>
-            <dd>{data.org.poleId ?? "-"}</dd>
+            <dd>{user.org.poleId ?? "-"}</dd>
           </div>
           <div>
             <dt className="text-muted-foreground">N+1</dt>
-            <dd>{data.org.leadUserId ?? "-"}</dd>
+            <dd>{user.org.leadUserId ?? "-"}</dd>
           </div>
           <div>
             <dt className="text-muted-foreground">Manager ops</dt>
-            <dd>{data.org.pmUserId ?? "-"}</dd>
+            <dd>{user.org.pmUserId ?? "-"}</dd>
           </div>
         </dl>
       </CompactContentLayout>

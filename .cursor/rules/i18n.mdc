@@ -1,0 +1,20 @@
+---
+description: User-facing copy lives in src/i18n/fr.ts behind t() keys.
+globs: src/**/*.{ts,tsx}
+alwaysApply: false
+---
+
+# i18n
+
+- Toute copy UX (toast, erreur liste, libellé métier) passe par `t("clé")` et `src/i18n/fr.ts`.
+- Clés d’erreur API : `errors.RES_2001`, `errors.PERM_1201`. Fallbacks d’écran : `errors.departments.load`.
+- Pas de phrase FR dans `actions/`, `services/`, `handleApi`.
+- Pas de lib i18n pour l’instant : `t()` lit le dictionnaire FR. Garder les clés stables.
+
+```ts
+// ❌
+toast.success("Direction créée.");
+
+// ✅
+toast.success(t("org.department.created"));
+```

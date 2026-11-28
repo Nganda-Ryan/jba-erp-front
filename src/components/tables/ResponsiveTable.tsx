@@ -15,6 +15,7 @@ import { Label } from "@/components/ui/label";
 import { TableColumnHeader } from "@/components/tables/table-column-header";
 import { TableMobileToolbar } from "@/components/tables/TableMobileToolbar";
 import { TablePaginationBar } from "@/components/tables/table-pagination-bar";
+import { useClientTableView } from "@/components/tables/use-client-table";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -134,7 +135,9 @@ export function TableSelectCheckbox({
 export interface DataTableProps<T> {
   columns: TableColumn<T>[];
   data: T[];
-  pagination: ServerPaginationConfig;
+  /** Omit si la liste n’est pas paginée par l’API : le tableau filtre et page en local. */
+  pagination?: ServerPaginationConfig;
+  /** Champs à matcher en recherche locale (ignoré si `pagination.onSearchChange` est fourni). */
   searchKey?: string | string[];
   showMore?: ShowMoreOption;
   onRowClick?: (row: T) => void;
@@ -487,6 +490,7 @@ export const ResponsiveTable = <T extends object>({
   columns,
   data,
   pagination,
+  searchKey,
   showMore,
   onRowClick,
   locale = "fr",
@@ -503,22 +507,31 @@ export const ResponsiveTable = <T extends object>({
   renderMobileCard,
 }: DataTableProps<T>) => {
   const {
-    totalItems,
-    currentPage,
-    pageSize,
-    onPageChange,
-    onPageSizeChange,
     onSearchChange,
     onFilterChange,
     order = "ASC",
     orderBy,
     onSortChange,
-  } = pagination;
+  } = pagination ?? {};
 
-  // --- État local UI uniquement ---
   const [searchInput, setSearchInput] = useState("");
   const [selectedFilters, setSelectedFilters] = useState<Record<string, string>>({});
   const [expandedKeys, setExpandedKeys] = useState<Set<string>>(new Set());
+
+  const {
+    rows,
+    totalItems,
+    currentPage,
+    pageSize,
+    onPageChange,
+    onPageSizeChange,
+  } = useClientTableView({
+    data,
+    searchKey,
+    searchTerm: searchInput,
+    selectedFilters,
+    pagination,
+  });
 
   // Ref stable pour le callback de recherche (évite de relancer le debounce si la ref change)
   const onSearchChangeRef = useRef(onSearchChange);
@@ -567,8 +580,8 @@ export const ResponsiveTable = <T extends object>({
   const hasFilterExtras = Boolean(filterExtras);
 
   const pageRowKeys = useMemo(
-    () => data.map((row, index) => resolveTableRowKey(row, keyField, index)),
-    [data, keyField],
+    () => rows.map((row, index) => resolveTableRowKey(row, keyField, index)),
+    [rows, keyField],
   );
 
   const selectedKeySet = useMemo(
@@ -815,7 +828,7 @@ export const ResponsiveTable = <T extends object>({
               hasExpand={Boolean(expandedRowRender)}
             />
           ))
-        ) : data.length === 0 ? (
+        ) : rows.length === 0 ? (
           <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700">
             {hasSearch || anyFilterActive ? (
               <div className="p-8">
@@ -826,7 +839,7 @@ export const ResponsiveTable = <T extends object>({
             )}
           </div>
         ) : (
-            data.map((row, index) => {
+            rows.map((row, index) => {
             const rKey = resolveTableRowKey(row, keyField, index);
             const isExpanded = expandedKeys.has(rKey);
             const rowExpandable =
@@ -1065,7 +1078,7 @@ export const ResponsiveTable = <T extends object>({
               Array.from({ length: SKELETON_COUNT }).map((_, i) => (
                 <SkeletonRow key={i} columnsCount={effectiveColumnCount} />
               ))
-            ) : data.length === 0 ? (
+            ) : rows.length === 0 ? (
               <tr>
                 <td colSpan={effectiveColumnCount} className="p-0 text-sm">
                   {hasSearch || anyFilterActive ? (
@@ -1076,7 +1089,7 @@ export const ResponsiveTable = <T extends object>({
                 </td>
               </tr>
             ) : (
-              data.map((row, index) => {
+              rows.map((row, index) => {
                 const rKey = resolveTableRowKey(row, keyField, index);
                 const isExpanded = expandedKeys.has(rKey);
                 const rowExpandable =

@@ -13,9 +13,7 @@ export async function getDepartments(): Promise<DepartmentDto[]> {
 }
 
 export async function getDepartment(id: string): Promise<DepartmentDto> {
-  const { data } = await apiPrivate.get<DepartmentDto>(
-    `api/v1/departments/${id}`,
-  );
+  const { data } = await apiPrivate.get<DepartmentDto>(`api/v1/departments/${id}`);
   return data;
 }
 
