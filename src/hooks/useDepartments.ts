@@ -57,6 +57,15 @@ export function useCompetencyPoles(departmentId: string) {
   });
 }
 
+export function useCompetencyPoleList(enabled = true) {
+  return useQuery({
+    queryKey: ["competency-poles", "list"] as const,
+    queryFn: () => findAllCompetencyPolesAction(),
+    enabled,
+    staleTime: ORG_STALE_MS,
+  });
+}
+
 export function useDepartmentCreate() {
   const queryClient = useQueryClient();
   return useMutation({

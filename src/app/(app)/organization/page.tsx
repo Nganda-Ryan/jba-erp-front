@@ -18,7 +18,11 @@ import {
   ResponsiveTable,
   type TableColumn,
 } from "@/components/tables/ResponsiveTable";
-import { useDepartmentDelete, useDepartmentList } from "@/hooks/useDepartments";
+import {
+  useCompetencyPoleList,
+  useDepartmentDelete,
+  useDepartmentList,
+} from "@/hooks/useDepartments";
 import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
 import {
@@ -28,9 +32,13 @@ import {
 import { ErrorCode } from "@/lib/constants/error-codes.enum";
 import { DEPARTMENT_WRITE_ROLES, hasSomeRole } from "@/lib/rbac/roles";
 import { useSessionRoles } from "@/store/sessionUserStore";
-import type { DepartmentDto } from "@/types/dto/organization/departments.dto";
+import type {
+  CompetencyPoleDto,
+  DepartmentDto,
+} from "@/types/dto/organization/departments.dto";
 
 const EMPTY_DEPARTMENTS: DepartmentDto[] = [];
+const EMPTY_POLES: CompetencyPoleDto[] = [];
 
 const TAB_TRIGGER_CLASS =
   "relative z-[1] -mb-px h-full flex-none rounded-none border-x-0 border-t-0 border-b-2 border-transparent px-3 py-2 font-normal text-muted-foreground shadow-none after:hidden focus-visible:border-x-0 focus-visible:border-t-0 focus-visible:ring-0 focus-visible:outline-none data-active:border-x-0 data-active:border-t-0 data-active:border-b-primary data-active:bg-transparent data-active:font-medium data-active:text-foreground data-active:shadow-none dark:data-active:border-x-0 dark:data-active:border-t-0 dark:data-active:border-b-primary dark:data-active:bg-transparent";
@@ -46,9 +54,22 @@ export default function OrganizationPage() {
     params.set("tab", value);
     router.replace(`/organization?${params.toString()}`, { scroll: false });
   }
-  const { data, isPending, isError } = useDepartmentList(tab === "departments");
+  const { data, isPending, isError } = useDepartmentList();
   const items = data?.data ?? EMPTY_DEPARTMENTS;
   const hasError = isError || data?.error === true;
+  const polesQuery = useCompetencyPoleList();
+  const poles =
+    polesQuery.data?.error || !polesQuery.data?.data
+      ? EMPTY_POLES
+      : polesQuery.data.data;
+  const polesFailed = Boolean(polesQuery.data?.error) || polesQuery.isError;
+  const polesReady = !polesQuery.isPending && !polesFailed;
+  const visiblePoles = departmentId
+    ? poles.filter((pole) => pole.departmentId === departmentId)
+    : poles;
+  const departmentNameById = new Map(
+    items.map((department) => [department.id, department.name]),
+  );
   const roles = useSessionRoles();
   const canWrite = hasSomeRole(roles, DEPARTMENT_WRITE_ROLES);
   const removeDepartment = useDepartmentDelete();
@@ -96,6 +117,15 @@ export default function OrganizationPage() {
         render: (_value, row) => row.code,
       },
       {
+        key: "id",
+        label: t("org.department.table.poles"),
+        priority: "medium",
+        render: (_value, row) =>
+          polesReady
+            ? poles.filter((pole) => pole.departmentId === row.id).length
+            : "…",
+      },
+      {
         key: "headUserId",
         label: "Chef de direction",
         priority: "high",
@@ -115,6 +145,12 @@ export default function OrganizationPage() {
               render: (_value: unknown, row: DepartmentDto) => (
                 <DepartmentTableActions
                   department={row}
+                  poleCount={
+                    polesReady
+                      ? poles.filter((pole) => pole.departmentId === row.id)
+                          .length
+                      : null
+                  }
                   onEdit={openEdit}
                   onDelete={setDeleteTarget}
                 />
@@ -123,7 +159,7 @@ export default function OrganizationPage() {
           ]
         : []),
     ],
-    [canWrite],
+    [canWrite, poles, polesReady],
   );
 
   return (
@@ -184,13 +220,65 @@ export default function OrganizationPage() {
           </ContentLayout>
         </TabsContent>
 
-        <TabsContent value="poles">
-          <ContentLayout title="Pôles" description="Les pôles seront branchés ensuite.">
-            <p className="px-3 py-4 text-sm text-muted-foreground">
-              {departmentId
-                ? "Le filtre de direction est conservé pour le prochain branchement."
-                : "Cet onglet n'est pas encore disponible."}
-            </p>
+        <TabsContent value="poles" className="flex flex-col gap-3">
+          <ContentLayout
+            title={t("org.poles.title")}
+            description={
+              polesFailed
+                ? getApiErrorMessage(polesQuery.data, t("errors.poles.load"))
+                : t("org.poles.description")
+            }
+          >
+            {departmentId && polesReady && visiblePoles.length === 0 ? (
+              <p className="px-3 py-4 text-sm text-muted-foreground">
+                {t("org.poles.emptyFilter")}
+              </p>
+            ) : (
+              <ResponsiveTable
+                columns={[
+                  {
+                    key: "name",
+                    label: "Pôle",
+                    priority: "high",
+                    render: (_value, row) => (
+                      <span className="font-medium">{row.name}</span>
+                    ),
+                  },
+                  {
+                    key: "code",
+                    label: "Code",
+                    priority: "high",
+                    render: (_value, row) => row.code,
+                  },
+                  {
+                    key: "departmentId",
+                    label: "Direction",
+                    priority: "high",
+                    render: (_value, row) =>
+                      departmentNameById.get(row.departmentId) ??
+                      row.departmentId,
+                  },
+                  {
+                    key: "leadUserId",
+                    label: "Lead",
+                    priority: "medium",
+                    render: (_value, row) =>
+                      row.leadUserId ? (
+                        <UserChip userId={row.leadUserId} />
+                      ) : (
+                        <span className="text-muted-foreground">
+                          {t("org.poles.leadUnset")}
+                        </span>
+                      ),
+                  },
+                ]}
+                data={visiblePoles}
+                keyField="id"
+                isLoading={polesQuery.isPending}
+                searchPlaceholder="Nom ou code"
+                searchKey={["name", "code"]}
+              />
+            )}
           </ContentLayout>
         </TabsContent>
 
