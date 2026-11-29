@@ -156,6 +156,10 @@ export interface DataTableProps<T> {
   selection?: TableSelectionConfig;
   /** Actions affichées dans la barre d’en-tête du tableau (droite). */
   headerActions?: React.ReactNode;
+  /** Délai avant `pagination.onSearchChange` (ms). Défaut 600. */
+  searchDebounceMs?: number;
+  /** Valeur initiale du champ recherche (recherche serveur). */
+  initialSearch?: string;
   /** Render prop optionnel pour remplacer le rendu standard de la carte sur mobile. */
   renderMobileCard?: (row: T, ctx: MobileCardContext<T>) => React.ReactNode;
 }
@@ -505,6 +509,8 @@ export const ResponsiveTable = <T extends object>({
   selection,
   headerActions,
   renderMobileCard,
+  searchDebounceMs = SEARCH_DEBOUNCE_MS,
+  initialSearch = "",
 }: DataTableProps<T>) => {
   const {
     onSearchChange,
@@ -514,7 +520,7 @@ export const ResponsiveTable = <T extends object>({
     onSortChange,
   } = pagination ?? {};
 
-  const [searchInput, setSearchInput] = useState("");
+  const [searchInput, setSearchInput] = useState(initialSearch);
   const [selectedFilters, setSelectedFilters] = useState<Record<string, string>>({});
   const [expandedKeys, setExpandedKeys] = useState<Set<string>>(new Set());
 
@@ -549,14 +555,18 @@ export const ResponsiveTable = <T extends object>({
     selectedFiltersRef.current = selectedFilters;
   }, [selectedFilters]);
 
+  useEffect(() => {
+    setSearchInput(initialSearch);
+  }, [initialSearch]);
+
   // Debounce recherche → callback parent
   useEffect(() => {
     if (!onSearchChangeRef.current) return;
     const timer = setTimeout(() => {
       onSearchChangeRef.current?.(searchInput);
-    }, SEARCH_DEBOUNCE_MS);
+    }, searchDebounceMs);
     return () => clearTimeout(timer);
-  }, [searchInput]);
+  }, [searchInput, searchDebounceMs]);
 
   const toggleExpand = useCallback((key: string, e: React.MouseEvent) => {
     e.stopPropagation();

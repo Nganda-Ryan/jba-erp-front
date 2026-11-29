@@ -20,14 +20,9 @@ export type PatchDepartmentBodyDto = {
   headUserId?: string | null;
 };
 
-export type CompetencyPoleDto = {
-  id: string;
-  code: string;
-  name: string;
-  departmentId: string;
-  leadUserId: string | null;
-};
-
-export type CompetencyPoleListQueryDto = {
-  departmentId?: string;
-};
+export type {
+  CompetencyPoleDto,
+  CompetencyPoleListQueryDto,
+  CreateCompetencyPoleBodyDto,
+  PatchCompetencyPoleBodyDto,
+} from "@/types/dto/organization/competency-poles.dto";

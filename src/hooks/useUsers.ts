@@ -23,17 +23,20 @@ import type {
 } from "@/types/dto/users/users.dto";
 
 const usersRootKey = ["users"] as const;
+const ORG_STALE_MS = 30_000;
 
 function invalidateAllUsers(queryClient: QueryClient) {
   void queryClient.invalidateQueries({ queryKey: [...usersRootKey] });
   void queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
 }
 
-export function useUserList(query: UserListQueryDto) {
+export function useUserList(query: UserListQueryDto, enabled = true) {
   return useQuery({
     queryKey: [...usersRootKey, "list", query] as const,
     queryFn: () => findAllUsersAction(query),
     placeholderData: keepPreviousData,
+    enabled,
+    staleTime: ORG_STALE_MS,
   });
 }
 

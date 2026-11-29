@@ -39,7 +39,9 @@ export function ConfirmDialog({
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           {description ? (
-            <DialogDescription>{description}</DialogDescription>
+            <DialogDescription asChild>
+              <div className="text-sm text-muted-foreground">{description}</div>
+            </DialogDescription>
           ) : null}
         </DialogHeader>
         <DialogFooter>

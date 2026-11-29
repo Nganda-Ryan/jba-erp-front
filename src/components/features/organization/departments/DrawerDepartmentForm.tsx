@@ -38,11 +38,11 @@ import {
 import { ErrorCode } from "@/lib/constants/error-codes.enum";
 import type { DepartmentDto } from "@/types/dto/organization/departments.dto";
 
-type DepartmentFormDrawerProps = {
+type DrawerDepartmentFormProps = {
   open: boolean;
   department?: DepartmentDto | null;
   onOpenChange: (open: boolean) => void;
-  onSaved: () => void;
+  onSaved: (department: DepartmentDto) => void;
   onMissing: () => void;
 };
 
@@ -52,13 +52,13 @@ type FormValues = {
   headUserId: string | null;
 };
 
-export function DepartmentFormDrawer({
+export function DrawerDepartmentForm({
   open,
   department,
   onOpenChange,
   onSaved,
   onMissing,
-}: DepartmentFormDrawerProps) {
+}: DrawerDepartmentFormProps) {
   const router = useRouter();
   const createDepartment = useDepartmentCreate();
   const updateDepartment = useDepartmentUpdate();
@@ -124,7 +124,7 @@ export function DepartmentFormDrawer({
       isEdit ? t("org.department.updated") : t("org.department.created"),
       { id: toastId },
     );
-    onSaved();
+    if (res.data) onSaved(res.data);
     close();
   });
 

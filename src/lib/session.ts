@@ -1,10 +1,11 @@
 import "server-only";
-import { SignJWT, jwtVerify } from "jose";
+import { SignJWT } from "jose";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 
 import { getAuthSecret } from "@/lib/env/server";
+import { decodeSessionClaims } from "@/lib/session/verify-session-token";
 import type { SessionClaims, SessionPayload } from "@/types/authTypes";
 
 const encodedKey = new TextEncoder().encode(getAuthSecret());
@@ -45,26 +46,10 @@ export async function encryptClaims(claims: SessionClaims) {
     .sign(encodedKey);
 }
 
-export async function decrypt(session: string | undefined = "") {
-  try {
-    const { payload } = await jwtVerify(session, encodedKey, {
-      algorithms: ["HS256"],
-    });
-    return payload as SessionClaims;
-  } catch (error: unknown) {
-    const code =
-      error && typeof error === "object" && "code" in error
-        ? String(error.code)
-        : "";
-    const isExpectedFailure =
-      code === "ERR_JWS_SIGNATURE_VERIFICATION_FAILED" ||
-      code === "ERR_JWT_EXPIRED" ||
-      code === "ERR_JWS_INVALID";
-    if (!isExpectedFailure) {
-      console.error("[session] Failed to verify session", error);
-    }
-    return null;
-  }
+export async function decrypt(
+  session: string | undefined = "",
+): Promise<SessionClaims | null> {
+  return decodeSessionClaims(session);
 }
 
 export async function getServerSessionPayload(): Promise<SessionPayload | null> {

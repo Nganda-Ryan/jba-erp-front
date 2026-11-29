@@ -21,7 +21,7 @@ import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
 import { ALL_ROLE_CODES, ROLE_LABELS } from "@/lib/rbac/roles";
 
-export function CreateUserDrawer() {
+export function DrawerCreateUser() {
   const createUser = useUserCreate();
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState("");

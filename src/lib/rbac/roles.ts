@@ -28,10 +28,19 @@ export const USER_WRITE_ROLES: readonly RoleCode[] = [
   ROLE.ASS_ADMIN,
 ];
 
+/** Création de compte et activation / désactivation (ERP-60). */
+export const USER_ACCOUNT_ADMIN_ROLES: readonly RoleCode[] = [ROLE.SYS_ADMIN];
+
 export const PILOTAGE_ROLES: readonly RoleCode[] = [ROLE.GERANT];
 
 /** Création, modification et suppression des directions. */
 export const DEPARTMENT_WRITE_ROLES: readonly RoleCode[] = [
+  ROLE.SYS_ADMIN,
+  ROLE.GERANT,
+];
+
+/** Création, modification et suppression des pôles. */
+export const POLE_WRITE_ROLES: readonly RoleCode[] = [
   ROLE.SYS_ADMIN,
   ROLE.GERANT,
 ];

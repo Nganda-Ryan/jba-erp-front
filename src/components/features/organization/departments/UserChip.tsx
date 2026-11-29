@@ -11,7 +11,13 @@ function initials(fullName: string): string {
   return letters || "?";
 }
 
-export function UserChip({ userId }: { userId: string }) {
+export function UserChip({
+  userId,
+  variant = "chip",
+}: {
+  userId: string;
+  variant?: "chip" | "name";
+}) {
   const { data, isPending } = useUser(userId);
   const user = data?.error ? null : data?.data;
 
@@ -23,6 +29,10 @@ export function UserChip({ userId }: { userId: string }) {
     return (
       <span className="text-sm text-muted-foreground">Compte indisponible</span>
     );
+  }
+
+  if (variant === "name") {
+    return <span className="truncate">{user.fullName}</span>;
   }
 
   return (

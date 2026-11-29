@@ -2,7 +2,7 @@
 
 import { handleApi } from "@/lib/api/handle-api";
 import { requireSomeRole } from "@/lib/rbac/require-role";
-import { USER_WRITE_ROLES } from "@/lib/rbac/roles";
+import { USER_ACCOUNT_ADMIN_ROLES, USER_WRITE_ROLES } from "@/lib/rbac/roles";
 import {
   getUser,
   getUsers,
@@ -24,6 +24,10 @@ async function assertUserWriteRole() {
   await requireSomeRole(USER_WRITE_ROLES);
 }
 
+async function assertUserAccountAdminRole() {
+  await requireSomeRole(USER_ACCOUNT_ADMIN_ROLES);
+}
+
 export async function findAllUsersAction(
   query?: UserListQueryDto,
 ): Promise<ApiResponse<UserListResponseDto>> {
@@ -40,7 +44,7 @@ export async function createUserAction(
   body: CreateUserBodyDto,
 ): Promise<ApiResponse<UserResponseDto>> {
   return handleApi(async () => {
-    await assertUserWriteRole();
+    await assertUserAccountAdminRole();
     return postUser(body);
   });
 }
@@ -60,7 +64,7 @@ export async function updateUserStatusAction(
   body: PatchUserStatusBodyDto,
 ): Promise<ApiResponse<UserResponseDto>> {
   return handleApi(async () => {
-    await assertUserWriteRole();
+    await assertUserAccountAdminRole();
     return patchUserStatus(id, body);
   });
 }

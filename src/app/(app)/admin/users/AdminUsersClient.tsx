@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import ContentLayout from "@/components/cards/ContentLayout";
-import { CreateUserDrawer } from "./CreateUserDrawer";
+import { DrawerCreateUser } from "./DrawerCreateUser";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -162,7 +162,7 @@ export function AdminUsersClient() {
       }
       actions={
         <Can rolesAny={USER_WRITE_ROLES}>
-          <CreateUserDrawer />
+          <DrawerCreateUser />
         </Can>
       }
     >

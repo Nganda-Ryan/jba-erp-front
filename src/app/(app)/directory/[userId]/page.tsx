@@ -1,20 +1,10 @@
-import PageBreadcrumb from "@/components/common/PageBreadcrumb";
-import { UserDetailClient } from "./UserDetailClient";
+import { redirect } from "next/navigation";
 
-export default async function DirectoryUserPage({
+export default async function DirectoryUserRedirectPage({
   params,
 }: {
   params: Promise<{ userId: string }>;
 }) {
   const { userId } = await params;
-  return (
-    <>
-      <PageBreadcrumb
-        pageTitle="Fiche collaborateur"
-        pageDescription="Identité et rattachement. Pas de salaire ni d’IBAN."
-        trail={[{ label: "Annuaire", href: "/directory" }]}
-      />
-      <UserDetailClient userId={userId} />
-    </>
-  );
+  redirect(`/people/${userId}`);
 }

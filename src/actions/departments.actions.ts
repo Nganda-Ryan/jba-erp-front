@@ -3,7 +3,6 @@
 import { handleApi } from "@/lib/api/handle-api";
 import { requireSomeRole } from "@/lib/rbac/require-role";
 import { DEPARTMENT_WRITE_ROLES } from "@/lib/rbac/roles";
-import { getCompetencyPoles } from "@/services/organization/competency-poles.service";
 import {
   deleteDepartment,
   getDepartment,
@@ -13,8 +12,6 @@ import {
 } from "@/services/organization/departments.service";
 import type { ApiResponse } from "@/types/api-response";
 import type {
-  CompetencyPoleDto,
-  CompetencyPoleListQueryDto,
   CreateDepartmentBodyDto,
   DepartmentDto,
   PatchDepartmentBodyDto,
@@ -26,12 +23,6 @@ async function assertDepartmentWriteRole() {
 
 export async function findAllDepartmentsAction(): Promise<ApiResponse<DepartmentDto[]>> {
   return handleApi(() => getDepartments());
-}
-
-export async function findAllCompetencyPolesAction(
-  query?: CompetencyPoleListQueryDto,
-): Promise<ApiResponse<CompetencyPoleDto[]>> {
-  return handleApi(() => getCompetencyPoles(query));
 }
 
 export async function findOneDepartmentAction(

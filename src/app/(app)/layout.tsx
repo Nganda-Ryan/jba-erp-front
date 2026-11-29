@@ -13,9 +13,14 @@ export default async function AppGroupLayout({
   children: ReactNode;
 }) {
   const session = await verifySession();
+  const sessionUser = {
+    ...session.user,
+    roles:
+      session.user.roles.length > 0 ? session.user.roles : session.roles,
+  };
 
   return (
-    <SessionUserHydrator user={session.user}>
+    <SessionUserHydrator user={sessionUser}>
       <SidebarProvider>
         <AppShell>{children}</AppShell>
       </SidebarProvider>

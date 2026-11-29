@@ -10,11 +10,11 @@ import {
 import {
   createDepartmentAction,
   deleteDepartmentAction,
-  findAllCompetencyPolesAction,
   findAllDepartmentsAction,
   findOneDepartmentAction,
   updateDepartmentAction,
 } from "@/actions/departments.actions";
+import { invalidatePolesDomain } from "@/hooks/useCompetencyPoles";
 import type {
   CreateDepartmentBodyDto,
   PatchDepartmentBodyDto,
@@ -26,7 +26,7 @@ const ORG_STALE_MS = 30_000;
 async function invalidateDepartments(queryClient: QueryClient) {
   await Promise.all([
     queryClient.invalidateQueries({ queryKey: [...departmentsRootKey] }),
-    queryClient.invalidateQueries({ queryKey: ["competency-poles"] }),
+    invalidatePolesDomain(queryClient),
   ]);
 }
 
@@ -44,24 +44,6 @@ export function useDepartment(id: string) {
     queryKey: [...departmentsRootKey, "detail", id] as const,
     queryFn: () => findOneDepartmentAction(id),
     enabled: id.length > 0,
-    staleTime: ORG_STALE_MS,
-  });
-}
-
-export function useCompetencyPoles(departmentId: string) {
-  return useQuery({
-    queryKey: ["competency-poles", "list", { departmentId }] as const,
-    queryFn: () => findAllCompetencyPolesAction({ departmentId }),
-    enabled: departmentId.length > 0,
-    staleTime: ORG_STALE_MS,
-  });
-}
-
-export function useCompetencyPoleList(enabled = true) {
-  return useQuery({
-    queryKey: ["competency-poles", "list"] as const,
-    queryFn: () => findAllCompetencyPolesAction(),
-    enabled,
     staleTime: ORG_STALE_MS,
   });
 }

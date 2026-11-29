@@ -35,11 +35,11 @@ export function buildAppMenuConfig(): MenuItem[] {
     },
     {
       label: "Équipe",
-      href: "/directory",
+      href: "/people",
       icon: UsersIcon,
       group: "Organisation",
       children: [
-        { label: "Annuaire", href: "/directory" },
+        { label: "Annuaire", href: "/people" },
         { label: "Organigramme", href: "/org-chart" },
         { label: "Mon équipe", href: "/team" },
         { label: "Mon profil", href: "/me" },

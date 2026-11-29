@@ -9,7 +9,7 @@ Avant de créer un composant : chercher dans `src/components/` et le dossier de 
 
 Créer seulement s’il n’existe pas :
 
-- **Usage unique, collé à un écran** : fichier local (`CreateUserDrawer.tsx` à côté de la page). Pas de générique prématuré.
+- **Usage unique, collé à un écran** : fichier local (`DrawerCreateUser.tsx` à côté de la page, voir règle nommage drawers). Pas de générique prématuré.
 - **2e usage réel, ou primitive d’UI** : monter dans `src/components/` (ui / tables / cards / common). API minimale, props nommées métier seulement si le domaine est clair.
 
 Ne pas dupliquer un tableau HTML si `ResponsiveTable` suffit. Ne pas extraire un wrapper « au cas où ».
