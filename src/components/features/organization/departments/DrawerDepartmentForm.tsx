@@ -29,12 +29,8 @@ import {
   useDepartmentCreate,
   useDepartmentUpdate,
 } from "@/hooks/useDepartments";
+import { applyApiMutationError } from "@/hooks/useApiMutationError";
 import { t } from "@/i18n/t";
-import { getApiErrorMessage } from "@/lib/api/api-error-message";
-import {
-  isPermissionDenied,
-  refreshAppSessionAfterDenied,
-} from "@/lib/api/permission-denied";
 import { ErrorCode } from "@/lib/constants/error-codes.enum";
 import type { DepartmentDto } from "@/types/dto/organization/departments.dto";
 
@@ -69,6 +65,7 @@ export function DrawerDepartmentForm({
     register,
     control,
     handleSubmit,
+    setError,
     formState: { errors, isDirty },
   } = useForm<FormValues>({
     defaultValues: {
@@ -107,12 +104,13 @@ export function DrawerDepartmentForm({
         : await createDepartment.mutateAsync({ ...body, code: values.code });
 
     if (res.error) {
-      toast.error(getApiErrorMessage(res, t("errors.departments.save")), {
-        id: toastId,
+      applyApiMutationError({
+        res,
+        toastId,
+        setError,
+        router,
+        fallbackMessage: t("errors.departments.save"),
       });
-      if (isPermissionDenied(res)) {
-        void refreshAppSessionAfterDenied(() => router.refresh());
-      }
       if (res.code === ErrorCode.RESOURCE_NOT_FOUND) {
         onMissing();
         close();

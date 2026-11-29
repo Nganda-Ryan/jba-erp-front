@@ -16,11 +16,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useUserStatus } from "@/hooks/useUsers";
 import { t } from "@/i18n/t";
+import { applyApiMutationError } from "@/hooks/useApiMutationError";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
-import {
-  isPermissionDenied,
-  refreshAppSessionAfterDenied,
-} from "@/lib/api/permission-denied";
 import { ErrorCode } from "@/lib/constants/error-codes.enum";
 import { hasSomeRole, USER_ACCOUNT_ADMIN_ROLES } from "@/lib/rbac/roles";
 import { useSessionRoles, useSessionUser } from "@/store/sessionUserStore";
@@ -56,13 +53,13 @@ export function PeopleRowActions({ user }: { user: UserResponseDto }) {
         toast.dismiss(toastId);
         return;
       }
-      toast.error(getApiErrorMessage(res, t("errors.users.status")), {
-        id: toastId,
+      applyApiMutationError({
+        res,
+        toastId,
+        router,
+        fallbackMessage: t("errors.users.status"),
       });
-      if (isPermissionDenied(res)) {
-        closeDialog();
-        void refreshAppSessionAfterDenied(() => router.refresh());
-      }
+      closeDialog();
       return;
     }
     toast.success(

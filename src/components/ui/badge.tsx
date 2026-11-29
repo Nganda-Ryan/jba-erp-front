@@ -15,6 +15,12 @@ const badgeVariants = cva(
           "border-transparent bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300",
         danger:
           "border-transparent bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300",
+        warning:
+          "border-transparent bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200",
+        info:
+          "border-transparent bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-200",
+        muted:
+          "border-transparent bg-muted text-muted-foreground",
       },
     },
     defaultVariants: {

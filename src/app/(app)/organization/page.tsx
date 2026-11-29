@@ -18,11 +18,8 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useDepartmentDelete, useDepartmentList } from "@/hooks/useDepartments";
 import { t } from "@/i18n/t";
+import { applyApiMutationError } from "@/hooks/useApiMutationError";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
-import {
-  isPermissionDenied,
-  refreshAppSessionAfterDenied,
-} from "@/lib/api/permission-denied";
 import { DEPARTMENT_WRITE_ROLES } from "@/lib/rbac/roles";
 import type { CompetencyPoleDto } from "@/types/dto/organization/competency-poles.dto";
 import type { DepartmentDto } from "@/types/dto/organization/departments.dto";
@@ -74,13 +71,19 @@ export default function OrganizationPage() {
     const toastId = toast.loading(t("org.department.form.deleting"));
     const res = await removeDepartment.mutateAsync(deleteTarget.id);
     if (res.error) {
-      toast.error(getApiErrorMessage(res, t("errors.departments.delete")), {
-        id: toastId,
+      applyApiMutationError({
+        res,
+        toastId,
+        router,
+        fallbackMessage: t("errors.departments.delete"),
+        onDomainError: (response) => {
+          if (response.code === "RES_2003") {
+            toast.error(t("errors.departments.deleteHasPoles"), { id: toastId });
+            return true;
+          }
+          return false;
+        },
       });
-      if (isPermissionDenied(res)) {
-        setDeleteTarget(null);
-        void refreshAppSessionAfterDenied(() => router.refresh());
-      }
       return;
     }
     toast.success(t("org.department.deleted"), { id: toastId });

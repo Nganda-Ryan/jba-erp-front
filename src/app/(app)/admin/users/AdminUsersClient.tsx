@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import ContentLayout from "@/components/cards/ContentLayout";
@@ -12,6 +13,7 @@ import { Can } from "@/components/auth/Can";
 import { ResponsiveTable, type TableColumn } from "@/components/tables/ResponsiveTable";
 import { useUserList, useUserStatus } from "@/hooks/useUsers";
 import { t } from "@/i18n/t";
+import { applyApiMutationError } from "@/hooks/useApiMutationError";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
 import { roleLabel, USER_WRITE_ROLES } from "@/lib/rbac/roles";
 import type { UserResponseDto } from "@/types/dto/users/users.dto";
@@ -23,6 +25,7 @@ function StatusToggle({
   userId: string;
   isActive: boolean;
 }) {
+  const router = useRouter();
   const mutation = useUserStatus(userId);
   const [confirmOpen, setConfirmOpen] = useState(false);
 
@@ -54,7 +57,11 @@ function StatusToggle({
         onConfirm={() =>
           void mutation.mutateAsync({ isActive: !isActive }).then((res) => {
             if (res.error) {
-              toast.error(getApiErrorMessage(res, t("errors.users.status")));
+              applyApiMutationError({
+                res,
+                router,
+                fallbackMessage: t("errors.users.status"),
+              });
               return;
             }
             toast.success(isActive ? "Compte désactivé." : "Compte activé.");

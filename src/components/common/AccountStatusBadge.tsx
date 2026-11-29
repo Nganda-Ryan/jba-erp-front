@@ -1,7 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { t } from "@/i18n/t";
 
-export function StatusBadge({ isActive }: { isActive: boolean }) {
+export function AccountStatusBadge({ isActive }: { isActive: boolean }) {
   return (
     <Badge variant={isActive ? "success" : "danger"}>
       {isActive

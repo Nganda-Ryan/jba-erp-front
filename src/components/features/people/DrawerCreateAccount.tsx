@@ -21,11 +21,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useUserCreate } from "@/hooks/useUsers";
 import { t } from "@/i18n/t";
-import { getApiErrorMessage } from "@/lib/api/api-error-message";
-import {
-  isPermissionDenied,
-  refreshAppSessionAfterDenied,
-} from "@/lib/api/permission-denied";
 import { ROLE } from "@/lib/rbac/roles";
 import {
   DEFAULT_IANA_TIMEZONE,
@@ -99,15 +94,8 @@ export function DrawerCreateAccount({
     });
 
     if (res.error) {
-      if (applyCreateAccountFormApiErrors(res, setError)) {
-        toast.dismiss(toastId);
+      if (applyCreateAccountFormApiErrors(res, setError, toastId)) {
         return;
-      }
-      toast.error(getApiErrorMessage(res, t("errors.users.create")), {
-        id: toastId,
-      });
-      if (isPermissionDenied(res)) {
-        void refreshAppSessionAfterDenied(() => router.refresh());
       }
       return;
     }

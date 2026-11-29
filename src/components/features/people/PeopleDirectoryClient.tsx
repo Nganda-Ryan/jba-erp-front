@@ -5,7 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import { Can } from "@/components/auth/Can";
 import ContentLayout from "@/components/cards/ContentLayout";
-import { StatusBadge } from "@/components/common/StatusBadge";
+import { AccountStatusBadge } from "@/components/common/AccountStatusBadge";
 import { DrawerCreateAccount } from "@/components/features/people/DrawerCreateAccount";
 import { PeopleRowActions } from "@/components/features/people/PeopleRowActions";
 import { UserChip } from "@/components/features/organization/departments/UserChip";
@@ -128,7 +128,7 @@ export function PeopleDirectoryClient() {
         key: "isActive",
         label: t("people.table.status"),
         priority: "high",
-        render: (_value, row) => <StatusBadge isActive={row.isActive} />,
+        render: (_value, row) => <AccountStatusBadge isActive={row.isActive} />,
       },
       {
         key: "actions",

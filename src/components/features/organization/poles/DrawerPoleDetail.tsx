@@ -30,11 +30,8 @@ import {
 } from "@/hooks/useCompetencyPoles";
 import { useUserList } from "@/hooks/useUsers";
 import { t } from "@/i18n/t";
+import { applyApiMutationError } from "@/hooks/useApiMutationError";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
-import {
-  isPermissionDenied,
-  refreshAppSessionAfterDenied,
-} from "@/lib/api/permission-denied";
 import { ErrorCode } from "@/lib/constants/error-codes.enum";
 import { POLE_WRITE_ROLES } from "@/lib/rbac/roles";
 import type { CompetencyPoleDto } from "@/types/dto/organization/competency-poles.dto";
@@ -116,16 +113,20 @@ export function DrawerPoleDetail({
     const toastId = toast.loading(t("org.poles.form.deleting"));
     const res = await removePole.mutateAsync(id);
     if (res.error) {
-      toast.error(
-        res.code === ErrorCode.RESOURCE_IN_USE
-          ? t("org.poles.deleteHasMembers")
-          : getApiErrorMessage(res, t("errors.poles.delete")),
-        { id: toastId },
-      );
-      if (isPermissionDenied(res)) {
-        setConfirmForId(null);
-        void refreshAppSessionAfterDenied(() => router.refresh());
-      }
+      applyApiMutationError({
+        res,
+        toastId,
+        router,
+        fallbackMessage: t("errors.poles.delete"),
+        onDomainError: (response) => {
+          if (response.code === ErrorCode.RESOURCE_IN_USE) {
+            toast.error(t("org.poles.deleteHasMembers"), { id: toastId });
+            setConfirmForId(null);
+            return true;
+          }
+          return false;
+        },
+      });
       if (res.code === ErrorCode.RESOURCE_NOT_FOUND) {
         reportedMissingFor.current = id;
         setConfirmForId(null);

@@ -26,11 +26,8 @@ import {
 import { useDepartment, useDepartmentDelete } from "@/hooks/useDepartments";
 import { useCompetencyPoleList } from "@/hooks/useCompetencyPoles";
 import { t } from "@/i18n/t";
+import { applyApiMutationError } from "@/hooks/useApiMutationError";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
-import {
-  isPermissionDenied,
-  refreshAppSessionAfterDenied,
-} from "@/lib/api/permission-denied";
 import { ErrorCode } from "@/lib/constants/error-codes.enum";
 import { DEPARTMENT_WRITE_ROLES } from "@/lib/rbac/roles";
 import type { DepartmentDto } from "@/types/dto/organization/departments.dto";
@@ -103,13 +100,19 @@ export function DrawerDepartmentDetail({
     const toastId = toast.loading(t("org.department.form.deleting"));
     const res = await removeDepartment.mutateAsync(id);
     if (res.error) {
-      toast.error(getApiErrorMessage(res, t("errors.departments.delete")), {
-        id: toastId,
+      applyApiMutationError({
+        res,
+        toastId,
+        router,
+        fallbackMessage: t("errors.departments.delete"),
+        onDomainError: (response) => {
+          if (response.code === ErrorCode.RESOURCE_IN_USE) {
+            toast.error(t("errors.departments.deleteHasPoles"), { id: toastId });
+            return true;
+          }
+          return false;
+        },
       });
-      if (isPermissionDenied(res)) {
-        setConfirmForId(null);
-        void refreshAppSessionAfterDenied(() => router.refresh());
-      }
       if (res.code === ErrorCode.RESOURCE_NOT_FOUND) {
         reportedMissingFor.current = id;
         setConfirmForId(null);

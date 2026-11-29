@@ -33,12 +33,8 @@ import {
   useCompetencyPoleUpdate,
 } from "@/hooks/useCompetencyPoles";
 import { useUserList } from "@/hooks/useUsers";
+import { applyApiMutationError } from "@/hooks/useApiMutationError";
 import { t } from "@/i18n/t";
-import { getApiErrorMessage } from "@/lib/api/api-error-message";
-import {
-  isPermissionDenied,
-  refreshAppSessionAfterDenied,
-} from "@/lib/api/permission-denied";
 import { ErrorCode } from "@/lib/constants/error-codes.enum";
 import type { CompetencyPoleDto } from "@/types/dto/organization/competency-poles.dto";
 
@@ -158,16 +154,16 @@ export function DrawerPoleForm({
           });
 
     if (res.error) {
-      if (applyPoleFormApiErrors(res, setError)) {
-        toast.dismiss(toastId);
+      if (applyPoleFormApiErrors(res, setError, toastId)) {
         return;
       }
-      toast.error(getApiErrorMessage(res, t("errors.poles.save")), {
-        id: toastId,
+      applyApiMutationError({
+        res,
+        toastId,
+        setError,
+        router,
+        fallbackMessage: t("errors.poles.save"),
       });
-      if (isPermissionDenied(res)) {
-        void refreshAppSessionAfterDenied(() => router.refresh());
-      }
       if (res.code === ErrorCode.RESOURCE_NOT_FOUND) {
         onMissing();
         close();
