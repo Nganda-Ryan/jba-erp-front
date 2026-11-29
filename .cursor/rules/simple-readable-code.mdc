@@ -11,7 +11,7 @@ alwaysApply: true
 - Éviter le travail inutile : pas de `useMemo` / `useCallback` sans coût mesuré ; pas de second fetch si la query key existe déjà.
 - Types explicites sur les DTO et les props publiques. Pas de `any`. Pas de commentaires qui répètent le code.
 - Fichiers courts : extraire quand un fichier mélange 3 responsabilités (fetch + layout + form), pas à 40 lignes.
-- Accessibilité de base : `aria-label` sur les icônes-boutons, `aria-current` sur le nav, pas d’em dash `—` dans le copy.
+- Accessibilité de base : `aria-label` sur les icônes-boutons, `aria-current` sur le nav, pas d’em dash `-` dans le copy.
 
 ```tsx
 // ❌

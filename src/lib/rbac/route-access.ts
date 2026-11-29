@@ -56,6 +56,7 @@ export const ROUTE_ACCESS = {
   miniapp: [ALL],
   pilotage: [ROLE.GERANT],
   adminUsers: [ROLE.SYS_ADMIN, ROLE.GERANT, ROLE.ASS_ADMIN],
+  adminRoles: [ROLE.SYS_ADMIN, ROLE.GERANT],
   orgChartRead: [ALL],
   organizationWrite: [ROLE.SYS_ADMIN, ROLE.GERANT],
 } as const satisfies Record<string, readonly RoleMatcher[]>;

@@ -1,11 +1,19 @@
-import { fr, type FrMessageKey } from "./fr";
+import { fr } from "./fr";
+import { adminRolesMessages } from "./sections/admin-roles";
+
+/** Fusion explicite pour les clés résolues dynamiquement (`t("domain.feature.key")`). */
+const messages: Record<string, string> = {
+  ...fr,
+  ...adminRolesMessages,
+};
 
 export function t(
   key: string,
   fallback?: string,
   vars?: Record<string, string | number>,
 ): string {
-  let value = key in fr ? fr[key as FrMessageKey] : (fallback ?? key);
+  const resolved = messages[key];
+  let value = resolved !== undefined ? resolved : (fallback ?? key);
   if (vars) {
     for (const [name, raw] of Object.entries(vars)) {
       value = value.replaceAll(`{${name}}`, String(raw));

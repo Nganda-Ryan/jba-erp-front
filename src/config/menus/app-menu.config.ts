@@ -148,6 +148,11 @@ export function buildAppMenuConfig(): MenuItem[] {
           requiredAccess: ROUTE_ACCESS.adminUsers,
         },
         {
+          label: "Rôles",
+          href: "/admin/roles",
+          requiredAccess: ROUTE_ACCESS.adminRoles,
+        },
+        {
           label: "Organisation (écriture)",
           href: "/organization",
           icon: Building2Icon,

@@ -1,3 +1,5 @@
+import { adminRolesMessages } from "./sections/admin-roles";
+
 /** Copy UX FR. Clés stables prêtes pour une lib i18n. */
 export const fr = {
   "errors.generic": "Une erreur est survenue.",
@@ -253,6 +255,7 @@ export const fr = {
   "status.OFFICE.tooltip": "Travail au bureau ou chez le client",
   "status.REMOTE": "Télétravail",
   "status.REMOTE.tooltip": "Travail à distance",
+  ...adminRolesMessages,
 } as const;
 
 export type FrMessageKey = keyof typeof fr;

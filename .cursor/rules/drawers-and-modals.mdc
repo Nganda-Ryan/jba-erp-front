@@ -5,7 +5,7 @@ alwaysApply: true
 
 # Drawers And Modals
 
-- **Nommage** : tout composant panneau métier (création, édition, détail) commence par `Drawer` — export **et** fichier (`DrawerPoleForm.tsx`, `export function DrawerPoleForm`). Pas de suffixe `*Drawer` (`PoleFormDrawer` interdit). Exception : primitives `src/components/ui/drawer.tsx` (sous-composants `DrawerContent`, etc.).
+- **Nommage** : tout composant panneau métier (création, édition, détail) commence par `Drawer` - export **et** fichier (`DrawerPoleForm.tsx`, `export function DrawerPoleForm`). Pas de suffixe `*Drawer` (`PoleFormDrawer` interdit). Exception : primitives `src/components/ui/drawer.tsx` (sous-composants `DrawerContent`, etc.).
 - **Drawer** (`src/components/ui/drawer.tsx`, Vaul) : création et modification. Formulaire long, plusieurs champs, sélection de rôles.
 - **Modal** (`Dialog` ou `ConfirmDialog`) : confirmation, suppression, désactivation, déconnexion. Une question, deux actions (Annuler / Confirmer).
 - Palette de commandes : rester sur `CommandDialog` (recherche, pas un formulaire).
