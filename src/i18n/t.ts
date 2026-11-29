@@ -1,10 +1,12 @@
 import { fr } from "./fr";
 import { adminRolesMessages } from "./sections/admin-roles";
+import { orgChartMessages } from "./sections/org-chart";
 
 /** Fusion explicite pour les clés résolues dynamiquement (`t("domain.feature.key")`). */
 const messages: Record<string, string> = {
   ...fr,
   ...adminRolesMessages,
+  ...orgChartMessages,
 };
 
 export function t(

@@ -1,9 +1,7 @@
 import {
   BriefcaseIcon,
-  Building2Icon,
   CalendarCheckIcon,
   CalendarClockIcon,
-  ClipboardCheckIcon,
   GaugeIcon,
   KanbanIcon,
   LayoutDashboardIcon,
@@ -15,7 +13,6 @@ import {
 
 import type { MenuItem } from "@/config/menus/types";
 import { ROUTE_ACCESS } from "@/lib/rbac/route-access";
-import { ROLE, USER_WRITE_ROLES } from "@/lib/rbac/roles";
 
 export function buildAppMenuConfig(): MenuItem[] {
   return [
@@ -104,11 +101,6 @@ export function buildAppMenuConfig(): MenuItem[] {
         { label: "Annuaire", href: "/people" },
         {
           label: "Organigramme",
-          href: "/org-chart",
-          requiredAccess: ROUTE_ACCESS.orgChartRead,
-        },
-        {
-          label: "Organisation",
           href: "/organization",
           requiredAccess: ROUTE_ACCESS.orgChartRead,
         },
@@ -151,12 +143,6 @@ export function buildAppMenuConfig(): MenuItem[] {
           label: "Rôles",
           href: "/admin/roles",
           requiredAccess: ROUTE_ACCESS.adminRoles,
-        },
-        {
-          label: "Organisation (écriture)",
-          href: "/organization",
-          icon: Building2Icon,
-          requiredRolesAny: [...USER_WRITE_ROLES],
         },
         {
           label: "Horaires",

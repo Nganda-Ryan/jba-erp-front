@@ -1,17 +1,17 @@
 import { ComingSoon } from "@/components/common/ComingSoon";
 import PageBreadcrumb from "@/components/common/PageBreadcrumb";
-import { requireRouteAccess } from "@/lib/rbac/require-route-access";
+import { RouteAccessBoundary } from "@/components/auth/RouteAccessBoundary";
 
-export default async function MiniAppPlaceholderPage() {
-  await requireRouteAccess("miniapp");
-
+export default function MiniAppPlaceholderPage() {
   return (
     <>
       <PageBreadcrumb pageTitle="Mini App Telegram" />
-      <ComingSoon
-        title="Mini App"
-        description="Accès authentifié, hors matrice de rôles web."
-      />
+      <RouteAccessBoundary access="miniapp">
+        <ComingSoon
+          title="Mini App"
+          description="Accès authentifié, hors matrice de rôles web."
+        />
+      </RouteAccessBoundary>
     </>
   );
 }

@@ -52,7 +52,8 @@ export function isMenuItemActive(pathname: string, item: MenuItem): boolean {
 }
 
 export function isLeafActive(pathname: string, href: string): boolean {
-  return pathname === href || pathname.startsWith(`${href}/`);
+  const path = href.split("?")[0] ?? href;
+  return pathname === path || pathname.startsWith(`${path}/`);
 }
 
 export function resolvePageTitle(

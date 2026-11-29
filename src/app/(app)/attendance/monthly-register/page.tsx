@@ -1,17 +1,17 @@
 import { ComingSoon } from "@/components/common/ComingSoon";
 import PageBreadcrumb from "@/components/common/PageBreadcrumb";
-import { requireRouteAccess } from "@/lib/rbac/require-route-access";
+import { RouteAccessBoundary } from "@/components/auth/RouteAccessBoundary";
 
-export default async function AttendanceMonthlyRegisterPage() {
-  await requireRouteAccess("attendanceMonthlyRead");
-
+export default function AttendanceMonthlyRegisterPage() {
   return (
     <>
       <PageBreadcrumb pageTitle="Registre mensuel" />
-      <ComingSoon
-        title="Registre mensuel de présence"
-        description="Lecture selon la matrice ERP-38. L’envoi officiel sera réservé à l’administration."
-      />
+      <RouteAccessBoundary access="attendanceMonthlyRead">
+        <ComingSoon
+          title="Registre mensuel de présence"
+          description="Lecture selon la matrice ERP-38. L’envoi officiel sera réservé à l’administration."
+        />
+      </RouteAccessBoundary>
     </>
   );
 }

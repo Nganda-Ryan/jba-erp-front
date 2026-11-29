@@ -1,12 +1,15 @@
+import { Suspense } from "react";
+
 import { ComingSoon } from "@/components/common/ComingSoon";
 import PageBreadcrumb from "@/components/common/PageBreadcrumb";
+import { RouteAccessFallback } from "@/components/auth/RouteAccessBoundary";
 import { requireRouteAccess } from "@/lib/rbac/require-route-access";
 
-export default async function RemoteWorkPage({
-  searchParams,
-}: {
+type RemoteWorkPageProps = {
   searchParams: Promise<{ tab?: string }>;
-}) {
+};
+
+async function RemoteWorkContent({ searchParams }: RemoteWorkPageProps) {
   const params = await searchParams;
   const tab = params.tab ?? "mine";
   if (tab === "pending") await requireRouteAccess("remoteWorkPending");
@@ -17,12 +20,20 @@ export default async function RemoteWorkPage({
   } else await requireRouteAccess("remoteWorkPersonal");
 
   return (
+    <ComingSoon
+      title="Télétravail"
+      description="Planification, demandes, décisions et infractions."
+    />
+  );
+}
+
+export default function RemoteWorkPage(props: RemoteWorkPageProps) {
+  return (
     <>
       <PageBreadcrumb pageTitle="Télétravail" />
-      <ComingSoon
-        title="Télétravail"
-        description="Planification, demandes, décisions et infractions."
-      />
+      <Suspense fallback={<RouteAccessFallback />}>
+        <RemoteWorkContent searchParams={props.searchParams} />
+      </Suspense>
     </>
   );
 }

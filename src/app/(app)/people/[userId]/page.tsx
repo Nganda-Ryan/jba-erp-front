@@ -5,12 +5,16 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { t } from "@/i18n/t";
 import { PeopleUserClient } from "./PeopleUserClient";
 
-export default async function PeopleUserPage({
-  params,
-}: {
+type PeopleUserPageProps = {
   params: Promise<{ userId: string }>;
-}) {
+};
+
+async function PeopleUserContent({ params }: PeopleUserPageProps) {
   const { userId } = await params;
+  return <PeopleUserClient userId={userId} />;
+}
+
+export default function PeopleUserPage({ params }: PeopleUserPageProps) {
   return (
     <>
       <PageBreadcrumb
@@ -19,7 +23,7 @@ export default async function PeopleUserPage({
         trail={[{ label: t("people.title"), href: "/people" }]}
       />
       <Suspense fallback={<Skeleton className="h-64 w-full" />}>
-        <PeopleUserClient userId={userId} />
+        <PeopleUserContent params={params} />
       </Suspense>
     </>
   );

@@ -1,17 +1,17 @@
 import { ComingSoon } from "@/components/common/ComingSoon";
 import PageBreadcrumb from "@/components/common/PageBreadcrumb";
-import { requireRouteAccess } from "@/lib/rbac/require-route-access";
+import { RouteAccessBoundary } from "@/components/auth/RouteAccessBoundary";
 
-export default async function TimesheetsReviewPage() {
-  await requireRouteAccess("timesheetsReview");
-
+export default function TimesheetsReviewPage() {
   return (
     <>
       <PageBreadcrumb pageTitle="Validation timesheets" />
-      <ComingSoon
-        title="Revue timesheets"
-        description="Chefs de projet, référents régie et direction PMO."
-      />
+      <RouteAccessBoundary access="timesheetsReview">
+        <ComingSoon
+          title="Revue timesheets"
+          description="Chefs de projet, référents régie et direction PMO."
+        />
+      </RouteAccessBoundary>
     </>
   );
 }
