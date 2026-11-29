@@ -2,6 +2,7 @@ import { jwtVerify } from "jose";
 
 import { getAuthSecretBytes } from "@/lib/env/auth-secret";
 import type { SessionClaims, SessionUser } from "@/types/authTypes";
+import type { RoleAssignmentSummaryDto } from "@/types/dto/users/users.dto";
 
 export const SESSION_COOKIE_NAME = "session";
 
@@ -31,6 +32,13 @@ function normalizeRoles(raw: unknown): string[] {
     .map((item) => item.trim());
 }
 
+export function sessionClaimsFromPayload(
+  payload: Record<string, unknown>,
+): SessionClaims | null {
+  if (isClaimsExpired(payload)) return null;
+  return payloadToSessionClaims(payload);
+}
+
 function payloadToSessionClaims(
   payload: Record<string, unknown>,
 ): SessionClaims | null {
@@ -42,11 +50,20 @@ function payloadToSessionClaims(
   const userRaw = payload.user;
   if (!userRaw || typeof userRaw !== "object") return null;
 
+  const user = userRaw as SessionUser;
+  const roleAssignments = Array.isArray(
+    (payload as { roleAssignments?: unknown }).roleAssignments,
+  )
+    ? ((payload as { roleAssignments: RoleAssignmentSummaryDto[] })
+        .roleAssignments ?? [])
+    : (user.roleAssignments ?? []);
+
   return {
     email,
     roles,
+    roleAssignments,
     expiresAt,
-    user: userRaw as SessionUser,
+    user: { ...user, roleAssignments, roles: user.roles?.length ? user.roles : roles },
   };
 }
 
@@ -66,11 +83,7 @@ export async function decodeSessionClaims(
       algorithms: ["HS256"],
     });
 
-    if (isClaimsExpired(payload as Record<string, unknown>)) {
-      return null;
-    }
-
-    return payloadToSessionClaims(payload as Record<string, unknown>);
+    return sessionClaimsFromPayload(payload as Record<string, unknown>);
   } catch {
     return null;
   }

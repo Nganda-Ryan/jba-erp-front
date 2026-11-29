@@ -46,7 +46,7 @@ export function resolveApiErrorBehavior(
     case ErrorCode.USER_INACTIVE:
       return { channel: "blocking" };
     case ErrorCode.RESOURCE_FORBIDDEN:
-      return { channel: "inline" };
+      return { channel: "refresh_session" };
     case ErrorCode.PERMISSION_DENIED:
       return { channel: "refresh_session" };
     case ErrorCode.VALIDATION_ERROR: {

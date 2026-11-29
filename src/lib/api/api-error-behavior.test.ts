@@ -27,9 +27,9 @@ describe("resolveApiErrorBehavior", () => {
     );
   });
 
-  it("PERM_1203 en inline", () => {
+  it("PERM_1203 rafraîchit la session (ERP-38)", () => {
     assert.deepEqual(resolveApiErrorBehavior(ErrorCode.RESOURCE_FORBIDDEN), {
-      channel: "inline",
+      channel: "refresh_session",
     });
   });
 });

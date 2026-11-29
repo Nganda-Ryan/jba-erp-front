@@ -27,3 +27,7 @@ export function useSessionUser() {
 export function useSessionRoles(): string[] {
   return useContext(SessionUserContext)?.roles ?? [];
 }
+
+export function useSessionRoleAssignments() {
+  return useContext(SessionUserContext)?.roleAssignments ?? [];
+}

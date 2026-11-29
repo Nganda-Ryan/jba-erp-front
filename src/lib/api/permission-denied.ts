@@ -8,7 +8,9 @@ export function isPermissionDenied(
   response: Pick<ApiResponse<unknown>, "code">,
 ): boolean {
   return (
-    response.code === ErrorCode.PERMISSION_DENIED || response.code === "403"
+    response.code === ErrorCode.PERMISSION_DENIED ||
+    response.code === ErrorCode.RESOURCE_FORBIDDEN ||
+    response.code === "403"
   );
 }
 

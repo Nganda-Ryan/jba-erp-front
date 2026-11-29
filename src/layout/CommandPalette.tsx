@@ -16,22 +16,26 @@ import { buildAppMenuConfig } from "@/config/menus/app-menu.config";
 import { useCommandPalette } from "@/context/CommandPaletteContext";
 import { flattenMenuItems } from "@/lib/layout/menu-groups";
 import { filterMenuByRoles } from "@/lib/rbac/filter-menu-by-roles";
-import { useSessionRoles } from "@/store/sessionUserStore";
+import {
+  useSessionRoleAssignments,
+  useSessionRoles,
+} from "@/store/sessionUserStore";
 
 export default function CommandPalette() {
   const router = useRouter();
   const roles = useSessionRoles();
+  const roleAssignments = useSessionRoleAssignments();
   const { open, setOpen } = useCommandPalette();
   const items = useMemo(() => {
     const seen = new Set<string>();
-    return flattenMenuItems(filterMenuByRoles(buildAppMenuConfig(), roles)).filter(
-      (item) => {
-        if (seen.has(item.href)) return false;
-        seen.add(item.href);
-        return true;
-      },
-    );
-  }, [roles]);
+    return flattenMenuItems(
+      filterMenuByRoles(buildAppMenuConfig(), roles, roleAssignments),
+    ).filter((item) => {
+      if (seen.has(item.href)) return false;
+      seen.add(item.href);
+      return true;
+    });
+  }, [roles, roleAssignments]);
 
   return (
     <CommandDialog

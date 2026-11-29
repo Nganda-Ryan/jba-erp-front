@@ -17,6 +17,10 @@ export default async function AppGroupLayout({
     ...session.user,
     roles:
       session.user.roles.length > 0 ? session.user.roles : session.roles,
+    roleAssignments:
+      session.user.roleAssignments?.length > 0
+        ? session.user.roleAssignments
+        : session.roleAssignments ?? [],
   };
 
   return (

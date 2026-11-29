@@ -1,13 +1,9 @@
 import { ComingSoon } from "@/components/common/ComingSoon";
-import { Forbidden } from "@/components/common/Forbidden";
 import PageBreadcrumb from "@/components/common/PageBreadcrumb";
-import { hasServerSomeRole } from "@/lib/rbac/require-role";
-import { PILOTAGE_ROLES } from "@/lib/rbac/roles";
+import { requireRouteAccess } from "@/lib/rbac/require-route-access";
 
 export default async function PilotagePage() {
-  if (!(await hasServerSomeRole(PILOTAGE_ROLES))) {
-    return <Forbidden />;
-  }
+  await requireRouteAccess("pilotage");
 
   return (
     <>

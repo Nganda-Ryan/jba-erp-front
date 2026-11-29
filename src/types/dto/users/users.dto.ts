@@ -1,5 +1,13 @@
 /** Contrats alignés sur `@jba/shared-contracts` (core-api). */
 
+export type RoleAssignmentSummaryDto = {
+  roleCode: string;
+  scopeType: "GLOBAL" | "DEPARTMENT" | "POLE" | "PROJECT";
+  scopeId: string | null;
+  isDelegate: boolean;
+  directionCode?: string | null;
+};
+
 export type OrgProfileDto = {
   poleId: string | null;
   leadUserId: string | null;
@@ -15,6 +23,7 @@ export type UserResponseDto = {
   timezone: string | null;
   isActive: boolean;
   roles: string[];
+  roleAssignments: RoleAssignmentSummaryDto[];
   org: OrgProfileDto;
 };
 

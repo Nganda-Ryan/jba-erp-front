@@ -1,3 +1,5 @@
+import type { RoleAssignmentSummaryDto } from "@/types/dto/users/users.dto";
+
 export type SessionUser = {
   userId: string;
   email: string;
@@ -5,6 +7,7 @@ export type SessionUser = {
   timezone: string | null;
   isActive: boolean;
   roles: string[];
+  roleAssignments: RoleAssignmentSummaryDto[];
   org: {
     poleId: string | null;
     leadUserId: string | null;
@@ -18,6 +21,7 @@ export type SessionClaims = {
   email: string;
   user: SessionUser;
   roles: string[];
+  roleAssignments: RoleAssignmentSummaryDto[];
   expiresAt: Date;
 };
 

@@ -20,7 +20,10 @@ import {
 } from "@/lib/layout/menu-groups";
 import { filterMenuByRoles } from "@/lib/rbac/filter-menu-by-roles";
 import { cn } from "@/lib/utils";
-import { useSessionRoles } from "@/store/sessionUserStore";
+import {
+  useSessionRoleAssignments,
+  useSessionRoles,
+} from "@/store/sessionUserStore";
 
 function NavLink({
   item,
@@ -110,11 +113,12 @@ function ChildLink({
 export default function AppSidebar() {
   const pathname = usePathname();
   const roles = useSessionRoles();
+  const roleAssignments = useSessionRoleAssignments();
   const { isExpanded, isMobileOpen, toggleSidebar, closeMobileSidebar } =
     useSidebar();
   const items = useMemo(
-    () => filterMenuByRoles(buildAppMenuConfig(), roles),
-    [roles],
+    () => filterMenuByRoles(buildAppMenuConfig(), roles, roleAssignments),
+    [roles, roleAssignments],
   );
   const groups = useMemo(() => groupMenuItems(items), [items]);
   const collapsed = !isExpanded;
