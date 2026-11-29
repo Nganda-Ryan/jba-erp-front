@@ -25,6 +25,12 @@ export type UserResponseDto = {
   roles: string[];
   roleAssignments: RoleAssignmentSummaryDto[];
   org: OrgProfileDto;
+  allowedActions?: string[];
+};
+
+export type PatchUserAccountBodyDto = {
+  fullName: string;
+  timezone: string;
 };
 
 export type MeResponseDto = UserResponseDto;

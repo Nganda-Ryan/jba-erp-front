@@ -13,6 +13,7 @@ import {
 import type { ApiResponse } from "@/types/api-response";
 import type {
   CreateUserBodyDto,
+  PatchUserAccountBodyDto,
   PatchUserBodyDto,
   PatchUserStatusBodyDto,
   UserListQueryDto,
@@ -55,6 +56,16 @@ export async function updateUserAction(
 ): Promise<ApiResponse<UserResponseDto>> {
   return handleApi(async () => {
     await assertUserWriteRole();
+    return patchUser(id, body);
+  });
+}
+
+export async function updateUserAccountAction(
+  id: string,
+  body: PatchUserAccountBodyDto,
+): Promise<ApiResponse<UserResponseDto>> {
+  return handleApi(async () => {
+    await assertUserAccountAdminRole();
     return patchUser(id, body);
   });
 }

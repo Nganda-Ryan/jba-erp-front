@@ -12,11 +12,13 @@ import {
   createUserAction,
   findAllUsersAction,
   findOneUserAction,
+  updateUserAccountAction,
   updateUserAction,
   updateUserStatusAction,
 } from "@/actions/users.actions";
 import type {
   CreateUserBodyDto,
+  PatchUserAccountBodyDto,
   PatchUserBodyDto,
   PatchUserStatusBodyDto,
   UserListQueryDto,
@@ -62,6 +64,17 @@ export function useUserUpdate(id: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (body: PatchUserBodyDto) => updateUserAction(id, body),
+    onSuccess: (res) => {
+      if (!res.error) invalidateAllUsers(queryClient);
+    },
+  });
+}
+
+export function useUserAccountUpdate(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: PatchUserAccountBodyDto) =>
+      updateUserAccountAction(id, body),
     onSuccess: (res) => {
       if (!res.error) invalidateAllUsers(queryClient);
     },
