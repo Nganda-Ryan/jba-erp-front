@@ -43,7 +43,7 @@ export function PeopleUserClient({ userId }: { userId: string }) {
 
   return (
     <Tabs value="profile">
-      <TabsList>
+      <TabsList variant="line">
         <TabsTrigger value="profile">{t("people.profile.tab")}</TabsTrigger>
       </TabsList>
       <TabsContent value="profile" className="mt-3">

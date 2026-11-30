@@ -31,33 +31,23 @@ export function OrgChartMobileAccordion({
       <Accordion type="multiple" className="w-full">
         {tree.departments.map((department) => (
           <AccordionItem key={department.id} value={department.id}>
-            <AccordionTrigger className="min-h-11 text-left">
-              <button
-                type="button"
-                className="font-semibold text-primary"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  onOpenDepartment(department.id);
-                }}
-              >
-                {department.name}
-              </button>
+            <AccordionTrigger
+              className="min-h-11 text-left"
+              onClick={() => onOpenDepartment(department.id)}
+            >
+              <span className="font-semibold text-primary">{department.name}</span>
             </AccordionTrigger>
             <AccordionContent>
               <Accordion type="multiple">
                 {department.poles.map((pole) => (
                   <AccordionItem key={pole.id} value={pole.id}>
-                    <AccordionTrigger className="min-h-11 pl-2 text-left">
-                      <button
-                        type="button"
-                        className="text-sm font-medium text-primary"
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          onOpenPole(pole.id);
-                        }}
-                      >
+                    <AccordionTrigger
+                      className="min-h-11 pl-2 text-left"
+                      onClick={() => onOpenPole(pole.id)}
+                    >
+                      <span className="text-sm font-medium text-primary">
                         {pole.name}
-                      </button>
+                      </span>
                     </AccordionTrigger>
                     <AccordionContent className="space-y-2 pl-2">
                       {pole.members.map((member) => (

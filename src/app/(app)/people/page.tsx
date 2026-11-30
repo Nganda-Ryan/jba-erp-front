@@ -1,11 +1,28 @@
 import { Suspense } from "react";
+import { redirect } from "next/navigation";
 
 import PageBreadcrumb from "@/components/common/PageBreadcrumb";
-import { PeopleDirectoryClient } from "@/components/features/people/PeopleDirectoryClient";
+import { PeopleHubClient } from "@/components/features/people/PeopleHubClient";
 import { RouteAccessFallback } from "@/components/auth/RouteAccessBoundary";
 import { t } from "@/i18n/t";
 
-export default function PeoplePage() {
+type PeoplePageProps = {
+  searchParams: Promise<{ tab?: string; departmentId?: string }>;
+};
+
+async function PeopleRouteContent({ searchParams }: PeoplePageProps) {
+  const params = await searchParams;
+  if (params.tab === "departments") {
+    const query = new URLSearchParams();
+    if (params.departmentId) query.set("departmentId", params.departmentId);
+    const suffix = query.toString();
+    redirect(suffix ? `/admin/departments?${suffix}` : "/admin/departments");
+  }
+
+  return <PeopleHubClient />;
+}
+
+export default function PeoplePage({ searchParams }: PeoplePageProps) {
   return (
     <>
       <PageBreadcrumb
@@ -13,7 +30,7 @@ export default function PeoplePage() {
         pageDescription={t("people.description")}
       />
       <Suspense fallback={<RouteAccessFallback />}>
-        <PeopleDirectoryClient />
+        <PeopleRouteContent searchParams={searchParams} />
       </Suspense>
     </>
   );

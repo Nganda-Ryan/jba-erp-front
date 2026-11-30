@@ -1,23 +1,16 @@
-import { Suspense } from "react";
+import { redirect } from "next/navigation";
 
-import PageBreadcrumb from "@/components/common/PageBreadcrumb";
-import { OrganizationClient } from "@/components/features/organization/OrganizationClient";
-import { Skeleton } from "@/components/ui/skeleton";
-import { t } from "@/i18n/t";
-import { requireRouteAccess } from "@/lib/rbac/require-route-access";
-
-async function OrganizationContent() {
-  await requireRouteAccess("orgChartRead");
-  return <OrganizationClient />;
-}
-
-export default function OrganizationPage() {
-  return (
-    <>
-      <PageBreadcrumb pageTitle="Organisation" pageDescription={t("org.page.description")} />
-      <Suspense fallback={<Skeleton className="h-[480px] w-full" />}>
-        <OrganizationContent />
-      </Suspense>
-    </>
-  );
+export default async function OrganizationPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string; departmentId?: string }>;
+}) {
+  const params = await searchParams;
+  if (params.tab === "departments") {
+    const query = new URLSearchParams();
+    if (params.departmentId) query.set("departmentId", params.departmentId);
+    const suffix = query.toString();
+    redirect(suffix ? `/admin/departments?${suffix}` : "/admin/departments");
+  }
+  redirect("/people?view=chart");
 }

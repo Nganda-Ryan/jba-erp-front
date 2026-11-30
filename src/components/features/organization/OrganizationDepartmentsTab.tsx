@@ -50,11 +50,23 @@ export function OrganizationDepartmentsTab() {
     icon: Building2,
   }));
 
-  function setSelectedDepartmentId(id: string) {
+  function replaceDepartmentsUrl(patch: Record<string, string | null>) {
     const params = new URLSearchParams(searchParams.toString());
-    params.set("tab", "departments");
-    params.set("departmentId", id);
-    router.replace(`/organization?${params.toString()}`, { scroll: false });
+    params.delete("view");
+    params.delete("tab");
+    for (const [key, value] of Object.entries(patch)) {
+      if (!value) params.delete(key);
+      else params.set(key, value);
+    }
+    const query = params.toString();
+    router.replace(
+      query ? `/admin/departments?${query}` : "/admin/departments",
+      { scroll: false },
+    );
+  }
+
+  function setSelectedDepartmentId(id: string) {
+    replaceDepartmentsUrl({ departmentId: id });
   }
 
   function openCreateDepartment() {
@@ -86,10 +98,7 @@ export function OrganizationDepartmentsTab() {
     toast.success(t("org.department.deleted"), { id: toastId });
     if (requestedId === deleteTarget.id) {
       const params = new URLSearchParams(searchParams.toString());
-      params.delete("departmentId");
-      params.set("tab", "departments");
-      const query = params.toString();
-      router.replace(`/organization?${query}`, { scroll: false });
+      replaceDepartmentsUrl({ departmentId: null });
     }
     setDeleteTarget(null);
   }
@@ -210,10 +219,7 @@ export function OrganizationDepartmentsTab() {
             if (saved) setSelectedDepartmentId(saved.id);
           }}
           onMissing={() => {
-            const params = new URLSearchParams(searchParams.toString());
-            params.delete("departmentId");
-            params.set("tab", "departments");
-            router.replace(`/organization?${params.toString()}`, { scroll: false });
+            replaceDepartmentsUrl({ departmentId: null });
           }}
         />
       ) : null}

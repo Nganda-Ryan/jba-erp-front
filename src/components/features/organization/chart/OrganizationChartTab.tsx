@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { DrawerDepartmentDetail } from "@/components/features/organization/departments/DrawerDepartmentDetail";
 import { DrawerPoleDetail } from "@/components/features/organization/poles/DrawerPoleDetail";
 import { DrawerOrgMemberQuick } from "@/components/features/organization/chart/DrawerOrgMemberQuick";
-import { OrgChartCanvas } from "@/components/features/organization/chart/OrgChartCanvas";
+import { OrgChartFlow } from "@/components/features/organization/chart/OrgChartFlow";
 import { OrgChartMobileAccordion } from "@/components/features/organization/chart/OrgChartMobileAccordion";
 import { OrgChartToolbar } from "@/components/features/organization/chart/OrgChartToolbar";
 import { Button } from "@/components/ui/button";
@@ -22,7 +22,6 @@ export function OrganizationChartTab() {
 
   const [query, setQuery] = useState("");
   const [showInactive, setShowInactive] = useState(false);
-  const [zoom, setZoom] = useState(1);
   const [expandedDepartments, setExpandedDepartments] = useState<Set<string>>(new Set());
   const [expandedPoles, setExpandedPoles] = useState<Set<string>>(new Set());
   const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
@@ -136,7 +135,7 @@ export function OrganizationChartTab() {
 
       <div className="flex min-h-[480px] gap-0">
         <div className="hidden min-w-0 flex-1 flex-col md:flex">
-          <OrgChartCanvas
+          <OrgChartFlow
             tree={tree}
             index={index}
             expandedDepartmentIds={effectiveExpandedDepartments}
@@ -145,8 +144,6 @@ export function OrganizationChartTab() {
             highlightPoleIds={filtered?.highlightPoleIds ?? new Set()}
             highlightMemberIds={filtered?.highlightMemberIds ?? new Set()}
             selectedMemberId={selectedMemberId}
-            zoom={zoom}
-            onZoomChange={setZoom}
             onToggleDepartment={toggleDepartment}
             onTogglePole={togglePole}
             onOpenDepartment={setDepartmentDetailId}

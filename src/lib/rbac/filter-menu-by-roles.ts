@@ -32,8 +32,11 @@ export function filterMenuByRoles(
       }
       const children = filterMenuByRoles(item.children, roles, assignments);
       if (children.length === 0) return null;
-      const allowedParent = itemAllowed(item, roles, assignments);
-      if (!allowedParent && children.length === 0) return null;
+      if (!itemAllowed(item, roles, assignments)) return null;
+      if (children.length === 1) {
+        const only = children[0];
+        return { ...item, href: only.href, children: undefined };
+      }
       return { ...item, children };
     })
     .filter((item): item is MenuItem => item !== null);

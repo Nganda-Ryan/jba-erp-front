@@ -1,22 +1,26 @@
 "use client";
 
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
+import { Can } from "@/components/auth/Can";
 import ContentLayout from "@/components/cards/ContentLayout";
 import { AccountStatusBadge } from "@/components/common/AccountStatusBadge";
+import { DrawerCreateAccount } from "@/components/features/people/DrawerCreateAccount";
 import { PeopleRowActions } from "@/components/features/people/PeopleRowActions";
 import { UserChip } from "@/components/features/organization/departments/UserChip";
 import {
   ResponsiveTable,
   type TableColumn,
 } from "@/components/tables/ResponsiveTable";
+import { Button } from "@/components/ui/button";
 import { Combobox, type Option } from "@/components/ui/combobox";
 import { Label } from "@/components/ui/label";
 import { useCompetencyPoleList } from "@/hooks/useCompetencyPoles";
 import { useUserList } from "@/hooks/useUsers";
 import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
+import { USER_WRITE_ROLES } from "@/lib/rbac/roles";
 import type { UserResponseDto } from "@/types/dto/users/users.dto";
 
 const PEOPLE_SEARCH_DEBOUNCE_MS = 300;
@@ -45,6 +49,7 @@ export function PeopleDirectoryClient() {
   const poleId = searchParams.get("poleId") ?? "";
   const status = parseStatusParam(searchParams.get("status"));
   const isActive = statusToIsActive(status);
+  const [createOpen, setCreateOpen] = useState(false);
 
   const replaceParams = useCallback(
     (patch: Record<string, string | null>) => {
@@ -171,6 +176,7 @@ export function PeopleDirectoryClient() {
   );
 
   return (
+    <>
     <ContentLayout
       title={t("people.title")}
       description={
@@ -179,6 +185,13 @@ export function PeopleDirectoryClient() {
           : users
             ? t("people.descriptionCount", undefined, { count: users.meta.total })
             : t("people.description")
+      }
+      actions={
+        <Can rolesAny={USER_WRITE_ROLES}>
+          <Button type="button" onClick={() => setCreateOpen(true)}>
+            {t("people.new")}
+          </Button>
+        </Can>
       }
     >
       <ResponsiveTable
@@ -207,5 +220,9 @@ export function PeopleDirectoryClient() {
         }}
       />
     </ContentLayout>
+    {createOpen ? (
+      <DrawerCreateAccount open onOpenChange={setCreateOpen} />
+    ) : null}
+    </>
   );
 }

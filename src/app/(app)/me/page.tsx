@@ -5,7 +5,7 @@ export default function MePage() {
   return (
     <>
       <PageBreadcrumb
-        pageTitle="Mon profil"
+        pageTitle="Moi"
         pageDescription="Identité, casquettes et rattachement. Aucune donnée de paie ici."
       />
       <MeClient />

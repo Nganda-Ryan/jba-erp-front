@@ -4,10 +4,13 @@ import PageBreadcrumb from "@/components/common/PageBreadcrumb";
 export default function ProjectsPage() {
   return (
     <>
-      <PageBreadcrumb pageTitle="Projets & Temps" />
+      <PageBreadcrumb
+        pageTitle="Portefeuille"
+        pageDescription="Forfait, régie et SaaS. Verrous et escalades dans la fiche projet."
+      />
       <ComingSoon
-        title="Portefeuille, gates et timesheets"
-        description="Cycle de vie projet et saisie des heures. API non disponible sur core-api."
+        title="Portefeuille"
+        description="Cycle de vie projet, gates et conso jours. API non disponible sur core-api."
       />
     </>
   );
