@@ -3,8 +3,12 @@ import "server-only";
 import { apiPrivate } from "@/lib/api/client";
 import type {
   CreateUserBodyDto,
+  MeResponseDto,
+  OrgMemberProfileDto,
   PatchUserBodyDto,
   PatchUserStatusBodyDto,
+  TelegramLinkStatusDto,
+  TelegramLinkTokenDto,
   UserListQueryDto,
   UserListResponseDto,
   UserResponseDto,
@@ -37,6 +41,11 @@ export async function getUser(id: string): Promise<UserResponseDto> {
   return data;
 }
 
+export async function getUsersMe(): Promise<MeResponseDto> {
+  const { data } = await apiPrivate.get<MeResponseDto>("api/v1/users/me");
+  return data;
+}
+
 export async function postUser(body: CreateUserBodyDto): Promise<UserResponseDto> {
   const { data } = await apiPrivate.post<UserResponseDto>("api/v1/users", body);
   return data;
@@ -64,10 +73,37 @@ export async function patchUserStatus(
   return data;
 }
 
+export async function postTelegramLinkToken(): Promise<TelegramLinkTokenDto> {
+  const { data } = await apiPrivate.post<TelegramLinkTokenDto>(
+    "api/v1/users/me/telegram/link-token",
+  );
+  return data;
+}
+
+export async function deleteTelegramLink(): Promise<TelegramLinkStatusDto> {
+  const { data } = await apiPrivate.delete<TelegramLinkStatusDto>(
+    "api/v1/users/me/telegram",
+  );
+  return data;
+}
+
+export async function patchUserOnboarding(
+  id: string,
+): Promise<OrgMemberProfileDto> {
+  const { data } = await apiPrivate.patch<OrgMemberProfileDto>(
+    `api/v1/users/${id}/onboarding`,
+  );
+  return data;
+}
+
 export const usersService = {
   findAll: getUsers,
   findOne: getUser,
+  findMe: getUsersMe,
   create: postUser,
   update: patchUser,
   updateStatus: patchUserStatus,
+  createTelegramLinkToken: postTelegramLinkToken,
+  unlinkTelegram: deleteTelegramLink,
+  completeOnboarding: patchUserOnboarding,
 };

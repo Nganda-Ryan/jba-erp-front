@@ -14,7 +14,10 @@ export type SessionUser = {
     pmUserId: string | null;
     scheduleProfileId: string | null;
     remoteSuspendedUntil: string | null;
+    onboardingCompletedAt?: string | null;
   };
+  telegramLinkedAt?: string | null;
+  telegramUsername?: string | null;
 };
 
 export type SessionClaims = {

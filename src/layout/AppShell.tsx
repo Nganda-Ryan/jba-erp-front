@@ -11,6 +11,7 @@ import AppSidebar from "@/layout/AppSidebar";
 import Backdrop from "@/layout/Backdrop";
 import CommandPalette from "@/layout/CommandPalette";
 import MobileTabBar from "@/layout/MobileTabBar";
+import IntegrationBanner from "@/layout/IntegrationBanner";
 import OfflineBanner from "@/layout/OfflineBanner";
 
 export default function AppShell({ children }: { children: ReactNode }) {
@@ -36,6 +37,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
         >
           <AppHeader />
           <OfflineBanner />
+          <IntegrationBanner />
           <main
             id="main"
             className="w-full min-w-0 flex-1 px-4 pt-4 pb-24 md:px-6 md:pt-6 lg:pb-6"
