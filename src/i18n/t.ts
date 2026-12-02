@@ -3,6 +3,7 @@ import { adminAccessMessages } from "./sections/admin-access";
 import { adminRolesMessages } from "./sections/admin-roles";
 import { orgChartMessages } from "./sections/org-chart";
 import { peopleRoleAssignmentsMessages } from "./sections/people-role-assignments";
+import { scheduleProfilesMessages } from "./sections/schedule-profiles";
 import { workCalendarsMessages } from "./sections/work-calendars";
 
 /** Fusion explicite pour les clés résolues dynamiquement (`t("domain.feature.key")`). */
@@ -13,6 +14,7 @@ const messages: Record<string, string> = {
   ...orgChartMessages,
   ...peopleRoleAssignmentsMessages,
   ...workCalendarsMessages,
+  ...scheduleProfilesMessages,
 };
 
 export function t(

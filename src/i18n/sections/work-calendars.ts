@@ -2,8 +2,6 @@ export const workCalendarsMessages = {
   "schedules.tab.calendars": "Calendriers",
   "schedules.tab.profiles": "Profils horaires",
   "schedules.tab.telegram": "Telegram",
-  "schedules.profiles.comingSoon":
-    "Les profils horaires arriveront avec ERP-42.",
   "schedules.telegram.comingSoon":
     "La configuration Telegram arrivera dans un prochain ticket.",
 

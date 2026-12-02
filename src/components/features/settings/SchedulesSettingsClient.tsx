@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { ComingSoon } from "@/components/common/ComingSoon";
 import { QueryTabNav } from "@/components/common/QueryTabNav";
 import { SchedulesCalendarsTab } from "@/components/features/settings/schedules/SchedulesCalendarsTab";
+import { SchedulesProfilesTab } from "@/components/features/settings/schedules/SchedulesProfilesTab";
 import { t } from "@/i18n/t";
 
 const TABS = [
@@ -45,12 +46,7 @@ export function SchedulesSettingsClient() {
         activeId={active.id}
       />
       {active.id === "calendars" ? <SchedulesCalendarsTab /> : null}
-      {active.id === "profiles" ? (
-        <ComingSoon
-          title={t("schedules.tab.profiles")}
-          description={t("schedules.profiles.comingSoon")}
-        />
-      ) : null}
+      {active.id === "profiles" ? <SchedulesProfilesTab /> : null}
       {active.id === "telegram" ? (
         <ComingSoon
           title={t("schedules.tab.telegram")}
