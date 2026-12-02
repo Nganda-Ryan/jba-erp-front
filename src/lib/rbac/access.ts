@@ -1,6 +1,6 @@
 import type { RoleAssignmentSummaryDto } from "@/types/dto/users/users.dto";
 
-/** `'*'` = tout collaborateur authentifié (au moins un rôle effectif). */
+/** `'*'` = tout collaborateur authentifié (session valide en amont). */
 export type RoleMatcher = "*" | string | { role: string; directionCode?: string };
 
 function matchesAssignment(
@@ -23,7 +23,7 @@ function matchesMatcher(
   matcher: RoleMatcher,
 ): boolean {
   if (matcher === "*") {
-    return roleCodes.length > 0 || assignments.length > 0;
+    return true;
   }
   if (typeof matcher === "string") {
     if (roleCodes.includes(matcher)) return true;

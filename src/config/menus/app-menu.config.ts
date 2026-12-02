@@ -2,6 +2,7 @@ import {
   Building2Icon,
   CalendarCheckIcon,
   CalendarClockIcon,
+  ChartLineIcon,
   KanbanIcon,
   LayoutDashboardIcon,
   SettingsIcon,
@@ -20,6 +21,13 @@ export function buildAppMenuConfig(): MenuItem[] {
       href: "/dashboard",
       icon: LayoutDashboardIcon,
       group: "Aujourd’hui",
+    },
+    {
+      label: "Pilotage",
+      href: "/pilotage",
+      icon: ChartLineIcon,
+      group: "Aujourd’hui",
+      requiredAccess: ROUTE_ACCESS.pilotage,
     },
     {
       label: "Temps",
@@ -67,7 +75,6 @@ export function buildAppMenuConfig(): MenuItem[] {
       href: "/admin/schedules",
       icon: SettingsIcon,
       group: "Réglages",
-      requiredAccess: ROUTE_ACCESS.adminSchedules,
       children: [
         {
           label: "Horaires & Telegram",

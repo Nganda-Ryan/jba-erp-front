@@ -11,15 +11,22 @@ export const getCachedAppUser = cache(async (): Promise<MeResponseDto | null> =>
   if (!session) return null;
 
   const user = session.user;
-  if (user.roleAssignments?.length) {
+  const roles =
+    session.user.roles.length > 0 ? session.user.roles : session.roles;
+  const roleAssignments =
+    user.roleAssignments?.length > 0
+      ? user.roleAssignments
+      : (session.roleAssignments ?? []);
+  const hasRbacSnapshot = roles.length > 0 && roleAssignments.length > 0;
+  if (hasRbacSnapshot) {
     return {
       userId: user.userId,
       email: user.email,
       fullName: user.fullName,
       timezone: user.timezone,
       isActive: user.isActive,
-      roles: session.user.roles.length ? session.user.roles : session.roles,
-      roleAssignments: user.roleAssignments,
+      roles,
+      roleAssignments,
       org: user.org,
     };
   }
@@ -33,8 +40,8 @@ export const getCachedAppUser = cache(async (): Promise<MeResponseDto | null> =>
       fullName: user.fullName,
       timezone: user.timezone,
       isActive: user.isActive,
-      roles: session.roles,
-      roleAssignments: session.roleAssignments ?? [],
+      roles,
+      roleAssignments,
       org: user.org,
     };
   }

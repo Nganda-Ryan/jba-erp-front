@@ -31,6 +31,13 @@ const dualAssignments: RoleAssignmentSummaryDto[] = [
 ];
 
 describe("hasAnyRole ERP-38", () => {
+  it("matcher * ouvre le self-service sans casquette en cookie", () => {
+    assert.equal(
+      hasAnyRole([], [], ROUTE_ACCESS.attendanceSelf),
+      true,
+    );
+  });
+
   it("DEV ne passe pas la garde présence équipe", () => {
     assert.equal(
       hasAnyRole(devAssignments, [ROLE.DEV], ROUTE_ACCESS.attendanceTeam),
