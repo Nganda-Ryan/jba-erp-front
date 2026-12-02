@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Check, Pencil, X } from "lucide-react";
 
 import { DomainStatusBadge } from "@/components/common/DomainStatusBadge";
+import { AbsencesPanel } from "@/components/features/time/requests/AbsencesPanel";
 import { DrawerLeaveRequestDetail } from "@/components/features/time/requests/DrawerLeaveRequestDetail";
 import { DrawerLeaveRequestForm } from "@/components/features/time/requests/DrawerLeaveRequestForm";
 import { UserChip } from "@/components/features/organization/departments/UserChip";
@@ -362,14 +363,7 @@ export function LeaveRequestsPanel({ mode }: { mode: Mode }) {
   );
 
   if (type === "absence") {
-    return (
-      <div className="space-y-3">
-        {filterBar}
-        <p className="text-sm text-muted-foreground" role="status">
-          {t("leave.requests.comingSoonAbsence")}
-        </p>
-      </div>
-    );
+    return <AbsencesPanel mode={mode} />;
   }
 
   if (type === "remote") {
