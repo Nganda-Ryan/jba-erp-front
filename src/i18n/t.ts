@@ -5,6 +5,7 @@ import { absencesMessages } from "./sections/absences";
 import { leaveRequestsMessages } from "./sections/leave-requests";
 import { orgChartMessages } from "./sections/org-chart";
 import { peopleRoleAssignmentsMessages } from "./sections/people-role-assignments";
+import { workCalendarsMessages } from "./sections/work-calendars";
 
 /** Fusion explicite pour les clés résolues dynamiquement (`t("domain.feature.key")`). */
 const messages: Record<string, string> = {
@@ -13,6 +14,7 @@ const messages: Record<string, string> = {
   ...adminAccessMessages,
   ...orgChartMessages,
   ...peopleRoleAssignmentsMessages,
+  ...workCalendarsMessages,
   ...leaveRequestsMessages,
   ...absencesMessages,
 };
