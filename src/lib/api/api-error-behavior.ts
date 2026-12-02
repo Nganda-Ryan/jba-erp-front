@@ -54,6 +54,7 @@ export function resolveApiErrorBehavior(
       return field ? { channel: "field", field } : { channel: "toast" };
     }
     case ErrorCode.DATE_ORDER_INVALID:
+    case ErrorCode.LEAVE_NOTICE_INSUFFICIENT:
     case ErrorCode.RESOURCE_ALREADY_EXISTS:
     case ErrorCode.INVALID_TIMEZONE:
     case ErrorCode.SUSPENSION_LIFT_REASON_REQUIRED:
@@ -62,6 +63,8 @@ export function resolveApiErrorBehavior(
     case ErrorCode.INVALID_ROLE_SCOPE:
       return { channel: "toast" };
     case ErrorCode.RESOURCE_NOT_FOUND:
+    case ErrorCode.RESOURCE_STATE_CONFLICT:
+    case ErrorCode.PERIOD_OVERLAP:
     case ErrorCode.HOLIDAY_DATE_CONFLICT:
       return { channel: "toast" };
     default:

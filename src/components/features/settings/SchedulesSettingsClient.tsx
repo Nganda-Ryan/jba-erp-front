@@ -1,34 +1,42 @@
 "use client";
 
-import { Clock, Send } from "lucide-react";
+import { CalendarDays, Clock, Send } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 
 import { ComingSoon } from "@/components/common/ComingSoon";
 import { QueryTabNav } from "@/components/common/QueryTabNav";
+import { SchedulesCalendarsTab } from "@/components/features/settings/schedules/SchedulesCalendarsTab";
+import { SchedulesProfilesTab } from "@/components/features/settings/schedules/SchedulesProfilesTab";
+import { t } from "@/i18n/t";
 
 const TABS = [
   {
-    id: "hours",
-    label: "Horaires",
-    href: "/admin/schedules?tab=hours",
+    id: "calendars",
+    label: t("schedules.tab.calendars"),
+    href: "/admin/schedules?tab=calendars",
+    icon: CalendarDays,
+  },
+  {
+    id: "profiles",
+    label: t("schedules.tab.profiles"),
+    href: "/admin/schedules?tab=profiles",
     icon: Clock,
-    title: "Horaires et calendriers",
-    description: "Profils horaires, jours fériés, calendriers clients régie.",
   },
   {
     id: "telegram",
-    label: "Telegram",
+    label: t("schedules.tab.telegram"),
     href: "/admin/schedules?tab=telegram",
     icon: Send,
-    title: "Telegram",
-    description: "Groupe Présence, mots-clés Bonjour, rappels privés.",
   },
 ] as const;
 
 export function SchedulesSettingsClient() {
   const searchParams = useSearchParams();
+  const tabParam = searchParams.get("tab");
+  const normalized =
+    tabParam === "hours" || !tabParam ? "calendars" : tabParam;
   const active =
-    TABS.find((tab) => tab.id === searchParams.get("tab")) ?? TABS[0];
+    TABS.find((tab) => tab.id === normalized) ?? TABS[0];
 
   return (
     <div className="flex flex-col gap-3">
@@ -37,7 +45,14 @@ export function SchedulesSettingsClient() {
         tabs={TABS}
         activeId={active.id}
       />
-      <ComingSoon title={active.title} description={active.description} />
+      {active.id === "calendars" ? <SchedulesCalendarsTab /> : null}
+      {active.id === "profiles" ? <SchedulesProfilesTab /> : null}
+      {active.id === "telegram" ? (
+        <ComingSoon
+          title={t("schedules.tab.telegram")}
+          description={t("schedules.telegram.comingSoon")}
+        />
+      ) : null}
     </div>
   );
 }
