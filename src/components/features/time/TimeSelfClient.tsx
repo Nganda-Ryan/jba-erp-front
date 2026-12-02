@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 
 import { ComingSoon } from "@/components/common/ComingSoon";
 import { QueryTabNav } from "@/components/common/QueryTabNav";
+import { LeaveRequestsPanel } from "@/components/features/time/requests/LeaveRequestsPanel";
 
 const TABS = [
   {
@@ -19,7 +20,7 @@ const TABS = [
   {
     id: "requests",
     label: "Demandes",
-    href: "/time/me?tab=requests",
+    href: "/time/me?tab=requests&type=leave",
     icon: Inbox,
     title: "Congés, absences et télétravail",
     description:
@@ -51,7 +52,11 @@ export function TimeSelfClient() {
   return (
     <div className="flex flex-col gap-3">
       <QueryTabNav ariaLabel="Mon temps" tabs={TABS} activeId={active.id} />
-      <ComingSoon title={active.title} description={active.description} />
+      {active.id === "requests" ? (
+        <LeaveRequestsPanel mode="self" />
+      ) : (
+        <ComingSoon title={active.title} description={active.description} />
+      )}
     </div>
   );
 }
