@@ -6,13 +6,17 @@ import { USER_ACCOUNT_ADMIN_ROLES, USER_WRITE_ROLES } from "@/lib/rbac/roles";
 import {
   getUser,
   getUsers,
+  getUsersMe,
   patchUser,
+  patchUserOnboarding,
   patchUserStatus,
   postUser,
 } from "@/services/users/users.service";
 import type { ApiResponse } from "@/types/api-response";
 import type {
   CreateUserBodyDto,
+  MeResponseDto,
+  OrgMemberProfileDto,
   PatchUserAccountBodyDto,
   PatchUserBodyDto,
   PatchUserStatusBodyDto,
@@ -39,6 +43,10 @@ export async function findOneUserAction(
   id: string,
 ): Promise<ApiResponse<UserResponseDto>> {
   return handleApi(() => getUser(id));
+}
+
+export async function findMeAction(): Promise<ApiResponse<MeResponseDto>> {
+  return handleApi(() => getUsersMe());
 }
 
 export async function createUserAction(
@@ -77,5 +85,14 @@ export async function updateUserStatusAction(
   return handleApi(async () => {
     await assertUserAccountAdminRole();
     return patchUserStatus(id, body);
+  });
+}
+
+export async function completeMyOnboardingAction(): Promise<
+  ApiResponse<OrgMemberProfileDto>
+> {
+  return handleApi(async () => {
+    const me = await getUsersMe();
+    return patchUserOnboarding(me.userId);
   });
 }
