@@ -16,4 +16,6 @@ export type ScheduleProfileDto = {
   remoteBlockOnClientDemo: boolean;
   remotePingSlaMin: number;
   remotePlanDeadlineDay: string;
+  /** Préavis congés en jours (défaut API / métier : 14). */
+  leaveMinNoticeDays?: number;
 };

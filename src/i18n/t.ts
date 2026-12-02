@@ -1,6 +1,7 @@
 import { fr } from "./fr";
 import { adminAccessMessages } from "./sections/admin-access";
 import { adminRolesMessages } from "./sections/admin-roles";
+import { leaveRequestsMessages } from "./sections/leave-requests";
 import { orgChartMessages } from "./sections/org-chart";
 import { peopleRoleAssignmentsMessages } from "./sections/people-role-assignments";
 
@@ -11,6 +12,7 @@ const messages: Record<string, string> = {
   ...adminAccessMessages,
   ...orgChartMessages,
   ...peopleRoleAssignmentsMessages,
+  ...leaveRequestsMessages,
 };
 
 export function t(
