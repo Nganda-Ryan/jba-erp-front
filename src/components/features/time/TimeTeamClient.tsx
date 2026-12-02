@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 
 import { ComingSoon } from "@/components/common/ComingSoon";
 import { QueryTabNav } from "@/components/common/QueryTabNav";
+import { LeaveRequestsPanel } from "@/components/features/time/requests/LeaveRequestsPanel";
 import { hasAnyRole } from "@/lib/rbac/access";
 import { ROUTE_ACCESS } from "@/lib/rbac/route-access";
 import {
@@ -29,7 +30,7 @@ const TABS = [
   {
     id: "requests",
     label: "Demandes",
-    href: "/time/team?tab=requests",
+    href: "/time/team?tab=requests&type=leave",
     icon: Inbox,
     access: [
       ...ROUTE_ACCESS.leavePending,
@@ -93,7 +94,11 @@ export function TimeTeamClient() {
         tabs={visible}
         activeId={active.id}
       />
-      <ComingSoon title={active.title} description={active.description} />
+      {active.id === "requests" ? (
+        <LeaveRequestsPanel mode="team" />
+      ) : (
+        <ComingSoon title={active.title} description={active.description} />
+      )}
     </div>
   );
 }
