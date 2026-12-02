@@ -254,7 +254,7 @@ export const fr = {
   "errors.RES_2002": "Ce code existe déjà",
   "errors.RES_2003": "Impossible de supprimer : l’élément est encore utilisé.",
   "errors.RES_2005": "Cette ressource est verrouillée",
-  "errors.RES_2006": "Un jour férié existe déjà à cette date",
+  "errors.RES_2006": "Une exception existe déjà pour ce jour",
   "errors.SYS_2101": "Erreur interne du serveur",
 
   "status.PRESENT": "Présent",
