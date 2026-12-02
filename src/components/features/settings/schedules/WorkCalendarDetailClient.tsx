@@ -166,10 +166,6 @@ export function WorkCalendarDetailClient({ calendarId }: { calendarId: string })
             label: "Horaires & Telegram",
             href: "/admin/schedules?tab=calendars",
           },
-          {
-            label: t("schedules.calendars.title"),
-            href: "/admin/schedules?tab=calendars",
-          },
         ]}
       />
 

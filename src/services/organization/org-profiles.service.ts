@@ -5,6 +5,7 @@ import type {
   OrgMemberProfileDto,
   UpdateOrgMemberProfileBodyDto,
 } from "@/types/dto/organization/org-member-profile.dto";
+import { getScheduleProfiles as getScheduleProfilesFromService } from "@/services/organization/schedule-profiles.service";
 import type { ScheduleProfileDto } from "@/types/dto/organization/schedule-profile.dto";
 
 export async function getOrgMemberProfile(
@@ -28,8 +29,5 @@ export async function putOrgMemberProfile(
 }
 
 export async function getScheduleProfiles(): Promise<ScheduleProfileDto[]> {
-  const { data } = await apiPrivate.get<ScheduleProfileDto[]>(
-    "api/v1/schedule-profiles",
-  );
-  return data;
+  return getScheduleProfilesFromService();
 }
