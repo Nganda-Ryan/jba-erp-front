@@ -11,7 +11,6 @@ export type SessionUser = {
   org: {
     poleId: string | null;
     leadUserId: string | null;
-    pmUserId: string | null;
     scheduleProfileId: string | null;
     remoteSuspendedUntil: string | null;
   };

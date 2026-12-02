@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  Briefcase,
-  CalendarDays,
-  ClipboardList,
-  Inbox,
-  Users,
-} from "lucide-react";
+import { CalendarCheck, ClipboardList, Inbox } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 
 import { ComingSoon } from "@/components/common/ComingSoon";
@@ -20,51 +14,58 @@ import {
 
 const TABS = [
   {
-    id: "n145",
-    label: "Registre 9 h 45",
-    href: "/time/team?tab=n145",
-    icon: Users,
-    access: ROUTE_ACCESS.attendanceTeam,
-    title: "Registre 9 h 45",
-    description: "Contrôle N+1 de la présence équipe.",
+    id: "presence",
+    label: "Présence",
+    href: "/time/team?tab=presence",
+    icon: CalendarCheck,
+    access: [
+      ...ROUTE_ACCESS.attendanceTeam,
+      ...ROUTE_ACCESS.attendanceMonthlyRead,
+    ],
+    title: "Présence équipe",
+    description:
+      "Filtre Jour (contrôle 9 h 45) ou Mois (registre avant le 5). Même registre, deux rythmes.",
   },
   {
     id: "requests",
     label: "Demandes",
     href: "/time/team?tab=requests",
     icon: Inbox,
-    access: ROUTE_ACCESS.leavePending,
-    title: "Demandes",
-    description: "Congés, absences et télétravail à décider.",
+    access: [
+      ...ROUTE_ACCESS.leavePending,
+      ...ROUTE_ACCESS.remoteWorkPending,
+      ...ROUTE_ACCESS.absencesTeam,
+      ...ROUTE_ACCESS.leaveAll,
+      ...ROUTE_ACCESS.absencesAll,
+    ],
+    title: "Demandes à décider",
+    description:
+      "Congés, absences et télétravail de l’équipe. Filtre par type. Validation N+1.",
   },
   {
     id: "timesheets",
     label: "Timesheets",
     href: "/time/team?tab=timesheets",
     icon: ClipboardList,
-    access: ROUTE_ACCESS.timesheetsReview,
+    access: [
+      ...ROUTE_ACCESS.timesheetsReview,
+      ...ROUTE_ACCESS.timesheetsClientValidation,
+      ...ROUTE_ACCESS.timesheetsMonitoring,
+    ],
     title: "Timesheets équipe",
-    description: "Validation chef de projet et référent régie.",
-  },
-  {
-    id: "regie",
-    label: "Régie (le 3)",
-    href: "/time/team?tab=regie",
-    icon: Briefcase,
-    access: ROUTE_ACCESS.timesheetsClientValidation,
-    title: "Validation client régie",
-    description: "Feuilles de temps à faire valider avant le 3.",
-  },
-  {
-    id: "monthly",
-    label: "Registre mensuel",
-    href: "/time/team?tab=monthly",
-    icon: CalendarDays,
-    access: ROUTE_ACCESS.attendanceMonthlyRead,
-    title: "Registre mensuel",
-    description: "Consolidation Admin avant le 5.",
+    description:
+      "Filtre Interne (CP / référent) ou Client régie (avant le 3). Mêmes feuilles de temps.",
   },
 ] as const;
+
+function normalizeTeamTab(value: string | null): string {
+  if (value === "n145" || value === "monthly") return "presence";
+  if (value === "regie") return "timesheets";
+  if (value === "requests" || value === "timesheets" || value === "presence") {
+    return value;
+  }
+  return "presence";
+}
 
 export function TimeTeamClient() {
   const searchParams = useSearchParams();
@@ -73,7 +74,7 @@ export function TimeTeamClient() {
   const visible = TABS.filter((tab) =>
     hasAnyRole(assignments, roles, tab.access),
   );
-  const requested = searchParams.get("tab");
+  const requested = normalizeTeamTab(searchParams.get("tab"));
   const active =
     visible.find((tab) => tab.id === requested) ?? visible[0] ?? null;
 

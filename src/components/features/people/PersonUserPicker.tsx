@@ -33,7 +33,7 @@ export function PersonUserPicker({
 }) {
   const list = useUserList({
     page: 1,
-    limit: 200,
+    limit: 100,
     order: "ASC",
     orderBy: "fullName",
     isActive: true,

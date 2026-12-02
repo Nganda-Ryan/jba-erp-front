@@ -6,7 +6,6 @@ export type OrgTreeMemberDto = {
   email: string;
   isActive: boolean;
   leadUserId: string | null;
-  pmUserId: string | null;
   roles: string[];
 };
 

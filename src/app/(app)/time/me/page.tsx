@@ -15,7 +15,7 @@ export default function TimeSelfPage() {
     <>
       <PageBreadcrumb
         pageTitle="Mon temps"
-        pageDescription="Présence, télétravail, congés et timesheets."
+        pageDescription="Présence, demandes (congés, absences, TT) et timesheets."
       />
       <Suspense fallback={<RouteAccessFallback />}>
         <TimeSelfContent />

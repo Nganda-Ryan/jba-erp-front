@@ -77,6 +77,8 @@ export const ROUTE_ACCESS = {
   pilotage: [ROLE.GERANT],
   adminUsers: [ROLE.SYS_ADMIN, ROLE.GERANT, ROLE.ASS_ADMIN],
   adminRoles: [ROLE.SYS_ADMIN, ROLE.GERANT],
+  adminAccess: [ROLE.SYS_ADMIN, ROLE.GERANT, ROLE.ASS_ADMIN],
+  adminAccessReview: [ROLE.SYS_ADMIN, ROLE.GERANT, ROLE.ASS_ADMIN],
   orgChartRead: [ALL],
   organizationWrite: [ROLE.SYS_ADMIN, ROLE.GERANT],
 } as const satisfies Record<string, readonly RoleMatcher[]>;

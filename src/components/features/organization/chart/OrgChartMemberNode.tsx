@@ -4,7 +4,6 @@ import { OrgChartPersonLabel } from "@/components/features/organization/chart/Or
 import { RoleBadgeList } from "@/components/features/organization/chart/RoleBadge";
 import { AccountStatusBadge } from "@/components/common/AccountStatusBadge";
 import { t } from "@/i18n/t";
-import { resolvePersonName } from "@/lib/org-chart/build-org-index";
 import type { OrgChartPersonIndex } from "@/lib/org-chart/build-org-index";
 import type { OrgTreeMemberDto } from "@/types/dto/organization/org-tree.dto";
 
@@ -24,8 +23,6 @@ export function OrgChartMemberNode({
   onSelect: () => void;
 }) {
   const isPoleLead = poleLeadUserId === member.userId;
-  const pmName = resolvePersonName(index, member.pmUserId);
-
   return (
     <button
       type="button"
@@ -45,11 +42,6 @@ export function OrgChartMemberNode({
           </span>
         ) : null}
       </span>
-      {pmName ? (
-        <span className="text-xs text-muted-foreground">
-          {t("org.chart.field.pm")} : {pmName}
-        </span>
-      ) : null}
       <RoleBadgeList roles={member.roles} />
     </button>
   );

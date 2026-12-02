@@ -65,6 +65,10 @@ export const adminRolesMessages = {
   "admin.roles.permissions.loadError": "Catalogue des permissions indisponible.",
   "admin.roles.permissions.salaryHelp":
     "Réservée aux rôles SYS_ADMIN, Gérant ou DAF.",
+  "admin.roles.permissions.moduleAll": "Tout",
+  "admin.roles.permissions.moduleNone": "Aucun",
+  "admin.roles.permissions.selectFiltered": "Tout cocher (filtre)",
+  "admin.roles.permissions.clearFiltered": "Tout décocher (filtre)",
   "admin.roles.detail.title": "Détail du rôle",
   "admin.roles.detail.loading": "Chargement du rôle…",
   "admin.roles.detail.systemBanner":

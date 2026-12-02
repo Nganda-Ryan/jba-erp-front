@@ -24,7 +24,6 @@ const fixture: OrgTreeDto = {
               email: "a@example.com",
               isActive: true,
               leadUserId: "lead-1",
-              pmUserId: null,
               roles: ["DEV"],
             },
             {
@@ -33,7 +32,6 @@ const fixture: OrgTreeDto = {
               email: "b@example.com",
               isActive: false,
               leadUserId: "lead-1",
-              pmUserId: null,
               roles: [],
             },
           ],
@@ -55,7 +53,6 @@ const fixture: OrgTreeDto = {
       email: "s@example.com",
       isActive: true,
       leadUserId: null,
-      pmUserId: null,
       roles: [],
     },
   ],

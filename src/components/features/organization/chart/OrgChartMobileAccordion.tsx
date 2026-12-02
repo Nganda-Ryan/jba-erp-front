@@ -12,6 +12,7 @@ import type { OrgTreeDto } from "@/types/dto/organization/org-tree.dto";
 export function OrgChartMobileAccordion({
   tree,
   index,
+  className,
   highlightMemberIds,
   selectedMemberId,
   onOpenDepartment,
@@ -20,6 +21,7 @@ export function OrgChartMobileAccordion({
 }: {
   tree: OrgTreeDto;
   index: Map<string, OrgChartPersonIndex>;
+  className?: string;
   highlightMemberIds: Set<string>;
   selectedMemberId: string | null;
   onOpenDepartment: (id: string) => void;
@@ -27,7 +29,7 @@ export function OrgChartMobileAccordion({
   onSelectMember: (userId: string) => void;
 }) {
   return (
-    <div className="md:hidden">
+    <div className={className ?? "md:hidden"}>
       <Accordion type="multiple" className="w-full">
         {tree.departments.map((department) => (
           <AccordionItem key={department.id} value={department.id}>

@@ -40,7 +40,6 @@ export type MemberNodeData = {
   fullName: string;
   isActive: boolean;
   isPoleLead: boolean;
-  pmName: string | null;
   roles: string[];
   highlighted: boolean;
   selected: boolean;
@@ -80,7 +79,6 @@ function poleHeight(hasLead: boolean): number {
 
 function memberHeight(member: OrgTreeMemberDto): number {
   let height = 76;
-  if (member.pmUserId) height += 20;
   if (member.roles.length > 0) height += 32;
   return height;
 }
@@ -162,7 +160,6 @@ function memberNode(
         fullName: member.fullName,
         isActive: member.isActive,
         isPoleLead: poleLeadUserId === member.userId,
-        pmName: resolvePersonName(index, member.pmUserId),
         roles: member.roles,
         highlighted,
         selected: selectedMemberId === member.userId,

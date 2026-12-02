@@ -20,7 +20,9 @@ export type OrgTreeFilterResult = {
 function memberMatches(member: OrgTreeMemberDto, needle: string, showInactive: boolean) {
   if (!showInactive && !member.isActive) return false;
   if (!needle) return true;
-  return normalizeOrgSearch(member.fullName).includes(needle);
+  return normalizeOrgSearch(
+    `${member.fullName} ${member.email} ${member.roles.join(" ")}`,
+  ).includes(needle);
 }
 
 function poleMatches(
@@ -99,6 +101,7 @@ export function filterOrgTree(
   source: OrgTreeDto,
   query: string,
   showInactive: boolean,
+  departmentId = "",
 ): OrgTreeFilterResult {
   const needle = normalizeOrgSearch(query);
   const hasQuery = needle.length > 0;
@@ -112,6 +115,7 @@ export function filterOrgTree(
   const departments: OrgTreeDepartmentDto[] = [];
 
   for (const department of source.departments) {
+    if (departmentId && department.id !== departmentId) continue;
     const matched = departmentMatches(department, needle, showInactive);
     if (!hasQuery) {
       departments.push(matched.poles.length > 0 ? { ...department, poles: matched.poles } : { ...department, poles: matched.poles });
@@ -130,9 +134,12 @@ export function filterOrgTree(
   }
 
   const unassignedMembers = source.unassignedMembers.filter((member) => {
+    if (departmentId) return false;
     if (!showInactive && !member.isActive) return false;
     if (!hasQuery) return true;
-    return normalizeOrgSearch(member.fullName).includes(needle);
+    return normalizeOrgSearch(
+      `${member.fullName} ${member.email} ${member.roles.join(" ")}`,
+    ).includes(needle);
   });
 
   for (const member of unassignedMembers) {

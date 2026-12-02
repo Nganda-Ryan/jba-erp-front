@@ -13,7 +13,6 @@ export type OrgChartPersonIndex = {
   poleId: string | null;
   poleName: string | null;
   leadUserId: string | null;
-  pmUserId: string | null;
   roles: string[];
 };
 
@@ -37,7 +36,6 @@ export function buildOrgIndex(tree: OrgTreeDto): Map<string, OrgChartPersonIndex
       poleId,
       poleName,
       leadUserId: member.leadUserId,
-      pmUserId: member.pmUserId,
       roles: member.roles,
     });
   };

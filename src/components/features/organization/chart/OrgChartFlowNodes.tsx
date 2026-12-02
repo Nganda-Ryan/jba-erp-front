@@ -134,11 +134,6 @@ export function MemberFlowNode({ data }: NodeProps<Node<MemberNodeData, "member"
             </span>
           ) : null}
         </span>
-        {data.pmName ? (
-          <span className="truncate text-xs text-muted-foreground">
-            {t("org.chart.field.pm")} : {data.pmName}
-          </span>
-        ) : null}
         <RoleBadgeList roles={data.roles} />
       </button>
     </div>

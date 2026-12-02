@@ -1,27 +1,40 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import { DrawerDepartmentDetail } from "@/components/features/organization/departments/DrawerDepartmentDetail";
 import { DrawerPoleDetail } from "@/components/features/organization/poles/DrawerPoleDetail";
 import { DrawerOrgMemberQuick } from "@/components/features/organization/chart/DrawerOrgMemberQuick";
 import { OrgChartFlow } from "@/components/features/organization/chart/OrgChartFlow";
+import { OrgChartListTree } from "@/components/features/organization/chart/OrgChartListTree";
+import { OrgChartPeopleTable } from "@/components/features/organization/chart/OrgChartPeopleTable";
 import { OrgChartMobileAccordion } from "@/components/features/organization/chart/OrgChartMobileAccordion";
 import { OrgChartToolbar } from "@/components/features/organization/chart/OrgChartToolbar";
 import { Button } from "@/components/ui/button";
+import type { Option } from "@/components/ui/combobox";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useOrgTree } from "@/hooks/useOrgTree";
 import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
 import { buildOrgIndex } from "@/lib/org-chart/build-org-index";
 import { filterOrgTree } from "@/lib/org-chart/filter-org-tree";
+import type { OrgTreeDto } from "@/types/dto/organization/org-tree.dto";
+
+const EMPTY_ORG_TREE: OrgTreeDto = { departments: [], unassignedMembers: [] };
 
 export function OrganizationChartTab() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const requestedView = searchParams.get("chartView");
+  const view = requestedView === "list" || requestedView === "table" ? requestedView : "tree";
   const treeQuery = useOrgTree();
   const source = treeQuery.data?.error ? null : treeQuery.data?.data;
 
   const [query, setQuery] = useState("");
-  const [showInactive, setShowInactive] = useState(false);
+  const [departmentId, setDepartmentId] = useState("");
+  const [treeAction, setTreeAction] = useState<"expand" | "reduce" | null>("expand");
   const [expandedDepartments, setExpandedDepartments] = useState<Set<string>>(new Set());
   const [expandedPoles, setExpandedPoles] = useState<Set<string>>(new Set());
   const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
@@ -31,10 +44,14 @@ export function OrganizationChartTab() {
 
   const filtered = useMemo(() => {
     if (!source) return null;
-    return filterOrgTree(source, query, showInactive);
-  }, [source, query, showInactive]);
+    return filterOrgTree(source, query, false, departmentId);
+  }, [source, query, departmentId]);
 
   const index = useMemo(() => (source ? buildOrgIndex(source) : new Map()), [source]);
+  const treeData = source ?? EMPTY_ORG_TREE;
+  const tree = filtered?.tree ?? treeData;
+  const flatIndex = useMemo(() => buildOrgIndex(tree), [tree]);
+  const people = useMemo(() => Array.from(flatIndex.values()), [flatIndex]);
 
   const effectiveExpandedDepartments = useMemo(() => {
     const set = new Set(expandedDepartments);
@@ -48,13 +65,16 @@ export function OrganizationChartTab() {
     return set;
   }, [expandedPoles, filtered?.expandedPoleIds]);
 
-  useEffect(() => {
-    if (!source) return;
-    setExpandedDepartments(new Set(source.departments.map((d) => d.id)));
-    setExpandedPoles(
-      new Set(source.departments.flatMap((d) => d.poles.map((p) => p.id))),
-    );
-  }, [source]);
+  const [expandedSyncedSource, setExpandedSyncedSource] = useState(source);
+  if (source !== expandedSyncedSource) {
+    setExpandedSyncedSource(source);
+    if (source) {
+      setExpandedDepartments(new Set(source.departments.map((d) => d.id)));
+      setExpandedPoles(
+        new Set(source.departments.flatMap((d) => d.poles.map((p) => p.id))),
+      );
+    }
+  }
 
   if (treeQuery.isPending) {
     return <Skeleton className="h-[480px] w-full" />;
@@ -78,20 +98,37 @@ export function OrganizationChartTab() {
     );
   }
 
-  const treeData = source;
-  const tree = filtered?.tree ?? treeData;
+  const departmentOptions: Option[] = [
+    { value: "", label: t("org.chart.filter.allDepartments") },
+    ...treeData.departments.map((department) => ({
+      value: department.id,
+      label: department.name,
+      keywords: [department.code],
+    })),
+  ];
+
+  function setView(nextView: "tree" | "list" | "table") {
+    const params = new URLSearchParams(searchParams.toString());
+    if (nextView === "tree") params.delete("chartView");
+    else params.set("chartView", nextView);
+    const queryString = params.toString();
+    router.replace(queryString ? `${pathname}?${queryString}` : pathname, { scroll: false });
+  }
 
   function expandAll() {
+    setTreeAction("expand");
     setExpandedDepartments(new Set(treeData.departments.map((d) => d.id)));
     setExpandedPoles(new Set(treeData.departments.flatMap((d) => d.poles.map((p) => p.id))));
   }
 
   function collapseAll() {
+    setTreeAction("reduce");
     setExpandedDepartments(new Set());
     setExpandedPoles(new Set());
   }
 
   function toggleDepartment(id: string) {
+    setTreeAction(null);
     setExpandedDepartments((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
@@ -101,6 +138,7 @@ export function OrganizationChartTab() {
   }
 
   function togglePole(id: string) {
+    setTreeAction(null);
     setExpandedPoles((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
@@ -120,47 +158,64 @@ export function OrganizationChartTab() {
     <div className="flex flex-col gap-3">
       <OrgChartToolbar
         query={query}
-        showInactive={showInactive}
+        view={view}
+        departmentId={departmentId}
+        departmentOptions={departmentOptions}
+        treeAction={treeAction}
+        onViewChange={setView}
+        onDepartmentChange={setDepartmentId}
         onQueryChange={setQuery}
-        onShowInactiveChange={setShowInactive}
         onExpandAll={expandAll}
         onCollapseAll={collapseAll}
       />
 
-      {filtered?.hasQuery && filtered.isEmpty ? (
+      {filtered?.isEmpty ? (
         <p className="text-sm text-muted-foreground" role="status">
           {t("org.chart.searchEmpty")}
         </p>
       ) : null}
 
-      <div className="flex min-h-[480px] gap-0">
-        <div className="hidden min-w-0 flex-1 flex-col md:flex">
-          <OrgChartFlow
+      <div className="flex min-h-[480px] min-w-0 gap-0">
+        {view === "tree" ? (
+          <>
+            <div className="hidden min-w-0 flex-1 flex-col md:flex">
+              <OrgChartFlow
+                tree={tree}
+                index={index}
+                expandedDepartmentIds={effectiveExpandedDepartments}
+                expandedPoleIds={effectiveExpandedPoles}
+                highlightDepartmentIds={filtered?.highlightDepartmentIds ?? new Set()}
+                highlightPoleIds={filtered?.highlightPoleIds ?? new Set()}
+                highlightMemberIds={filtered?.highlightMemberIds ?? new Set()}
+                selectedMemberId={selectedMemberId}
+                onToggleDepartment={toggleDepartment}
+                onTogglePole={togglePole}
+                onOpenDepartment={setDepartmentDetailId}
+                onOpenPole={setPoleDetailId}
+                onSelectMember={selectMember}
+              />
+            </div>
+            <OrgChartMobileAccordion
+              tree={tree}
+              index={index}
+              highlightMemberIds={filtered?.highlightMemberIds ?? new Set()}
+              selectedMemberId={selectedMemberId}
+              onOpenDepartment={setDepartmentDetailId}
+              onOpenPole={setPoleDetailId}
+              onSelectMember={selectMember}
+            />
+          </>
+        ) : view === "list" ? (
+          <OrgChartListTree
             tree={tree}
             index={index}
-            expandedDepartmentIds={effectiveExpandedDepartments}
-            expandedPoleIds={effectiveExpandedPoles}
-            highlightDepartmentIds={filtered?.highlightDepartmentIds ?? new Set()}
-            highlightPoleIds={filtered?.highlightPoleIds ?? new Set()}
-            highlightMemberIds={filtered?.highlightMemberIds ?? new Set()}
-            selectedMemberId={selectedMemberId}
-            onToggleDepartment={toggleDepartment}
-            onTogglePole={togglePole}
             onOpenDepartment={setDepartmentDetailId}
             onOpenPole={setPoleDetailId}
             onSelectMember={selectMember}
           />
-        </div>
-
-        <OrgChartMobileAccordion
-          tree={tree}
-          index={index}
-          highlightMemberIds={filtered?.highlightMemberIds ?? new Set()}
-          selectedMemberId={selectedMemberId}
-          onOpenDepartment={setDepartmentDetailId}
-          onOpenPole={setPoleDetailId}
-          onSelectMember={selectMember}
-        />
+        ) : (
+          <OrgChartPeopleTable people={people} index={index} onSelect={selectMember} />
+        )}
 
         <div className="hidden shrink-0 lg:block">
           <DrawerOrgMemberQuick

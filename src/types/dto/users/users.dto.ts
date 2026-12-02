@@ -11,7 +11,6 @@ export type RoleAssignmentSummaryDto = {
 export type OrgProfileDto = {
   poleId: string | null;
   leadUserId: string | null;
-  pmUserId: string | null;
   scheduleProfileId: string | null;
   remoteSuspendedUntil: string | null;
 };
@@ -66,7 +65,6 @@ export type CreateUserBodyDto = {
   roleCodes: string[];
   poleId?: string | null;
   leadUserId?: string | null;
-  pmUserId?: string | null;
 };
 
 export type PatchUserBodyDto = {
@@ -75,7 +73,6 @@ export type PatchUserBodyDto = {
   timezone?: string | null;
   poleId?: string | null;
   leadUserId?: string | null;
-  pmUserId?: string | null;
 };
 
 export type PatchUserStatusBodyDto = {

@@ -162,9 +162,11 @@ export function DrawerRoleDetail({
                   <PermissionChecklist
                     items={catalog.items}
                     domains={catalog.domains}
+                    modules={catalog.modules}
                     value={role.permissions}
                     roleCode={role.code}
                     readOnly
+                    layout="assign"
                   />
                 ) : (
                   <p className="text-sm text-muted-foreground">

@@ -15,7 +15,6 @@ import type { ApiResponse } from "@/types/api-response";
 type ProfileFormValues = {
   poleId: string | null;
   leadUserId: string | null;
-  pmUserId: string | null;
   scheduleProfileId: string;
 };
 
@@ -23,7 +22,6 @@ function asProfileField(field: string | null): OrgProfileFormField | null {
   if (
     field === "poleId" ||
     field === "leadUserId" ||
-    field === "pmUserId" ||
     field === "scheduleProfileId"
   ) {
     return field;

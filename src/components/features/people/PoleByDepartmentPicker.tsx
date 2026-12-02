@@ -41,7 +41,7 @@ export function PoleByDepartmentPicker({
     });
     return sorted.map((pole) => ({
       value: pole.id,
-      label: `${departmentNameById.get(pole.departmentId) ?? "—"} · ${pole.name}`,
+      label: `${departmentNameById.get(pole.departmentId) ?? "-"} · ${pole.name}`,
       keywords: [pole.code, pole.name],
     }));
   }, [poles, departmentNameById]);

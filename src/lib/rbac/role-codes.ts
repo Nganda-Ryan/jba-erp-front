@@ -14,6 +14,7 @@ export const ROLE_CODES = [
   "MARKETING",
   "ASS_ADMIN",
   "TRESO_COMPTA",
+  "DAF",
   "SYS_ADMIN",
 ] as const;
 

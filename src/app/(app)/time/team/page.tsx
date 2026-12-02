@@ -15,7 +15,7 @@ export default function TimeTeamPage() {
     <>
       <PageBreadcrumb
         pageTitle="Temps de l’équipe"
-        pageDescription="Contrôle N+1, validations et registre."
+        pageDescription="Présence, demandes et timesheets de l’équipe."
       />
       <Suspense fallback={<RouteAccessFallback />}>
         <TimeTeamContent />

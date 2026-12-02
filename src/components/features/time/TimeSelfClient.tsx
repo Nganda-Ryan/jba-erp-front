@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarCheck, Clock, Palmtree, Wifi } from "lucide-react";
+import { CalendarCheck, ClipboardList, Inbox } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 
 import { ComingSoon } from "@/components/common/ComingSoon";
@@ -13,47 +13,44 @@ const TABS = [
     href: "/time/me?tab=presence",
     icon: CalendarCheck,
     title: "Présence",
-    description: "Aujourd’hui, historique et mes horaires.",
+    description:
+      "Pointage du jour, historique, retards. Le « Bonjour » Telegram reste le canal ; le portail montre le détail.",
   },
   {
-    id: "remote",
-    label: "Télétravail",
-    href: "/time/me?tab=remote",
-    icon: Wifi,
-    title: "Télétravail",
-    description: "Plafond hebdomadaire, lundi au bureau, demandes.",
-  },
-  {
-    id: "leave",
-    label: "Congés & absences",
-    href: "/time/me?tab=leave",
-    icon: Palmtree,
-    title: "Congés et absences",
-    description: "Demandes, justificatifs sous 48 h, validation N+1.",
+    id: "requests",
+    label: "Demandes",
+    href: "/time/me?tab=requests",
+    icon: Inbox,
+    title: "Congés, absences et télétravail",
+    description:
+      "Une liste, filtre par type. Congé planifié, absence imprévue, jours de télétravail.",
   },
   {
     id: "timesheets",
     label: "Timesheets",
     href: "/time/me?tab=timesheets",
-    icon: Clock,
+    icon: ClipboardList,
     title: "Timesheets",
-    description: "Saisie quotidienne avant de partir.",
+    description: "Saisie quotidienne avant de partir. Rappel Bot à 17 h 30.",
   },
 ] as const;
 
+function normalizeSelfTab(value: string | null): (typeof TABS)[number]["id"] {
+  if (value === "timesheets") return "timesheets";
+  if (value === "requests" || value === "leave" || value === "remote") {
+    return "requests";
+  }
+  return "presence";
+}
+
 export function TimeSelfClient() {
   const searchParams = useSearchParams();
-  const requested = searchParams.get("tab");
-  const active =
-    TABS.find((tab) => tab.id === requested) ?? TABS[0];
+  const activeId = normalizeSelfTab(searchParams.get("tab"));
+  const active = TABS.find((tab) => tab.id === activeId) ?? TABS[0];
 
   return (
     <div className="flex flex-col gap-3">
-      <QueryTabNav
-        ariaLabel="Mon temps"
-        tabs={TABS}
-        activeId={active.id}
-      />
+      <QueryTabNav ariaLabel="Mon temps" tabs={TABS} activeId={active.id} />
       <ComingSoon title={active.title} description={active.description} />
     </div>
   );

@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
 
 export default function RemoteWorkPage() {
-  redirect("/time/me?tab=remote");
+  redirect("/time/me?tab=requests");
 }

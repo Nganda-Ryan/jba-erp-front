@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
 
@@ -23,12 +24,39 @@ import type { RoleListItemDto } from "@/types/dto/roles/roles.dto";
 const ROLE_WRITE_ROLES = [ROLE.SYS_ADMIN, ROLE.GERANT] as const;
 
 export function AdminRolesClient() {
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
   const listQuery = useRoleList();
   const roles = listQuery.data?.error ? null : listQuery.data?.data;
 
   const [detailId, setDetailId] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [formRole, setFormRole] = useState<RoleListItemDto | null>(null);
+  const openedRoleFromUrl = useRef(false);
+
+  const initialSearch = searchParams.get("q") ?? "";
+
+  const syncUrl = useCallback(
+    (patch: (params: URLSearchParams) => void) => {
+      const params = new URLSearchParams(searchParams.toString());
+      patch(params);
+      const query = params.toString();
+      router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+    },
+    [pathname, router, searchParams],
+  );
+
+  useEffect(() => {
+    const roleId = searchParams.get("roleId");
+    if (!roleId || openedRoleFromUrl.current) return;
+    if (listQuery.isPending) return;
+    const exists = roles?.some((role) => role.id === roleId);
+    if (exists) {
+      openedRoleFromUrl.current = true;
+      setDetailId(roleId);
+    }
+  }, [searchParams, listQuery.isPending, roles]);
 
   const listError =
     listQuery.data?.error === true
@@ -79,13 +107,26 @@ export function AdminRolesClient() {
 
   function openEdit(roleId: string) {
     const fromList = roles?.find((role) => role.id === roleId) ?? null;
+    if (fromList?.isSystem) {
+      toast.message(t("admin.roles.detail.systemBanner"));
+      return;
+    }
     setDetailId(null);
+    syncUrl((params) => params.delete("roleId"));
     setFormRole(fromList);
     setFormOpen(true);
   }
 
   function handleRowClick(row: RoleListItemDto) {
     setDetailId(row.id);
+    syncUrl((params) => params.set("roleId", row.id));
+  }
+
+  function closeDetail(open: boolean) {
+    if (!open) {
+      setDetailId(null);
+      syncUrl((params) => params.delete("roleId"));
+    }
   }
 
   return (
@@ -116,6 +157,7 @@ export function AdminRolesClient() {
         isLoading={listQuery.isPending}
         searchPlaceholder={t("admin.roles.list.searchPlaceholder")}
         searchKey={["code", "name"]}
+        initialSearch={initialSearch}
         onRowClick={handleRowClick}
         filters={[
           {
@@ -132,9 +174,7 @@ export function AdminRolesClient() {
       <DrawerRoleDetail
         open={detailId != null}
         roleId={detailId}
-        onOpenChange={(open) => {
-          if (!open) setDetailId(null);
-        }}
+        onOpenChange={closeDetail}
         onEdit={openEdit}
         onDeleted={() => setDetailId(null)}
         onMissing={() => {

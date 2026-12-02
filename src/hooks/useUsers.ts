@@ -32,6 +32,10 @@ function invalidateAllUsers(queryClient: QueryClient) {
   void queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
 }
 
+export async function invalidateAuthSession(queryClient: QueryClient) {
+  await queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
+}
+
 export function useUserList(query: UserListQueryDto, enabled = true) {
   return useQuery({
     queryKey: [...usersRootKey, "list", query] as const,

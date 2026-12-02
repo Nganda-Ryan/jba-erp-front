@@ -82,6 +82,18 @@ export function buildAppMenuConfig(): MenuItem[] {
           requiredAccess: ROUTE_ACCESS.organizationWrite,
         },
         {
+          label: "Accès",
+          href: "/admin/access",
+          icon: UsersIcon,
+          requiredAccess: ROUTE_ACCESS.adminAccess,
+        },
+        {
+          label: "Rôles et permissions",
+          href: "/admin/roles",
+          icon: UsersIcon,
+          requiredAccess: ROUTE_ACCESS.adminRoles,
+        },
+        {
           label: "Règles",
           href: "/admin/rules",
           icon: SlidersHorizontalIcon,

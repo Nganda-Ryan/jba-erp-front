@@ -30,7 +30,6 @@ export function DrawerOrgMemberQuick({
   if (!person) return null;
 
   const leadName = resolvePersonName(index, person.leadUserId);
-  const pmName = resolvePersonName(index, person.pmUserId);
 
   const body = (
     <>
@@ -43,8 +42,6 @@ export function DrawerOrgMemberQuick({
         <dd>{person.poleName ?? t("people.profile.unset")}</dd>
         <dt className="text-muted-foreground">{t("org.chart.field.lead")}</dt>
         <dd>{leadName ?? t("people.profile.unset")}</dd>
-        <dt className="text-muted-foreground">{t("org.chart.field.pm")}</dt>
-        <dd>{pmName ?? t("people.profile.unset")}</dd>
         <dt className="text-muted-foreground">{t("org.chart.field.roles")}</dt>
         <dd>
           <RoleBadgeList roles={person.roles} />

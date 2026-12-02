@@ -39,7 +39,6 @@ type DrawerUserProfileFormProps = {
 type FormValues = {
   poleId: string | null;
   leadUserId: string | null;
-  pmUserId: string | null;
   scheduleProfileId: string;
 };
 
@@ -73,7 +72,6 @@ export function DrawerUserProfileForm({
     defaultValues: {
       poleId: profile.poleId,
       leadUserId: profile.leadUserId,
-      pmUserId: profile.pmUserId,
       scheduleProfileId: profile.scheduleProfileId,
     },
   });
@@ -102,13 +100,8 @@ export function DrawerUserProfileForm({
   }
 
   async function onSubmit(values: FormValues) {
-    if (values.leadUserId === userId || values.pmUserId === userId) {
-      if (values.leadUserId === userId) {
-        setError("leadUserId", { message: t("errors.USER_1111") });
-      }
-      if (values.pmUserId === userId) {
-        setError("pmUserId", { message: t("errors.USER_1111") });
-      }
+    if (values.leadUserId === userId) {
+      setError("leadUserId", { message: t("errors.USER_1111") });
       return;
     }
 
@@ -116,7 +109,6 @@ export function DrawerUserProfileForm({
     const res = await updateProfile.mutateAsync({
       poleId: values.poleId,
       leadUserId: values.leadUserId,
-      pmUserId: values.pmUserId,
       scheduleProfileId: values.scheduleProfileId,
       remoteSuspendedUntil: profile.remoteSuspendedUntil,
       onboardingCompletedAt: profile.onboardingCompletedAt,
@@ -199,26 +191,6 @@ export function DrawerUserProfileForm({
               />
               {errors.leadUserId ? (
                 <p className="text-sm text-destructive">{errors.leadUserId.message}</p>
-              ) : null}
-            </div>
-
-            <div className="flex flex-col gap-1.5">
-              <Label>{t("people.profile.field.pm")}</Label>
-              <Controller
-                name="pmUserId"
-                control={control}
-                render={({ field }) => (
-                  <PersonUserPicker
-                    value={field.value}
-                    excludeUserId={userId}
-                    roleCodesAny={[ROLE.CHEF_PROJET, ROLE.REF_REGIE]}
-                    onChange={field.onChange}
-                    placeholder={t("people.profile.picker.pm")}
-                  />
-                )}
-              />
-              {errors.pmUserId ? (
-                <p className="text-sm text-destructive">{errors.pmUserId.message}</p>
               ) : null}
             </div>
 

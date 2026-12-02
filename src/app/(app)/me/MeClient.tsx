@@ -4,6 +4,8 @@ import CompactContentLayout from "@/components/cards/CompactContentLayout";
 import ContentLayout from "@/components/cards/ContentLayout";
 import { Badge } from "@/components/ui/badge";
 import { roleLabel } from "@/lib/rbac/roles";
+import { MeHrConfidentialCard } from "@/components/features/me/MeHrConfidentialCard";
+import { MeTelegramCard } from "@/components/features/me/MeTelegramCard";
 import { useSessionUser } from "@/store/sessionUserStore";
 
 export function MeClient() {
@@ -46,12 +48,10 @@ export function MeClient() {
             <dt className="text-muted-foreground">Lead (N+1)</dt>
             <dd>{data.org.leadUserId ?? "-"}</dd>
           </div>
-          <div>
-            <dt className="text-muted-foreground">Chef de projet / régie</dt>
-            <dd>{data.org.pmUserId ?? "-"}</dd>
-          </div>
         </dl>
       </CompactContentLayout>
+      <MeHrConfidentialCard />
+      <MeTelegramCard />
     </div>
   );
 }

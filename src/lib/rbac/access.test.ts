@@ -64,6 +64,19 @@ describe("hasAnyRole ERP-38", () => {
     );
   });
 
+  it("ASS_ADMIN ouvre admin accès et revue mensuelle", () => {
+    const admin: RoleAssignmentSummaryDto[] = [
+      {
+        roleCode: ROLE.ASS_ADMIN,
+        scopeType: "GLOBAL",
+        scopeId: null,
+        isDelegate: false,
+      },
+    ];
+    assert.equal(hasAnyRole(admin, [], ROUTE_ACCESS.adminAccess), true);
+    assert.equal(hasAnyRole(admin, [], ROUTE_ACCESS.adminAccessReview), true);
+  });
+
   it("RESP_DIR scopé PMO matche le matcher direction", () => {
     const resp: RoleAssignmentSummaryDto[] = [
       {

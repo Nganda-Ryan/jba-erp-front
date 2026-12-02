@@ -1,13 +1,11 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 
-import PageBreadcrumb from "@/components/common/PageBreadcrumb";
-import { PeopleHubClient } from "@/components/features/people/PeopleHubClient";
-import { RouteAccessFallback } from "@/components/auth/RouteAccessBoundary";
-import { t } from "@/i18n/t";
+import { PeoplePageClient } from "@/app/(app)/people/PeoplePageClient";
+import { Skeleton } from "@/components/ui/skeleton";
 
 type PeoplePageProps = {
-  searchParams: Promise<{ tab?: string; departmentId?: string }>;
+  searchParams: Promise<{ tab?: string; departmentId?: string; view?: string }>;
 };
 
 async function PeopleRouteContent({ searchParams }: PeoplePageProps) {
@@ -19,19 +17,22 @@ async function PeopleRouteContent({ searchParams }: PeoplePageProps) {
     redirect(suffix ? `/admin/departments?${suffix}` : "/admin/departments");
   }
 
-  return <PeopleHubClient />;
+  return <PeoplePageClient />;
+}
+
+function PeoplePageFallback() {
+  return (
+    <div className="space-y-3" role="status" aria-label="Chargement">
+      <Skeleton className="h-8 w-48" />
+      <Skeleton className="h-28 w-full" />
+    </div>
+  );
 }
 
 export default function PeoplePage({ searchParams }: PeoplePageProps) {
   return (
-    <>
-      <PageBreadcrumb
-        pageTitle={t("people.title")}
-        pageDescription={t("people.description")}
-      />
-      <Suspense fallback={<RouteAccessFallback />}>
-        <PeopleRouteContent searchParams={searchParams} />
-      </Suspense>
-    </>
+    <Suspense fallback={<PeoplePageFallback />}>
+      <PeopleRouteContent searchParams={searchParams} />
+    </Suspense>
   );
 }

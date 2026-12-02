@@ -6,6 +6,7 @@ import { DrawerUserAccountForm } from "@/components/features/people/DrawerUserAc
 import { DrawerUserProfileForm } from "@/components/features/people/DrawerUserProfileForm";
 import { ProfileAccessDenied } from "@/components/features/people/ProfileAccessDenied";
 import { UserAttachmentCard } from "@/components/features/people/UserAttachmentCard";
+import { UserRoleAssignmentsCard } from "@/components/features/people/UserRoleAssignmentsCard";
 import { UserProfileHeader } from "@/components/features/people/UserProfileHeader";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorCode } from "@/lib/constants/error-codes.enum";
@@ -51,7 +52,6 @@ export function PeopleUserProfileTab({ user }: { user: UserResponseDto }) {
   }, [profile, user.org.scheduleProfileId, scheduleQuery.data?.data]);
 
   const leadUserId = profile?.leadUserId ?? user.org.leadUserId;
-  const pmUserId = profile?.pmUserId ?? user.org.pmUserId;
 
   const profileCode = profileQuery.data?.code;
   const profileForbidden =
@@ -72,15 +72,20 @@ export function PeopleUserProfileTab({ user }: { user: UserResponseDto }) {
       ) : profileForbidden ? (
         <ProfileAccessDenied />
       ) : (
-        <UserAttachmentCard
-          poleLabel={pole?.name ?? null}
-          departmentLabel={departmentName}
-          leadUserId={leadUserId}
-          pmUserId={pmUserId}
-          scheduleName={scheduleName}
-          allowedActions={user.allowedActions ?? []}
-          onEditProfile={() => setProfileOpen(true)}
-        />
+        <>
+          <UserAttachmentCard
+            poleLabel={pole?.name ?? null}
+            departmentLabel={departmentName}
+            leadUserId={leadUserId}
+            scheduleName={scheduleName}
+            allowedActions={user.allowedActions ?? []}
+            onEditProfile={() => setProfileOpen(true)}
+          />
+          <UserRoleAssignmentsCard
+            userId={user.userId}
+            allowedActions={user.allowedActions ?? []}
+          />
+        </>
       )}
 
       <DrawerUserAccountForm

@@ -26,7 +26,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { usePermissionCatalog } from "@/hooks/usePermissionCatalog";
-import { useRoleCreate, useRoleUpdate } from "@/hooks/useRoles";
+import { useRole, useRoleCreate, useRoleUpdate } from "@/hooks/useRoles";
 import { t } from "@/i18n/t";
 import type { RoleDto } from "@/types/dto/roles/roles.dto";
 
@@ -58,6 +58,12 @@ export function DrawerRoleForm({
   const catalogQuery = usePermissionCatalog(open);
   const catalog = catalogQuery.data?.error ? null : catalogQuery.data?.data;
   const isEdit = Boolean(role);
+  const editId = isEdit ? (role?.id ?? "") : "";
+  const detailQuery = useRole(editId);
+  const sourceRole =
+    isEdit && detailQuery.data?.data && !detailQuery.data.error
+      ? detailQuery.data.data
+      : role;
   const [discardOpen, setDiscardOpen] = useState(false);
 
   const {
@@ -69,15 +75,16 @@ export function DrawerRoleForm({
     formState: { errors, isDirty },
   } = useForm<FormValues>({
     defaultValues: {
-      code: role?.code ?? "",
-      name: role?.name ?? "",
-      description: role?.description ?? "",
-      permissions: role?.permissions ?? [],
+      code: sourceRole?.code ?? "",
+      name: sourceRole?.name ?? "",
+      description: sourceRole?.description ?? "",
+      permissions: sourceRole?.permissions ?? [],
     },
   });
 
-  const roleCodeForSalary = watch("code").trim() || role?.code || "";
+  const roleCodeForSalary = watch("code").trim() || sourceRole?.code || "";
   const pending = createRole.isPending || updateRole.isPending;
+  const isSystemRole = Boolean(sourceRole?.isSystem);
 
   function close() {
     onOpenChange(false);
@@ -92,13 +99,15 @@ export function DrawerRoleForm({
   }
 
   async function onSubmit(values: FormValues) {
+    if (isSystemRole) return;
+
     const toastId = toast.loading(
       isEdit ? t("admin.roles.form.updating") : t("admin.roles.form.creating"),
     );
 
-    if (isEdit && role) {
+    if (isEdit && sourceRole) {
       const res = await updateRole.mutateAsync({
-        id: role.id,
+        id: sourceRole.id,
         body: {
           name: values.name.trim(),
           description: values.description.trim() || null,
@@ -136,7 +145,10 @@ export function DrawerRoleForm({
     close();
   }
 
-  const formKey = isEdit ? role?.id ?? "edit" : "create";
+  const formKey = isEdit
+    ? `${editId}-${detailQuery.dataUpdatedAt ?? 0}`
+    : "create";
+  const formLoading = isEdit && detailQuery.isPending;
 
   return (
     <>
@@ -144,7 +156,7 @@ export function DrawerRoleForm({
         open={open}
         onOpenChange={(next) => (next ? onOpenChange(true) : requestClose())}
       >
-        <DrawerContent className="data-[vaul-drawer-direction=right]:sm:max-w-[640px]">
+        <DrawerContent className="data-[vaul-drawer-direction=right]:sm:max-w-[720px]">
           <DrawerHeader>
             <DrawerTitle>
               {isEdit
@@ -163,6 +175,12 @@ export function DrawerRoleForm({
             className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-2"
             onSubmit={handleSubmit(onSubmit)}
           >
+            {isSystemRole ? (
+              <div className="rounded-md border border-sky-200 bg-sky-50 p-3 text-sm text-sky-900 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-100">
+                {t("admin.roles.detail.systemBanner")}
+              </div>
+            ) : null}
+
             {!isEdit ? (
               <div className="rounded-md border border-border bg-muted/40 p-3 text-sm text-muted-foreground">
                 {t("admin.roles.form.customInfo")}
@@ -210,6 +228,7 @@ export function DrawerRoleForm({
               <Label htmlFor="role-name">{t("admin.roles.form.name")}</Label>
               <Input
                 id="role-name"
+                disabled={isSystemRole}
                 {...register("name", {
                   required: t("admin.roles.form.nameRequired"),
                 })}
@@ -225,13 +244,18 @@ export function DrawerRoleForm({
               </Label>
               <Input
                 id="role-description"
+                disabled={isSystemRole}
                 {...register("description")}
               />
             </div>
 
             <div className="flex flex-col gap-1.5">
               <Label>{t("admin.roles.form.permissions")}</Label>
-              {catalog ? (
+              {formLoading ? (
+                <p className="text-sm text-muted-foreground">
+                  {t("admin.roles.detail.loading")}
+                </p>
+              ) : catalog ? (
                 <Controller
                   name="permissions"
                   control={control}
@@ -243,10 +267,14 @@ export function DrawerRoleForm({
                     <PermissionChecklist
                       items={catalog.items}
                       domains={catalog.domains}
+                      modules={catalog.modules}
                       value={field.value}
                       onChange={field.onChange}
                       roleCode={roleCodeForSalary}
+                      readOnly={isSystemRole}
+                      disabled={isSystemRole}
                       errorMessage={errors.permissions?.message}
+                      layout="assign"
                     />
                   )}
                 />
@@ -266,7 +294,7 @@ export function DrawerRoleForm({
             </Button>
             <Button
               type="submit"
-              disabled={pending || !catalog}
+              disabled={pending || !catalog || formLoading || isSystemRole}
               onClick={handleSubmit(onSubmit)}
             >
               {pending
