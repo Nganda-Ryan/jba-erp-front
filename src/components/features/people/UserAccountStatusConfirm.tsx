@@ -1,0 +1,98 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+
+import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { useUserStatus } from "@/hooks/useUsers";
+import { applyApiMutationError } from "@/hooks/useApiMutationError";
+import { t } from "@/i18n/t";
+
+export function UserAccountStatusConfirm({
+  userId,
+  fullName,
+  isActive,
+  disabled = false,
+}: {
+  userId: string;
+  fullName: string;
+  isActive: boolean;
+  disabled?: boolean;
+}) {
+  const router = useRouter();
+  const mutation = useUserStatus(userId);
+  const [open, setOpen] = useState(false);
+
+  return (
+    <>
+      <Button
+        type="button"
+        variant={isActive ? "destructive" : "default"}
+        disabled={disabled || mutation.isPending}
+        onClick={() => setOpen(true)}
+      >
+        {isActive
+          ? t("people.action.deactivate")
+          : t("people.action.reactivate")}
+      </Button>
+      <ConfirmDialog
+        open={open}
+        onOpenChange={setOpen}
+        title={
+          isActive
+            ? t("people.deactivate.title")
+            : t("people.reactivate.title")
+        }
+        description={
+          isActive ? (
+            <div className="space-y-2 text-sm text-muted-foreground">
+              <p>{t("people.deactivate.intro", undefined, { name: fullName })}</p>
+              <ul className="list-inside list-disc space-y-1">
+                <li>{t("people.deactivate.effectSessions")}</li>
+                <li>{t("people.deactivate.effectPortal")}</li>
+                <li>{t("people.deactivate.effectTelegram")}</li>
+                <li>{t("people.deactivate.effectDelegations")}</li>
+              </ul>
+            </div>
+          ) : (
+            t("people.reactivate.description", undefined, { name: fullName })
+          )
+        }
+        confirmLabel={
+          isActive
+            ? t("people.deactivate.confirm")
+            : t("people.reactivate.confirm")
+        }
+        confirmVariant={isActive ? "destructive" : "default"}
+        pending={mutation.isPending}
+        onConfirm={() => {
+          const toastId = toast.loading(
+            isActive
+              ? t("people.status.deactivating")
+              : t("people.status.reactivating"),
+          );
+          void mutation.mutateAsync({ isActive: !isActive }).then((res) => {
+            if (res.error) {
+              applyApiMutationError({
+                res,
+                router,
+                toastId,
+                fallbackMessage: t("errors.users.status"),
+              });
+              return;
+            }
+            toast.success(
+              isActive
+                ? t("people.status.deactivated")
+                : t("people.status.reactivated"),
+              { id: toastId },
+            );
+            setOpen(false);
+          });
+        }}
+      />
+    </>
+  );
+}

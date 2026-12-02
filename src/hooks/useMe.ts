@@ -9,16 +9,19 @@ import {
 
 import {
   completeMyOnboardingAction,
-  createTelegramLinkTokenAction,
   findMeAction,
-  unlinkTelegramAction,
 } from "@/actions/users.actions";
+import {
+  createTelegramLinkTokenAction,
+  unlinkTelegramAction,
+} from "@/actions/telegram.actions";
 
 export const meQueryKey = ["me"] as const;
 
 export function invalidateMe(queryClient: QueryClient) {
   void queryClient.invalidateQueries({ queryKey: [...meQueryKey] });
   void queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
+  void queryClient.invalidateQueries({ queryKey: ["telegram", "me"] });
 }
 
 export function useMe(options?: {

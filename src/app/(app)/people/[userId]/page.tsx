@@ -1,13 +1,20 @@
-import PageBreadcrumb from "@/components/common/PageBreadcrumb";
-import { t } from "@/i18n/t";
-import { UserDetailClient } from "@/app/(app)/directory/[userId]/UserDetailClient";
+import { Suspense } from "react";
 
-export default async function PeopleUserPage({
-  params,
-}: {
+import PageBreadcrumb from "@/components/common/PageBreadcrumb";
+import { Skeleton } from "@/components/ui/skeleton";
+import { t } from "@/i18n/t";
+import { PeopleUserClient } from "./PeopleUserClient";
+
+type PeopleUserPageProps = {
   params: Promise<{ userId: string }>;
-}) {
+};
+
+async function PeopleUserContent({ params }: PeopleUserPageProps) {
   const { userId } = await params;
+  return <PeopleUserClient userId={userId} />;
+}
+
+export default function PeopleUserPage({ params }: PeopleUserPageProps) {
   return (
     <>
       <PageBreadcrumb
@@ -15,7 +22,9 @@ export default async function PeopleUserPage({
         pageDescription="Identité et rattachement. Pas de salaire ni d’IBAN."
         trail={[{ label: t("people.title"), href: "/people" }]}
       />
-      <UserDetailClient userId={userId} />
+      <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+        <PeopleUserContent params={params} />
+      </Suspense>
     </>
   );
 }

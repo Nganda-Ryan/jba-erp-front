@@ -1,0 +1,13 @@
+.org-chart-flow .react-flow__node {
+  padding: 0;
+  border: none;
+  background: transparent;
+  border-radius: 0;
+  box-shadow: none;
+  /* React Flow pose pointer-events: none en inline quand le nœud n'est pas déplaçable. */
+  pointer-events: all !important;
+}
+
+.org-chart-flow .react-flow__attribution {
+  background: transparent;
+}

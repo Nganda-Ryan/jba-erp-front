@@ -40,7 +40,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
           <IntegrationBanner />
           <main
             id="main"
-            className="w-full min-w-0 flex-1 px-4 pt-4 pb-24 md:px-6 md:pt-6 lg:pb-6"
+            className="w-full min-w-0 flex-1 px-4 pt-4 pb-24"
           >
             {children}
           </main>

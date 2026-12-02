@@ -12,11 +12,13 @@ import {
   createUserAction,
   findAllUsersAction,
   findOneUserAction,
+  updateUserAccountAction,
   updateUserAction,
   updateUserStatusAction,
 } from "@/actions/users.actions";
 import type {
   CreateUserBodyDto,
+  PatchUserAccountBodyDto,
   PatchUserBodyDto,
   PatchUserStatusBodyDto,
   UserListQueryDto,
@@ -28,6 +30,10 @@ const ORG_STALE_MS = 30_000;
 function invalidateAllUsers(queryClient: QueryClient) {
   void queryClient.invalidateQueries({ queryKey: [...usersRootKey] });
   void queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
+}
+
+export async function invalidateAuthSession(queryClient: QueryClient) {
+  await queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
 }
 
 export function useUserList(query: UserListQueryDto, enabled = true) {
@@ -62,6 +68,17 @@ export function useUserUpdate(id: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (body: PatchUserBodyDto) => updateUserAction(id, body),
+    onSuccess: (res) => {
+      if (!res.error) invalidateAllUsers(queryClient);
+    },
+  });
+}
+
+export function useUserAccountUpdate(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: PatchUserAccountBodyDto) =>
+      updateUserAccountAction(id, body),
     onSuccess: (res) => {
       if (!res.error) invalidateAllUsers(queryClient);
     },

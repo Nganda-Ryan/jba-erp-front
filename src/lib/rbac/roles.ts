@@ -16,6 +16,7 @@ export const ROLE = {
   MARKETING: "MARKETING",
   ASS_ADMIN: "ASS_ADMIN",
   TRESO_COMPTA: "TRESO_COMPTA",
+  DAF: "DAF",
   SYS_ADMIN: "SYS_ADMIN",
 } as const satisfies Record<string, RoleCode>;
 
@@ -36,6 +37,7 @@ export const ROLE_LABELS: Record<string, string> = {
   [ROLE.MARKETING]: "Marketing et événements",
   [ROLE.ASS_ADMIN]: "Assistant(e) administratif(ve)",
   [ROLE.TRESO_COMPTA]: "Trésorerie et comptabilité",
+  [ROLE.DAF]: "Direction administrative et financière",
   [ROLE.SYS_ADMIN]: "Administrateur système",
   CTO: "CTO",
 };

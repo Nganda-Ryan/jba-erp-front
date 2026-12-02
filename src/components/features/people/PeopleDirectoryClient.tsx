@@ -1,27 +1,26 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
-import { Can } from "@/components/auth/Can";
-import ContentLayout from "@/components/cards/ContentLayout";
 import { AccountStatusBadge } from "@/components/common/AccountStatusBadge";
-import { DrawerCreateAccount } from "@/components/features/people/DrawerCreateAccount";
 import { PeopleRowActions } from "@/components/features/people/PeopleRowActions";
 import { UserChip } from "@/components/features/organization/departments/UserChip";
 import {
   ResponsiveTable,
   type TableColumn,
 } from "@/components/tables/ResponsiveTable";
-import { Button } from "@/components/ui/button";
 import { Combobox, type Option } from "@/components/ui/combobox";
 import { Label } from "@/components/ui/label";
 import { useCompetencyPoleList } from "@/hooks/useCompetencyPoles";
 import { useUserList } from "@/hooks/useUsers";
 import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
-import { USER_ACCOUNT_ADMIN_ROLES } from "@/lib/rbac/roles";
 import type { UserResponseDto } from "@/types/dto/users/users.dto";
+
+type PeopleDirectoryClientProps = {
+  onListMeta?: (total: number | null, error: string | null) => void;
+};
 
 const PEOPLE_SEARCH_DEBOUNCE_MS = 300;
 
@@ -35,7 +34,7 @@ function statusToIsActive(status: "active" | "inactive" | "all"): boolean | unde
   return status === "active";
 }
 
-export function PeopleDirectoryClient() {
+export function PeopleDirectoryClient({ onListMeta }: PeopleDirectoryClientProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -49,9 +48,6 @@ export function PeopleDirectoryClient() {
   const poleId = searchParams.get("poleId") ?? "";
   const status = parseStatusParam(searchParams.get("status"));
   const isActive = statusToIsActive(status);
-
-  const [createOpen, setCreateOpen] = useState(false);
-
   const replaceParams = useCallback(
     (patch: Record<string, string | null>) => {
       const params = new URLSearchParams(searchParams.toString());
@@ -91,6 +87,10 @@ export function PeopleDirectoryClient() {
       : listQuery.isError
         ? t("errors.users.list")
         : null;
+
+  useEffect(() => {
+    onListMeta?.(users?.meta.total ?? null, listError);
+  }, [users?.meta.total, listError, onListMeta]);
 
   const statusOptions: Option[] = [
     { value: "active", label: t("people.filter.statusActive") },
@@ -145,12 +145,15 @@ export function PeopleDirectoryClient() {
   );
 
   const filterBar = (
-    <div className="grid gap-3 sm:grid-cols-2">
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="people-filter-status">{t("people.filter.status")}</Label>
+    <div className="flex flex-wrap items-end gap-3">
+      <div className="flex w-44 flex-col gap-1">
+        <Label htmlFor="people-filter-status" className="text-xs font-medium text-muted-foreground">
+          {t("people.filter.status")}
+        </Label>
         <Combobox
           value={status}
           options={statusOptions}
+          className="h-8 w-full"
           onChange={(value) => {
             replaceParams({
               status: value || "active",
@@ -159,12 +162,15 @@ export function PeopleDirectoryClient() {
           }}
         />
       </div>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="people-filter-pole">{t("people.filter.pole")}</Label>
+      <div className="flex w-52 flex-col gap-1">
+        <Label htmlFor="people-filter-pole" className="text-xs font-medium text-muted-foreground">
+          {t("people.filter.pole")}
+        </Label>
         <Combobox
           value={poleId}
           options={poleOptions}
           placeholder={t("people.filter.poleAll")}
+          className="h-8 w-full"
           onChange={(value) => {
             replaceParams({
               poleId: value || null,
@@ -177,54 +183,30 @@ export function PeopleDirectoryClient() {
   );
 
   return (
-    <>
-      <ContentLayout
-        title={t("people.title")}
-        description={
-          listError
-            ? listError
-            : users
-              ? t("people.descriptionCount", undefined, { count: users.meta.total })
-              : t("people.description")
-        }
-        actions={
-          <Can rolesAny={USER_ACCOUNT_ADMIN_ROLES}>
-            <Button type="button" onClick={() => setCreateOpen(true)}>
-              {t("people.new")}
-            </Button>
-          </Can>
-        }
-      >
-        <ResponsiveTable
-          columns={columns}
-          data={users?.items ?? []}
-          keyField="userId"
-          isLoading={listQuery.isPending}
-          searchPlaceholder={t("people.search")}
-          searchDebounceMs={PEOPLE_SEARCH_DEBOUNCE_MS}
-          initialSearch={q}
-          filterExtras={filterBar}
-          getRowClassName={(row) =>
-            row.isActive ? "" : "opacity-60 saturate-50"
-          }
-          onRowClick={(row) => router.push(`/people/${row.userId}`)}
-          pagination={{
-            totalItems: users?.meta.total ?? 0,
-            currentPage: page,
-            pageSize,
-            order: "ASC",
-            orderBy: "fullName",
-            onPageChange: (nextPage) => replaceParams({ page: String(nextPage) }),
-            onPageSizeChange: (size) =>
-              replaceParams({ limit: String(size), page: "1" }),
-            onSearchChange: (term) => replaceParams({ q: term || null, page: "1" }),
-          }}
-        />
-      </ContentLayout>
-
-      {createOpen ? (
-        <DrawerCreateAccount open onOpenChange={setCreateOpen} />
-      ) : null}
-    </>
+    <ResponsiveTable
+      columns={columns}
+      data={users?.items ?? []}
+      keyField="userId"
+      isLoading={listQuery.isPending}
+      searchPlaceholder={t("people.search")}
+      searchDebounceMs={PEOPLE_SEARCH_DEBOUNCE_MS}
+      initialSearch={q}
+      filterExtras={filterBar}
+      getRowClassName={(row) =>
+        row.isActive ? "" : "opacity-60 saturate-50"
+      }
+      onRowClick={(row) => router.push(`/people/${row.userId}`)}
+      pagination={{
+        totalItems: users?.meta.total ?? 0,
+        currentPage: page,
+        pageSize,
+        order: "ASC",
+        orderBy: "fullName",
+        onPageChange: (nextPage) => replaceParams({ page: String(nextPage) }),
+        onPageSizeChange: (size) =>
+          replaceParams({ limit: String(size), page: "1" }),
+        onSearchChange: (term) => replaceParams({ q: term || null, page: "1" }),
+      }}
+    />
   );
 }

@@ -1,18 +1,5 @@
-import PageBreadcrumb from "@/components/common/PageBreadcrumb";
-import { requireRouteAccess } from "@/lib/rbac/require-route-access";
+import { redirect } from "next/navigation";
 
-import { AdminUsersClient } from "./AdminUsersClient";
-
-export default async function AdminUsersPage() {
-  await requireRouteAccess("adminUsers");
-
-  return (
-    <>
-      <PageBreadcrumb
-        pageTitle="Utilisateurs"
-        pageDescription="Création, consultation et activation. Aligné sur POST/GET/PATCH /api/v1/users."
-      />
-      <AdminUsersClient />
-    </>
-  );
+export default function AdminUsersPage() {
+  redirect("/people");
 }

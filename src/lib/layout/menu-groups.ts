@@ -1,10 +1,12 @@
 import type { MenuItem } from "@/config/menus/types";
 
 export const MENU_GROUP_ORDER = [
-  "Travail",
-  "Organisation",
-  "Pilotage",
-  "Administration",
+  "Aujourd’hui",
+  "Temps",
+  "Projets",
+  "Finance",
+  "Équipe",
+  "Réglages",
 ] as const;
 
 export type MenuGroupId = (typeof MENU_GROUP_ORDER)[number];
@@ -44,15 +46,33 @@ export function flattenMenuItems(items: readonly MenuItem[]): MenuItem[] {
   return out;
 }
 
-export function isMenuItemActive(pathname: string, item: MenuItem): boolean {
+export function isMenuItemActive(
+  pathname: string,
+  item: MenuItem,
+  allHrefs: readonly string[] = [],
+): boolean {
   if (item.children?.length) {
-    return item.children.some((child) => isLeafActive(pathname, child.href));
+    return item.children.some((child) =>
+      isLeafActive(pathname, child.href, allHrefs),
+    );
   }
-  return isLeafActive(pathname, item.href);
+  return isLeafActive(pathname, item.href, allHrefs);
 }
 
-export function isLeafActive(pathname: string, href: string): boolean {
-  return pathname === href || pathname.startsWith(`${href}/`);
+export function isLeafActive(
+  pathname: string,
+  href: string,
+  allHrefs: readonly string[] = [],
+): boolean {
+  const path = href.split("?")[0] ?? href;
+  if (pathname === path) return true;
+  if (!pathname.startsWith(`${path}/`)) return false;
+  const hasMoreSpecific = allHrefs.some((candidate) => {
+    const other = candidate.split("?")[0] ?? candidate;
+    if (other === path || !other.startsWith(`${path}/`)) return false;
+    return pathname === other || pathname.startsWith(`${other}/`);
+  });
+  return !hasMoreSpecific;
 }
 
 export function resolvePageTitle(
@@ -61,15 +81,16 @@ export function resolvePageTitle(
   fallback = "JBA Digital",
 ): string {
   const leaves = flattenMenuItems(items);
+  const allHrefs = leaves.map((item) => item.href);
   const match = leaves
-    .filter((item) => isLeafActive(pathname, item.href))
+    .filter((item) => isLeafActive(pathname, item.href, allHrefs))
     .sort((a, b) => b.href.length - a.href.length)[0];
   return match?.label ?? fallback;
 }
 
 export const MOBILE_TAB_HREFS = [
   "/dashboard",
-  "/presence",
+  "/time/me",
   "/projects",
 ] as const;
 

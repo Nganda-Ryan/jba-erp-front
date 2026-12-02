@@ -1,3 +1,5 @@
+import { adminRolesMessages } from "./sections/admin-roles";
+
 /** Copy UX FR. Clés stables prêtes pour une lib i18n. */
 export const fr = {
   "errors.generic": "Une erreur est survenue.",
@@ -117,6 +119,9 @@ export const fr = {
   "errors.users.profile": "Fiche indisponible.",
   "people.title": "Annuaire",
   "people.description": "Collaborateurs de JBA Digital.",
+  "people.view.nav": "Vue annuaire",
+  "people.view.list": "Liste",
+  "people.view.chart": "Organigramme",
   "people.descriptionCount": "{count} collaborateur(s)",
   "people.search": "Nom ou email",
   "people.new": "Nouveau compte",
@@ -170,6 +175,47 @@ export const fr = {
     "Vous pourrez renseigner le pôle et les rattachements sur la fiche.",
   "people.profilePrompt.confirm": "Compléter maintenant",
   "people.profilePrompt.later": "Plus tard",
+  "people.profile.tab": "Profil",
+  "people.profile.tabSoon": "Cet onglet sera disponible prochainement.",
+  "people.profile.forbiddenTitle": "Fiche non accessible",
+  "people.profile.attachmentTitle": "Rattachement",
+  "people.profile.unset": "Non renseigné",
+  "people.profile.unsetAdminHint": "À compléter par un administrateur",
+  "people.profile.action.editProfile": "Modifier le profil",
+  "people.profile.action.editAccount": "Modifier le compte",
+  "people.profile.field.pole": "Pôle",
+  "people.profile.field.lead": "Lead",
+  "people.profile.field.pm": "Chef de projet",
+  "people.profile.field.schedule": "Profil d’horaires",
+  "people.profile.picker.person": "Choisir une personne",
+  "people.profile.picker.lead": "Lead de compétence",
+  "people.profile.picker.pm": "Chef de projet ou référent régie",
+  "people.profile.picker.pole": "Choisir un pôle",
+  "people.profile.picker.schedule": "Profil d’horaires",
+  "people.profile.picker.empty": "Aucun résultat",
+  "people.profile.picker.clear": "Effacer la sélection",
+  "people.profile.suggestPoleLead": "Utiliser {name}, Lead du pôle",
+  "people.profile.form.title": "Modifier le profil",
+  "people.profile.form.hint":
+    "Le serveur remplace tout le rattachement. Un champ vidé efface la valeur.",
+  "people.profile.form.save": "Enregistrer",
+  "people.profile.form.cancel": "Annuler",
+  "people.profile.form.saving": "Enregistrement…",
+  "people.profile.form.updating": "Mise à jour du profil…",
+  "people.profile.form.updated": "Profil mis à jour.",
+  "people.profile.form.scheduleRequired": "Le profil d’horaires est obligatoire.",
+  "people.profile.form.discardTitle": "Abandonner les modifications ?",
+  "people.profile.form.discardDescription":
+    "Les changements non enregistrés seront perdus.",
+  "people.profile.form.discardConfirm": "Abandonner",
+  "people.profile.account.title": "Modifier le compte",
+  "people.profile.account.hint": "L’email de connexion n’est pas modifiable ici.",
+  "people.profile.account.save": "Enregistrer",
+  "people.profile.account.saving": "Enregistrement…",
+  "people.profile.account.updating": "Mise à jour du compte…",
+  "people.profile.account.updated": "Compte mis à jour.",
+  "people.profile.errors.save": "Enregistrement du profil impossible.",
+  "people.profile.errors.accountSave": "Enregistrement du compte impossible.",
 
   "me.title": "Mon profil",
   "me.description": "Vos informations et le couplage Telegram.",
@@ -324,6 +370,7 @@ export const fr = {
   "status.OFFICE.tooltip": "Travail au bureau ou chez le client",
   "status.REMOTE": "Télétravail",
   "status.REMOTE.tooltip": "Travail à distance",
+  ...adminRolesMessages,
 } as const;
 
 export type FrMessageKey = keyof typeof fr;

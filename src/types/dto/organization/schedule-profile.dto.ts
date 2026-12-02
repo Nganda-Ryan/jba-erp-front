@@ -1,13 +1,4 @@
-/** Contrats alignés sur `GET /api/v1/schedule-profiles/:id`. */
-
-export type WeekdayCode =
-  | "MON"
-  | "TUE"
-  | "WED"
-  | "THU"
-  | "FRI"
-  | "SAT"
-  | "SUN";
+/** Aligné sur `scheduleProfileSchema` (GET /api/v1/schedule-profiles). */
 
 export type ScheduleProfileDto = {
   id: string;
@@ -21,9 +12,8 @@ export type ScheduleProfileDto = {
   n1CheckTime: string;
   pmoTimesheetCheckTime: string;
   remoteMaxDaysWeek: number;
-  remoteBlockedWeekdaysJson: WeekdayCode[];
+  remoteBlockedWeekdaysJson: string[];
   remoteBlockOnClientDemo: boolean;
   remotePingSlaMin: number;
   remotePlanDeadlineDay: string;
-  leaveMinNoticeDays: number;
 };

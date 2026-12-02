@@ -11,13 +11,17 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { useSidebar } from "@/context/SidebarContext";
-import { isLeafActive, isMobileOverflowPath } from "@/lib/layout/menu-groups";
+import {
+  isLeafActive,
+  isMobileOverflowPath,
+  MOBILE_TAB_HREFS,
+} from "@/lib/layout/menu-groups";
 import { cn } from "@/lib/utils";
 
 const TABS = [
-  { href: "/dashboard", label: "Accueil", icon: LayoutDashboardIcon },
-  { href: "/presence", label: "Présence", icon: CalendarCheckIcon },
-  { href: "/projects", label: "Temps", icon: KanbanIcon },
+  { href: "/dashboard", label: "Aujourd’hui", icon: LayoutDashboardIcon },
+  { href: "/time/me", label: "Temps", icon: CalendarCheckIcon },
+  { href: "/projects", label: "Projets", icon: KanbanIcon },
 ] as const;
 
 function TabLink({
@@ -71,7 +75,9 @@ export default function MobileTabBar() {
               href={tab.href}
               label={tab.label}
               icon={tab.icon}
-              active={isLeafActive(pathname, tab.href) && !isMobileOpen}
+              active={
+                isLeafActive(pathname, tab.href, MOBILE_TAB_HREFS) && !isMobileOpen
+              }
               onNavigate={closeMobileSidebar}
             />
           </li>

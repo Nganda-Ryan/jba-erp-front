@@ -4,6 +4,7 @@ import axios, { type AxiosError } from "axios";
 
 import { ErrorCode } from "@/lib/constants/error-codes.enum";
 import { RoleDeniedError } from "@/lib/rbac/require-role";
+import { AuthzAdminError } from "@/lib/abac/authz-admin-error";
 import type { ApiResponse } from "@/types/api-response";
 
 export function apiOk<T>(data: T): ApiResponse<T> {
@@ -50,6 +51,15 @@ export async function handleApi<T>(
   } catch (e) {
     if (e instanceof RoleDeniedError) {
       return apiFail(ErrorCode.PERMISSION_DENIED, ErrorCode.PERMISSION_DENIED);
+    }
+    if (e instanceof AuthzAdminError) {
+      if (e.status === 409) {
+        return apiFail(ErrorCode.RESOURCE_LOCKED, ErrorCode.RESOURCE_LOCKED);
+      }
+      if (e.status === 404) {
+        return apiFail(ErrorCode.RESOURCE_NOT_FOUND, ErrorCode.RESOURCE_NOT_FOUND);
+      }
+      return apiFail(String(e.status), e.message);
     }
     if (axios.isAxiosError(e)) {
       const body = e.response?.data as Record<string, unknown> | undefined;

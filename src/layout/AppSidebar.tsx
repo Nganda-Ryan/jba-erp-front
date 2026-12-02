@@ -14,6 +14,7 @@ import { buildAppMenuConfig } from "@/config/menus/app-menu.config";
 import type { MenuItem } from "@/config/menus/types";
 import { useSidebar } from "@/context/SidebarContext";
 import {
+  flattenMenuItems,
   groupMenuItems,
   isLeafActive,
   isMenuItemActive,
@@ -121,16 +122,20 @@ export default function AppSidebar() {
     [roles, roleAssignments],
   );
   const groups = useMemo(() => groupMenuItems(items), [items]);
+  const leafHrefs = useMemo(
+    () => flattenMenuItems(items).map((item) => item.href),
+    [items],
+  );
   const collapsed = !isExpanded;
   const [openParents, setOpenParents] = useState<string[]>([]);
   const collapseHover = useIconHover();
 
   useEffect(() => {
     const activeParents = items
-      .filter((item) => item.children?.length && isMenuItemActive(pathname, item))
+      .filter((item) => item.children?.length && isMenuItemActive(pathname, item, leafHrefs))
       .map((item) => item.href);
     setOpenParents((prev) => Array.from(new Set([...prev, ...activeParents])));
-  }, [items, pathname]);
+  }, [items, leafHrefs, pathname]);
 
   return (
     <aside
@@ -170,7 +175,7 @@ export default function AppSidebar() {
             </p>
             <ul className="space-y-0.5">
               {group.items.map((item) => {
-                const active = isMenuItemActive(pathname, item);
+                const active = isMenuItemActive(pathname, item, leafHrefs);
                 const hasChildren = Boolean(item.children?.length);
                 const childrenOpen = openParents.includes(item.href);
 
@@ -213,7 +218,7 @@ export default function AppSidebar() {
                               href={child.href}
                               label={child.label}
                               icon={child.icon}
-                              active={isLeafActive(pathname, child.href)}
+                              active={isLeafActive(pathname, child.href, leafHrefs)}
                               onNavigate={closeMobileSidebar}
                             />
                           </li>

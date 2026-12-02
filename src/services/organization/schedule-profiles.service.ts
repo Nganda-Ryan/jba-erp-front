@@ -1,7 +1,7 @@
 import "server-only";
 
 import { apiPrivate } from "@/lib/api/client";
-import type { ScheduleProfileDto } from "@/types/dto/organization/schedule-profiles.dto";
+import type { ScheduleProfileDto } from "@/types/dto/organization/schedule-profile.dto";
 
 export async function getScheduleProfile(
   id: string,

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { ChevronDown, Menu, Moon, Search, Sun } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -125,6 +126,9 @@ export default function AppHeader() {
                 ))}
               </div>
             </div>
+            <DropdownMenuItem asChild className="min-h-9">
+              <Link href="/me">Moi</Link>
+            </DropdownMenuItem>
             <DropdownMenuItem
               onSelect={(event) => {
                 event.preventDefault();

@@ -12,6 +12,8 @@ export type BreadcrumbTrailItem = {
 interface BreadcrumbProps {
   pageTitle: string;
   pageDescription?: ReactNode;
+  /** Boutons ou liens alignés à droite du titre (ex. création). */
+  actions?: ReactNode;
   onBack?: () => void;
   showTrail?: boolean;
   /** Accueil pointe vers Ma Routine. */
@@ -43,43 +45,20 @@ function TrailSep() {
 const PageBreadcrumb: React.FC<BreadcrumbProps> = ({
   pageTitle,
   pageDescription,
+  actions,
   onBack,
   showTrail = true,
   homeHref = "/dashboard",
   trail = [],
 }) => {
   return (
-    <div className="mb-3 flex flex-wrap items-center justify-between gap-0 md:gap-3 md:items-start">
-      <div className="flex min-w-0 items-center gap-1">
-        {onBack ? (
-          <Button
-            type="button"
-            onClick={onBack}
-            variant="ghost"
-            size="icon"
-            className="size-8 shrink-0"
-            aria-label="Retour"
-          >
-            <ChevronLeft className="size-4" />
-          </Button>
-        ) : null}
-        <div className="min-w-0">
-          <h2 className="truncate text-lg font-semibold leading-8 text-foreground">
-            {pageTitle}
-          </h2>
-          {pageDescription ? (
-            <div className="hidden text-xs text-muted-foreground md:block">
-              {pageDescription}
-            </div>
-          ) : null}
-        </div>
-      </div>
+    <header className="mb-3 flex flex-col gap-2 md:gap-2.5">
       {showTrail ? (
-        <nav className="hidden md:block" aria-label="Fil d'Ariane">
-          <ol className="flex items-center gap-1.5">
+        <nav aria-label="Fil d'Ariane">
+          <ol className="flex flex-wrap items-center gap-1.5">
             <li>
               <Link
-                className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+                className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground md:text-sm"
                 href={homeHref}
               >
                 Accueil
@@ -89,7 +68,7 @@ const PageBreadcrumb: React.FC<BreadcrumbProps> = ({
             {trail.map((item) => (
               <li key={item.href}>
                 <Link
-                  className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+                  className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground md:text-sm"
                   href={item.href}
                 >
                   {item.label}
@@ -97,11 +76,43 @@ const PageBreadcrumb: React.FC<BreadcrumbProps> = ({
                 </Link>
               </li>
             ))}
-            <li className="text-sm text-foreground">{pageTitle}</li>
+            <li className="text-xs font-medium text-foreground md:text-sm">
+              {pageTitle}
+            </li>
           </ol>
         </nav>
       ) : null}
-    </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-1 items-center gap-1">
+          {onBack ? (
+            <Button
+              type="button"
+              onClick={onBack}
+              variant="ghost"
+              size="icon"
+              className="size-8 shrink-0"
+              aria-label="Retour"
+            >
+              <ChevronLeft className="size-4" />
+            </Button>
+          ) : null}
+          <div className="min-w-0">
+            <h1 className="truncate text-xl font-semibold leading-tight text-foreground md:text-2xl md:leading-8">
+              {pageTitle}
+            </h1>
+            {pageDescription ? (
+              <div className="mt-0.5 text-xs text-muted-foreground md:text-sm">
+                {pageDescription}
+              </div>
+            ) : null}
+          </div>
+        </div>
+        {actions ? (
+          <div className="flex shrink-0 items-center gap-2">{actions}</div>
+        ) : null}
+      </div>
+    </header>
   );
 };
 

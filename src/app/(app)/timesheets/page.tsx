@@ -1,17 +1,5 @@
-import { ComingSoon } from "@/components/common/ComingSoon";
-import PageBreadcrumb from "@/components/common/PageBreadcrumb";
-import { requireRouteAccess } from "@/lib/rbac/require-route-access";
+import { redirect } from "next/navigation";
 
-export default async function TimesheetsPage() {
-  await requireRouteAccess("timesheetsSelf");
-
-  return (
-    <>
-      <PageBreadcrumb pageTitle="Mes timesheets" />
-      <ComingSoon
-        title="Timesheets"
-        description="Jour, semaine et conformité personnelle."
-      />
-    </>
-  );
+export default function TimesheetsPage() {
+  redirect("/time/me?tab=timesheets");
 }

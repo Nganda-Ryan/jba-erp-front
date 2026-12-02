@@ -1,12 +1,12 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { SignJWT } from "jose";
-import { cacheLife } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 
 import { getAuthSecret } from "@/lib/env/server";
+import { readPrivateSession } from "@/lib/session/read-private-session";
 import { sessionClaimsFromPayload } from "@/lib/session/verify-session-token";
 import type { SessionClaims, SessionPayload } from "@/types/authTypes";
 
@@ -91,26 +91,6 @@ function verifySessionToken(
   } catch {
     return null;
   }
-}
-
-async function readPrivateSession(): Promise<SessionPayload | null> {
-  "use cache: private";
-  cacheLife({ stale: 60 });
-
-  const cookieStore = await cookies();
-  const sessionCookie = cookieStore.get(SESSION_JWT_COOKIE)?.value;
-  if (!sessionCookie) return null;
-
-  const claims = decrypt(sessionCookie);
-  if (!claims) return null;
-
-  return {
-    ...claims,
-    expiresAt:
-      claims.expiresAt instanceof Date
-        ? claims.expiresAt
-        : new Date(String(claims.expiresAt)),
-  };
 }
 
 export async function getServerSessionPayload(): Promise<SessionPayload | null> {

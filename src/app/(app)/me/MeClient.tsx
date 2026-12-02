@@ -6,6 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 
 import { DrawerCoupleTelegram } from "@/components/features/me/DrawerCoupleTelegram";
+import { MeHrConfidentialCard } from "@/components/features/me/MeHrConfidentialCard";
 import { OnboardingChecklist } from "@/components/features/people/OnboardingChecklist";
 import { DrawerScheduleProfile } from "@/components/features/people/DrawerScheduleProfile";
 import { RoleBadge } from "@/components/features/people/RoleBadge";
@@ -173,11 +174,7 @@ export function MeClient() {
         activeId={tab}
         onActiveChange={setTab}
         minHeight="28rem"
-        headerTitle={
-          tab === "info"
-            ? me.fullName
-            : t("me.tab.telegram")
-        }
+        headerTitle={tab === "info" ? me.fullName : t("me.tab.telegram")}
         headerActions={
           tab === "info" ? (
             <div className="hidden flex-wrap justify-end gap-1 sm:flex">
@@ -204,7 +201,7 @@ export function MeClient() {
         {tab === "info" ? (
           <div className="space-y-4">
             <div className="space-y-1">
-              <p className="text-sm text-muted-foreground break-all">{me.email}</p>
+              <p className="break-all text-sm text-muted-foreground">{me.email}</p>
               <div className="flex flex-wrap gap-1 sm:hidden">
                 {me.roles.map((role) => (
                   <RoleBadge key={role} roleCode={role} />
@@ -225,13 +222,6 @@ export function MeClient() {
               <InfoRow label={t("me.info.lead")}>
                 {me.org.leadUserId ? (
                   <UserChip userId={me.org.leadUserId} variant="name" />
-                ) : (
-                  t("me.info.unset")
-                )}
-              </InfoRow>
-              <InfoRow label={t("me.info.pm")}>
-                {me.org.pmUserId ? (
-                  <UserChip userId={me.org.pmUserId} variant="name" />
                 ) : (
                   t("me.info.unset")
                 )}
@@ -267,6 +257,8 @@ export function MeClient() {
                 router.refresh();
               }}
             />
+
+            <MeHrConfidentialCard />
           </div>
         ) : (
           <div className="max-w-xl space-y-3 text-sm">
