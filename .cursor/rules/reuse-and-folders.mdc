@@ -5,7 +5,7 @@ alwaysApply: true
 
 # Reuse And Folders
 
-Avant de créer un composant : chercher dans `src/components/` et le dossier de la feature. Si un équivalent existe (`ContentLayout`, `ResponsiveTable`, `ConfirmDialog`, `drawer`, `button`), l’utiliser.
+Avant de créer un composant : chercher dans `src/components/` et le dossier de la feature. Si un équivalent existe (`ContentLayout`, `EmptyStatePanel`, `ResponsiveTable`, `ConfirmDialog`, `drawer`, `button`), l’utiliser.
 
 Créer seulement s’il n’existe pas :
 

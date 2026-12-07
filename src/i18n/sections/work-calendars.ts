@@ -28,7 +28,7 @@ export const workCalendarsMessages = {
   "schedules.calendar.form.editTitle": "Modifier le calendrier",
   "schedules.calendar.form.code": "Code",
   "schedules.calendar.form.codeHelp":
-    "Identifiant unique, ex. JBA_INTERNE ou CLIENT_BANK_X. Lettres majuscules, chiffres et _.",
+    "Jours ouvrés et fériés de l’entreprise.",
   "schedules.calendar.form.codeRequired": "Le code est obligatoire.",
   "schedules.calendar.form.codeInvalid":
     "Format invalide (ex. CLIENT_BANK_X).",

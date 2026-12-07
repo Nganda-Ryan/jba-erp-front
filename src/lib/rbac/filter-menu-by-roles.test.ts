@@ -11,9 +11,9 @@ const menu: MenuItem[] = [
     label: "Temps",
     href: "/time/me",
     children: [
-      { label: "Mon temps", href: "/time/me" },
+      { label: "Personnel", href: "/time/me" },
       {
-        label: "Temps de l’équipe",
+        label: "Équipe",
         href: "/time/team",
         requiredRolesAny: ["LEAD_COMP"],
       },

@@ -14,7 +14,7 @@ export default function TimeSelfPage() {
   return (
     <>
       <PageBreadcrumb
-        pageTitle="Mon temps"
+        pageTitle="Personnel"
         pageDescription="Présence, demandes (congés, absences, TT) et timesheets."
       />
       <Suspense fallback={<RouteAccessFallback />}>

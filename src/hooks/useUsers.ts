@@ -46,11 +46,12 @@ export function useUserList(query: UserListQueryDto, enabled = true) {
   });
 }
 
-export function useUser(id: string) {
+export function useUser(id: string, enabled = true) {
   return useQuery({
     queryKey: [...usersRootKey, "detail", id] as const,
     queryFn: () => findOneUserAction(id),
-    enabled: id.length > 0,
+    enabled: enabled && id.length > 0,
+    staleTime: ORG_STALE_MS,
   });
 }
 

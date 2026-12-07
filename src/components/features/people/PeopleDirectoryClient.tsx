@@ -1,21 +1,46 @@
 "use client";
 
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  MoreHorizontal,
+  Pencil,
+  Plus,
+  UserRoundCheck,
+  UserRoundX,
+} from "lucide-react";
+import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
+import { Can } from "@/components/auth/Can";
 import { AccountStatusBadge } from "@/components/common/AccountStatusBadge";
-import { PeopleRowActions } from "@/components/features/people/PeopleRowActions";
+import { DrawerCreateAccount } from "@/components/features/people/DrawerCreateAccount";
+import { Badge } from "@/components/ui/badge";
+import { DrawerUserAccountForm } from "@/components/features/people/DrawerUserAccountForm";
+import { DrawerUserProfileForm } from "@/components/features/people/DrawerUserProfileForm";
+import { UserAccountStatusConfirm } from "@/components/features/people/UserAccountStatusConfirm";
 import { UserChip } from "@/components/features/organization/departments/UserChip";
 import {
   ResponsiveTable,
   type TableColumn,
 } from "@/components/tables/ResponsiveTable";
+import { Button } from "@/components/ui/button";
 import { Combobox, type Option } from "@/components/ui/combobox";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Label } from "@/components/ui/label";
 import { useCompetencyPoleList } from "@/hooks/useCompetencyPoles";
 import { useUserList } from "@/hooks/useUsers";
 import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
+import { USER_SHEET_ACTION } from "@/lib/people/user-actions";
+import { canPerform } from "@/lib/rbac/allowed-actions";
+import { USER_WRITE_ROLES } from "@/lib/rbac/roles";
+import { useSessionUser } from "@/store/sessionUserStore";
+import type { OrgMemberProfileDto } from "@/types/dto/organization/org-member-profile.dto";
 import type { UserResponseDto } from "@/types/dto/users/users.dto";
 
 type PeopleDirectoryClientProps = {
@@ -34,10 +59,30 @@ function statusToIsActive(status: "active" | "inactive" | "all"): boolean | unde
   return status === "active";
 }
 
+function orgProfileFromUser(user: UserResponseDto): OrgMemberProfileDto | null {
+  const scheduleProfileId = user.org.scheduleProfileId;
+  if (!scheduleProfileId) return null;
+  return {
+    userId: user.userId,
+    poleId: user.org.poleId,
+    leadUserId: user.org.leadUserId,
+    scheduleProfileId,
+    remoteSuspendedUntil: user.org.remoteSuspendedUntil,
+    onboardingCompletedAt: user.org.onboardingCompletedAt ?? null,
+  };
+}
+
 export function PeopleDirectoryClient({ onListMeta }: PeopleDirectoryClientProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const session = useSessionUser();
+
+  const [createOpen, setCreateOpen] = useState(false);
+  const [sheetUser, setSheetUser] = useState<UserResponseDto | null>(null);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [statusOpen, setStatusOpen] = useState(false);
 
   const page = Math.max(1, Number.parseInt(searchParams.get("page") ?? "1", 10) || 1);
   const pageSize = Math.max(
@@ -92,6 +137,13 @@ export function PeopleDirectoryClient({ onListMeta }: PeopleDirectoryClientProps
     onListMeta?.(users?.meta.total ?? null, listError);
   }, [users?.meta.total, listError, onListMeta]);
 
+  const sheetProfile = sheetUser ? orgProfileFromUser(sheetUser) : null;
+  const sheetAllowed = sheetUser?.allowedActions ?? [];
+  const sheetCanToggleStatus =
+    sheetUser &&
+    session?.userId !== sheetUser.userId &&
+    canPerform(USER_SHEET_ACTION.statusUpdate, sheetAllowed);
+
   const statusOptions: Option[] = [
     { value: "active", label: t("people.filter.statusActive") },
     { value: "inactive", label: t("people.filter.statusInactive") },
@@ -113,7 +165,14 @@ export function PeopleDirectoryClient({ onListMeta }: PeopleDirectoryClientProps
         key: "fullName",
         label: t("people.table.collaborator"),
         priority: "high",
-        render: (_value, row) => <UserChip userId={row.userId} />,
+        render: (_value, row) => (
+          <span className="inline-flex min-w-0 items-center gap-2">
+            <UserChip user={row} />
+            {row.isLead ? (
+              <Badge variant="info">{t("people.badge.lead")}</Badge>
+            ) : null}
+          </span>
+        ),
       },
       {
         key: "org",
@@ -134,14 +193,87 @@ export function PeopleDirectoryClient({ onListMeta }: PeopleDirectoryClientProps
         key: "actions",
         label: "",
         priority: "low",
-        render: (_value, row) => (
-          <div className="flex justify-end" onClick={(event) => event.stopPropagation()}>
-            <PeopleRowActions user={row} />
-          </div>
-        ),
+        render: (_value, row) => {
+          const allowed = row.allowedActions ?? [];
+          const isSelf = session?.userId === row.userId;
+          const canEditAccount = canPerform(USER_SHEET_ACTION.accountUpdate, allowed);
+          const canEditProfile = canPerform(USER_SHEET_ACTION.profileUpdate, allowed);
+          const canToggleStatus =
+            !isSelf && canPerform(USER_SHEET_ACTION.statusUpdate, allowed);
+
+          return (
+            <div className="flex justify-end" onClick={(event) => event.stopPropagation()}>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="size-8 text-muted-foreground"
+                    aria-label={t("people.table.actions")}
+                    onClick={(event) => event.stopPropagation()}
+                  >
+                    <MoreHorizontal size={16} aria-hidden />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" onClick={(event) => event.stopPropagation()}>
+                  <DropdownMenuItem asChild>
+                    <Link href={`/people/${row.userId}`}>{t("people.action.view")}</Link>
+                  </DropdownMenuItem>
+                  {canEditAccount ? (
+                    <DropdownMenuItem
+                      onSelect={() => {
+                        setSheetUser(row);
+                        setAccountOpen(true);
+                      }}
+                    >
+                      <Pencil aria-hidden />
+                      {t("people.profile.action.editAccount")}
+                    </DropdownMenuItem>
+                  ) : null}
+                  {canEditProfile ? (
+                    <DropdownMenuItem
+                      disabled={!orgProfileFromUser(row)}
+                      onSelect={() => {
+                        setSheetUser(row);
+                        setProfileOpen(true);
+                      }}
+                    >
+                      <Pencil aria-hidden />
+                      {t("people.profile.action.editProfile")}
+                    </DropdownMenuItem>
+                  ) : null}
+                  {canToggleStatus && row.isActive ? (
+                    <DropdownMenuItem
+                      variant="destructive"
+                      onSelect={() => {
+                        setSheetUser(row);
+                        setStatusOpen(true);
+                      }}
+                    >
+                      <UserRoundX aria-hidden />
+                      {t("people.action.deactivate")}
+                    </DropdownMenuItem>
+                  ) : null}
+                  {canToggleStatus && !row.isActive ? (
+                    <DropdownMenuItem
+                      onSelect={() => {
+                        setSheetUser(row);
+                        setStatusOpen(true);
+                      }}
+                    >
+                      <UserRoundCheck aria-hidden />
+                      {t("people.action.reactivate")}
+                    </DropdownMenuItem>
+                  ) : null}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          );
+        },
       },
     ],
-    [poleNameById],
+    [poleNameById, session?.userId],
   );
 
   const filterBar = (
@@ -183,30 +315,73 @@ export function PeopleDirectoryClient({ onListMeta }: PeopleDirectoryClientProps
   );
 
   return (
-    <ResponsiveTable
-      columns={columns}
-      data={users?.items ?? []}
-      keyField="userId"
-      isLoading={listQuery.isPending}
-      searchPlaceholder={t("people.search")}
-      searchDebounceMs={PEOPLE_SEARCH_DEBOUNCE_MS}
-      initialSearch={q}
-      filterExtras={filterBar}
-      getRowClassName={(row) =>
-        row.isActive ? "" : "opacity-60 saturate-50"
-      }
-      onRowClick={(row) => router.push(`/people/${row.userId}`)}
-      pagination={{
-        totalItems: users?.meta.total ?? 0,
-        currentPage: page,
-        pageSize,
-        order: "ASC",
-        orderBy: "fullName",
-        onPageChange: (nextPage) => replaceParams({ page: String(nextPage) }),
-        onPageSizeChange: (size) =>
-          replaceParams({ limit: String(size), page: "1" }),
-        onSearchChange: (term) => replaceParams({ q: term || null, page: "1" }),
-      }}
-    />
+    <>
+      <ResponsiveTable
+        columns={columns}
+        data={users?.items ?? []}
+        keyField="userId"
+        isLoading={listQuery.isPending}
+        searchPlaceholder={t("people.search")}
+        searchDebounceMs={PEOPLE_SEARCH_DEBOUNCE_MS}
+        initialSearch={q}
+        filterExtras={filterBar}
+        getRowClassName={(row) =>
+          row.isActive ? "" : "opacity-60 saturate-50"
+        }
+        onRowClick={(row) => router.push(`/people/${row.userId}`)}
+        headerActions={
+          <Can rolesAny={USER_WRITE_ROLES}>
+            <Button type="button" onClick={() => setCreateOpen(true)}>
+              <Plus size={16} aria-hidden />
+              {t("people.new")}
+            </Button>
+          </Can>
+        }
+        pagination={{
+          totalItems: users?.meta.total ?? 0,
+          currentPage: page,
+          pageSize,
+          order: "ASC",
+          orderBy: "fullName",
+          onPageChange: (nextPage) => replaceParams({ page: String(nextPage) }),
+          onPageSizeChange: (size) =>
+            replaceParams({ limit: String(size), page: "1" }),
+          onSearchChange: (term) => replaceParams({ q: term || null, page: "1" }),
+        }}
+      />
+
+      {createOpen ? (
+        <DrawerCreateAccount open onOpenChange={setCreateOpen} />
+      ) : null}
+
+      {sheetUser ? (
+        <DrawerUserAccountForm
+          open={accountOpen}
+          user={sheetUser}
+          onOpenChange={setAccountOpen}
+          onSaved={() => setAccountOpen(false)}
+        />
+      ) : null}
+      {sheetUser && sheetProfile ? (
+        <DrawerUserProfileForm
+          key={sheetUser.userId}
+          open={profileOpen}
+          userId={sheetUser.userId}
+          profile={sheetProfile}
+          onOpenChange={setProfileOpen}
+          onSaved={() => setProfileOpen(false)}
+        />
+      ) : null}
+      {sheetUser && sheetCanToggleStatus ? (
+        <UserAccountStatusConfirm
+          hideTrigger
+          open={statusOpen}
+          onOpenChange={setStatusOpen}
+          userId={sheetUser.userId}
+          fullName={sheetUser.fullName}
+          isActive={sheetUser.isActive}
+        />
+      ) : null}
+    </>
   );
 }

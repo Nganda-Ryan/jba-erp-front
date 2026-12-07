@@ -15,28 +15,38 @@ export function UserAccountStatusConfirm({
   fullName,
   isActive,
   disabled = false,
+  hideTrigger = false,
+  open: openProp,
+  onOpenChange,
 }: {
   userId: string;
   fullName: string;
   isActive: boolean;
   disabled?: boolean;
+  hideTrigger?: boolean;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
   const router = useRouter();
   const mutation = useUserStatus(userId);
-  const [open, setOpen] = useState(false);
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
+  const open = openProp ?? uncontrolledOpen;
+  const setOpen = onOpenChange ?? setUncontrolledOpen;
 
   return (
     <>
-      <Button
-        type="button"
-        variant={isActive ? "destructive" : "default"}
-        disabled={disabled || mutation.isPending}
-        onClick={() => setOpen(true)}
-      >
-        {isActive
-          ? t("people.action.deactivate")
-          : t("people.action.reactivate")}
-      </Button>
+      {hideTrigger ? null : (
+        <Button
+          type="button"
+          variant={isActive ? "destructive" : "default"}
+          disabled={disabled || mutation.isPending}
+          onClick={() => setOpen(true)}
+        >
+          {isActive
+            ? t("people.action.deactivate")
+            : t("people.action.reactivate")}
+        </Button>
+      )}
       <ConfirmDialog
         open={open}
         onOpenChange={setOpen}

@@ -3,7 +3,10 @@ import type { RoleAssignmentSummaryDto } from "@/types/dto/users/users.dto";
 export type SessionUser = {
   userId: string;
   email: string;
+  firstName?: string;
+  lastName?: string;
   fullName: string;
+  gender?: "F" | "M" | null;
   timezone: string | null;
   isActive: boolean;
   roles: string[];

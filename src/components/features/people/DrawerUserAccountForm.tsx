@@ -39,9 +39,17 @@ type DrawerUserAccountFormProps = {
 };
 
 type FormValues = {
-  fullName: string;
+  firstName: string;
+  lastName: string;
+  gender: "" | "F" | "M";
   timezone: string;
 };
+
+const GENDER_OPTIONS: Option[] = [
+  { value: "", label: t("people.form.genderNone") },
+  { value: "F", label: t("people.form.genderF") },
+  { value: "M", label: t("people.form.genderM") },
+];
 
 export function DrawerUserAccountForm({
   open,
@@ -60,7 +68,9 @@ export function DrawerUserAccountForm({
     formState: { errors, isDirty },
   } = useForm<FormValues>({
     defaultValues: {
-      fullName: user.fullName,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      gender: user.gender ?? "",
       timezone: user.timezone ?? DEFAULT_IANA_TIMEZONE,
     },
   });
@@ -82,7 +92,9 @@ export function DrawerUserAccountForm({
   async function onSubmit(values: FormValues) {
     const toastId = toast.loading(t("people.profile.account.updating"));
     const res = await updateAccount.mutateAsync({
-      fullName: values.fullName.trim(),
+      firstName: values.firstName.trim(),
+      lastName: values.lastName.trim(),
+      gender: values.gender === "" ? null : values.gender,
       timezone: values.timezone,
     });
     if (res.error) {
@@ -117,17 +129,51 @@ export function DrawerUserAccountForm({
               <Label htmlFor="account-email">{t("people.form.email")}</Label>
               <Input id="account-email" value={user.email} readOnly disabled />
             </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="account-firstName">
+                  <span className="text-destructive" aria-hidden>*</span> {t("people.form.firstName")}
+                </Label>
+                <Input
+                  id="account-firstName"
+                  aria-required
+                  {...register("firstName", {
+                    required: t("people.form.firstNameRequired"),
+                  })}
+                />
+                {errors.firstName ? (
+                  <p className="text-sm text-destructive">{errors.firstName.message}</p>
+                ) : null}
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="account-lastName">
+                  <span className="text-destructive" aria-hidden>*</span> {t("people.form.lastName")}
+                </Label>
+                <Input
+                  id="account-lastName"
+                  aria-required
+                  {...register("lastName", {
+                    required: t("people.form.lastNameRequired"),
+                  })}
+                />
+                {errors.lastName ? (
+                  <p className="text-sm text-destructive">{errors.lastName.message}</p>
+                ) : null}
+              </div>
+            </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="account-name">{t("people.form.name")}</Label>
-              <Input
-                id="account-name"
-                {...register("fullName", {
-                  required: t("people.form.nameRequired"),
-                })}
+              <Label>{t("people.form.gender")}</Label>
+              <Controller
+                name="gender"
+                control={control}
+                render={({ field }) => (
+                  <Combobox
+                    value={field.value}
+                    options={GENDER_OPTIONS}
+                    onChange={field.onChange}
+                  />
+                )}
               />
-              {errors.fullName ? (
-                <p className="text-sm text-destructive">{errors.fullName.message}</p>
-              ) : null}
             </div>
             <div className="flex flex-col gap-1.5">
               <Label>{t("people.form.timezone")}</Label>

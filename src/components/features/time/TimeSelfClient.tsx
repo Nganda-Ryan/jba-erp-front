@@ -51,7 +51,7 @@ export function TimeSelfClient() {
 
   return (
     <div className="flex flex-col gap-3">
-      <QueryTabNav ariaLabel="Mon temps" tabs={TABS} activeId={active.id} />
+      <QueryTabNav ariaLabel="Personnel" tabs={TABS} activeId={active.id} />
       {active.id === "requests" ? (
         <LeaveRequestsPanel mode="self" />
       ) : (

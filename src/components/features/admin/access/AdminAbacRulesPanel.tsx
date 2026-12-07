@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Shield } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import { AbacActionRulesPanel } from "@/components/features/admin/access/AbacActionRulesPanel";
 import { AbacActionSidenavHeader } from "@/components/features/admin/access/AbacActionSidenavHeader";
+import { EmptyStatePanel } from "@/components/common/EmptyStatePanel";
 import { SidenavLayout, type SidenavItem } from "@/components/layout/SidenavLayout";
 import { Input } from "@/components/ui/input";
 import { useAuthzActions } from "@/hooks/useAuthzPolicies";
@@ -60,10 +61,6 @@ export function AdminAbacRulesPanel() {
       : null;
 
   const activeId = selectedCode ?? "";
-
-  useEffect(() => {
-    if (!selectedCode) setHeaderActions(null);
-  }, [selectedCode]);
 
   const loadError =
     actionsQuery.data?.error === true
@@ -121,15 +118,7 @@ export function AdminAbacRulesPanel() {
   }
 
   if (navItems.length === 0) {
-    return (
-      <div className="rounded-xl border border-dashed border-border bg-card px-6 py-12 text-center">
-        <p className="text-sm text-muted-foreground">
-          {search.trim()
-            ? t("admin.access.abac.searchEmpty")
-            : t("admin.access.abac.searchEmpty")}
-        </p>
-      </div>
-    );
+    return <EmptyStatePanel message={t("admin.access.abac.searchEmpty")} />;
   }
 
   return (

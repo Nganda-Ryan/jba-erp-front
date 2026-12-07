@@ -9,6 +9,8 @@ export type BreadcrumbTrailItem = {
   href: string;
 };
 
+export type BreadcrumbTrailPlacement = "top" | "right";
+
 interface BreadcrumbProps {
   pageTitle: string;
   pageDescription?: ReactNode;
@@ -16,6 +18,8 @@ interface BreadcrumbProps {
   actions?: ReactNode;
   onBack?: () => void;
   showTrail?: boolean;
+  /** Position du fil d'Ariane : au-dessus du titre ou à droite sur la même ligne. */
+  trailPlacement?: BreadcrumbTrailPlacement;
   /** Accueil pointe vers Ma Routine. */
   homeHref?: string;
   /** Segments entre Accueil et la page courante. */
@@ -42,48 +46,88 @@ function TrailSep() {
   );
 }
 
+function BreadcrumbTrail({
+  homeHref,
+  trail,
+  pageTitle,
+  placement,
+}: {
+  homeHref: string;
+  trail: BreadcrumbTrailItem[];
+  pageTitle: string;
+  placement: BreadcrumbTrailPlacement;
+}) {
+  return (
+    <nav aria-label="Fil d'Ariane" className={placement === "right" ? "max-w-full" : undefined}>
+      <ol
+        className={
+          placement === "right"
+            ? "flex flex-wrap items-center justify-end gap-1.5"
+            : "flex flex-wrap items-center gap-1.5"
+        }
+      >
+        <li>
+          <Link
+            className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground md:text-sm"
+            href={homeHref}
+          >
+            Accueil
+            <TrailSep />
+          </Link>
+        </li>
+        {trail.map((item) => (
+          <li key={item.href}>
+            <Link
+              className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground md:text-sm"
+              href={item.href}
+            >
+              {item.label}
+              <TrailSep />
+            </Link>
+          </li>
+        ))}
+        <li className="text-xs font-medium text-foreground md:text-sm">{pageTitle}</li>
+      </ol>
+    </nav>
+  );
+}
+
 const PageBreadcrumb: React.FC<BreadcrumbProps> = ({
   pageTitle,
   pageDescription,
   actions,
   onBack,
   showTrail = true,
+  trailPlacement = "right",
   homeHref = "/dashboard",
   trail = [],
 }) => {
-  return (
-    <header className="mb-3 flex flex-col gap-2 md:gap-2.5">
-      {showTrail ? (
-        <nav aria-label="Fil d'Ariane">
-          <ol className="flex flex-wrap items-center gap-1.5">
-            <li>
-              <Link
-                className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground md:text-sm"
-                href={homeHref}
-              >
-                Accueil
-                <TrailSep />
-              </Link>
-            </li>
-            {trail.map((item) => (
-              <li key={item.href}>
-                <Link
-                  className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground md:text-sm"
-                  href={item.href}
-                >
-                  {item.label}
-                  <TrailSep />
-                </Link>
-              </li>
-            ))}
-            <li className="text-xs font-medium text-foreground md:text-sm">
-              {pageTitle}
-            </li>
-          </ol>
-        </nav>
-      ) : null}
+  const trailNode = showTrail ? (
+    <BreadcrumbTrail
+      homeHref={homeHref}
+      trail={trail}
+      pageTitle={pageTitle}
+      placement={trailPlacement}
+    />
+  ) : null;
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
+  const rightColumn =
+    trailPlacement === "right" && trailNode
+      ? (
+          <div className="flex max-w-full shrink-0 flex-col items-end gap-2">
+            {trailNode}
+            {actions ? <div className="flex items-center gap-2">{actions}</div> : null}
+          </div>
+        )
+      : actions
+        ? <div className="flex shrink-0 items-center gap-2">{actions}</div>
+        : null;
+
+  return (
+    <header className="flex flex-col gap-2 md:gap-2.5">
+      {trailPlacement === "top" && trailNode}
+
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 flex-1 items-center gap-1">
           {onBack ? (
             <Button
@@ -108,9 +152,7 @@ const PageBreadcrumb: React.FC<BreadcrumbProps> = ({
             ) : null}
           </div>
         </div>
-        {actions ? (
-          <div className="flex shrink-0 items-center gap-2">{actions}</div>
-        ) : null}
+        {rightColumn}
       </div>
     </header>
   );

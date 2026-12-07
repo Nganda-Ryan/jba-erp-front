@@ -2,6 +2,10 @@
 
 import { useUser } from "@/hooks/useUsers";
 
+type UserChipUser = {
+  fullName: string;
+};
+
 function initials(fullName: string): string {
   const parts = fullName.trim().split(/\s+/).filter(Boolean);
   const letters = parts
@@ -11,26 +15,13 @@ function initials(fullName: string): string {
   return letters || "?";
 }
 
-export function UserChip({
-  userId,
-  variant = "chip",
+function UserChipLabel({
+  user,
+  variant,
 }: {
-  userId: string;
-  variant?: "chip" | "name";
+  user: UserChipUser;
+  variant: "chip" | "name";
 }) {
-  const { data, isPending } = useUser(userId);
-  const user = data?.error ? null : data?.data;
-
-  if (isPending) {
-    return <span className="text-sm text-muted-foreground">Chargement…</span>;
-  }
-
-  if (!user) {
-    return (
-      <span className="text-sm text-muted-foreground">Compte indisponible</span>
-    );
-  }
-
   if (variant === "name") {
     return <span className="truncate">{user.fullName}</span>;
   }
@@ -46,4 +37,28 @@ export function UserChip({
       <span className="truncate text-sm">{user.fullName}</span>
     </span>
   );
+}
+
+type UserChipProps = {
+  variant?: "chip" | "name";
+} & (
+  | { user: UserChipUser; userId?: never }
+  | { userId: string; user?: never }
+);
+
+export function UserChip({ user, userId, variant = "chip" }: UserChipProps) {
+  const fetched = useUser(userId ?? "", !user && Boolean(userId));
+  const resolved = user ?? (fetched.data?.error ? null : fetched.data?.data);
+
+  if (!user && fetched.isPending) {
+    return <span className="text-sm text-muted-foreground">Chargement…</span>;
+  }
+
+  if (!resolved) {
+    return (
+      <span className="text-sm text-muted-foreground">Compte indisponible</span>
+    );
+  }
+
+  return <UserChipLabel user={resolved} variant={variant} />;
 }

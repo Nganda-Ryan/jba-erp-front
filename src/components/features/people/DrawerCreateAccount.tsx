@@ -1,11 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import { CircleHelp } from "lucide-react";
 import { Controller, useForm } from "react-hook-form";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import { applyCreateAccountFormApiErrors } from "@/components/features/people/user-form-api-errors";
+import { PersonUserPicker } from "@/components/features/people/PersonUserPicker";
+import { PoleByDepartmentPicker } from "@/components/features/people/PoleByDepartmentPicker";
 import { Button } from "@/components/ui/button";
 import { Combobox, type Option } from "@/components/ui/combobox";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -19,24 +22,50 @@ import {
 } from "@/components/ui/drawer";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { useRoleList } from "@/hooks/useRoles";
+import { useScheduleProfiles } from "@/hooks/useScheduleProfiles";
 import { useUserCreate } from "@/hooks/useUsers";
 import { t } from "@/i18n/t";
-import { ROLE } from "@/lib/rbac/roles";
 import {
   DEFAULT_IANA_TIMEZONE,
   listIanaTimeZones,
 } from "@/lib/timezone/iana-timezones";
 
 type FormValues = {
-  fullName: string;
+  firstName: string;
+  lastName: string;
+  gender: "" | "F" | "M";
   email: string;
   timezone: string;
+  roleCodes: string[];
+  poleId: string | null;
+  leadUserId: string | null;
+  scheduleProfileId: string;
 };
+
+const GENDER_OPTIONS: Option[] = [
+  { value: "", label: t("people.form.genderNone") },
+  { value: "F", label: t("people.form.genderF") },
+  { value: "M", label: t("people.form.genderM") },
+];
 
 const TIMEZONE_OPTIONS: Option[] = listIanaTimeZones().map((zone) => ({
   value: zone,
   label: zone,
 }));
+
+function RequiredMark() {
+  return (
+    <span className="text-destructive" aria-hidden>
+      *
+    </span>
+  );
+}
 
 export function DrawerCreateAccount({
   open,
@@ -47,11 +76,19 @@ export function DrawerCreateAccount({
 }) {
   const router = useRouter();
   const createUser = useUserCreate();
+  const rolesQuery = useRoleList(open);
   const [profilePrompt, setProfilePrompt] = useState<{
     userId: string;
     fullName: string;
   } | null>(null);
   const [discardOpen, setDiscardOpen] = useState(false);
+
+  const roleOptions: Option[] =
+    rolesQuery.data?.data?.map((role) => ({
+      value: role.code,
+      label: role.name,
+      keywords: [role.code],
+    })) ?? [];
 
   const {
     register,
@@ -62,11 +99,18 @@ export function DrawerCreateAccount({
     formState: { errors, isDirty },
   } = useForm<FormValues>({
     defaultValues: {
-      fullName: "",
+      firstName: "",
+      lastName: "",
+      gender: "",
       email: "",
       timezone: DEFAULT_IANA_TIMEZONE,
+      roleCodes: [],
+      poleId: null,
+      leadUserId: null,
+      scheduleProfileId: "schedule_standard",
     },
   });
+  const schedules = useScheduleProfiles(open);
 
   const pending = createUser.isPending;
 
@@ -87,10 +131,15 @@ export function DrawerCreateAccount({
   const onSubmit = handleSubmit(async (values) => {
     const toastId = toast.loading(t("people.form.creating"));
     const res = await createUser.mutateAsync({
-      fullName: values.fullName.trim(),
+      firstName: values.firstName.trim(),
+      lastName: values.lastName.trim(),
+      gender: values.gender === "" ? null : values.gender,
       email: values.email.trim().toLowerCase(),
       timezone: values.timezone,
-      roleCodes: [ROLE.DEV],
+      roleCodes: values.roleCodes,
+      poleId: values.poleId,
+      leadUserId: values.leadUserId,
+      scheduleProfileId: values.scheduleProfileId,
     });
 
     if (res.error) {
@@ -125,30 +174,90 @@ export function DrawerCreateAccount({
               <DrawerDescription>{t("people.form.hint")}</DrawerDescription>
             </DrawerHeader>
             <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="account-fullName">{t("people.form.name")}</Label>
-                <Input
-                  id="account-fullName"
-                  maxLength={120}
-                  aria-invalid={Boolean(errors.fullName)}
-                  {...register("fullName", {
-                    required: t("people.form.nameRequired"),
-                    validate: (value) =>
-                      value.trim().length > 0 || t("people.form.nameRequired"),
-                  })}
-                />
-                {errors.fullName ? (
-                  <p className="text-sm text-destructive" role="alert">
-                    {errors.fullName.message}
-                  </p>
-                ) : null}
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="account-firstName">
+                    <RequiredMark /> {t("people.form.firstName")}
+                  </Label>
+                  <Input
+                    id="account-firstName"
+                    maxLength={80}
+                    aria-required
+                    aria-invalid={Boolean(errors.firstName)}
+                    {...register("firstName", {
+                      required: t("people.form.firstNameRequired"),
+                      validate: (value) =>
+                        value.trim().length > 0 || t("people.form.firstNameRequired"),
+                    })}
+                  />
+                  {errors.firstName ? (
+                    <p className="text-sm text-destructive" role="alert">
+                      {errors.firstName.message}
+                    </p>
+                  ) : null}
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="account-lastName">
+                    <RequiredMark /> {t("people.form.lastName")}
+                  </Label>
+                  <Input
+                    id="account-lastName"
+                    maxLength={80}
+                    aria-required
+                    aria-invalid={Boolean(errors.lastName)}
+                    {...register("lastName", {
+                      required: t("people.form.lastNameRequired"),
+                      validate: (value) =>
+                        value.trim().length > 0 || t("people.form.lastNameRequired"),
+                    })}
+                  />
+                  {errors.lastName ? (
+                    <p className="text-sm text-destructive" role="alert">
+                      {errors.lastName.message}
+                    </p>
+                  ) : null}
+                </div>
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="account-email">{t("people.form.email")}</Label>
+                <Label>{t("people.form.gender")}</Label>
+                <Controller
+                  name="gender"
+                  control={control}
+                  render={({ field }) => (
+                    <Combobox
+                      value={field.value}
+                      options={GENDER_OPTIONS}
+                      disabled={pending}
+                      onChange={field.onChange}
+                    />
+                  )}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <div className="flex items-center gap-1.5">
+                  <Label htmlFor="account-email">
+                    <RequiredMark /> {t("people.form.email")}
+                  </Label>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <button
+                        type="button"
+                        className="inline-flex text-muted-foreground hover:text-foreground"
+                        aria-label={t("people.form.emailHelp")}
+                      >
+                        <CircleHelp size={14} aria-hidden />
+                      </button>
+                    </TooltipTrigger>
+                    <TooltipContent className="z-[100010]" side="top">
+                      {t("people.form.emailHelp")}
+                    </TooltipContent>
+                  </Tooltip>
+                </div>
                 <Input
                   id="account-email"
                   type="email"
                   autoCapitalize="none"
+                  aria-required
                   aria-invalid={Boolean(errors.email)}
                   {...register("email", {
                     required: t("people.form.emailRequired"),
@@ -159,9 +268,6 @@ export function DrawerCreateAccount({
                     },
                   })}
                 />
-                <p className="text-xs text-muted-foreground">
-                  {t("people.form.emailHelp")}
-                </p>
                 {errors.email ? (
                   <p className="text-sm text-destructive" role="alert">
                     {errors.email.message}
@@ -169,8 +275,37 @@ export function DrawerCreateAccount({
                 ) : null}
               </div>
               <div className="space-y-1.5">
+                <Label htmlFor="account-roleCodes">
+                  <RequiredMark /> {t("people.form.roles")}
+                </Label>
+                <Controller
+                  name="roleCodes"
+                  control={control}
+                  rules={{
+                    validate: (value) =>
+                      value.length > 0 || t("people.form.rolesRequired"),
+                  }}
+                  render={({ field }) => (
+                    <Combobox
+                      multiple
+                      value={field.value}
+                      options={roleOptions}
+                      isLoading={rolesQuery.isPending}
+                      disabled={pending}
+                      placeholder={t("people.form.rolesPlaceholder")}
+                      onChange={field.onChange}
+                    />
+                  )}
+                />
+                {errors.roleCodes ? (
+                  <p className="text-sm text-destructive" role="alert">
+                    {errors.roleCodes.message}
+                  </p>
+                ) : null}
+              </div>
+              <div className="space-y-1.5">
                 <Label htmlFor="account-timezone">
-                  {t("people.form.timezone")}
+                  <RequiredMark /> {t("people.form.timezone")}
                 </Label>
                 <Controller
                   name="timezone"
@@ -192,8 +327,61 @@ export function DrawerCreateAccount({
                   </p>
                 ) : null}
               </div>
+              <div className="space-y-1.5">
+                <Label>{t("people.profile.field.pole")}</Label>
+                <Controller
+                  name="poleId"
+                  control={control}
+                  render={({ field }) => (
+                    <PoleByDepartmentPicker
+                      value={field.value}
+                      onChange={field.onChange}
+                      disabled={pending}
+                    />
+                  )}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label>{t("people.profile.field.lead")}</Label>
+                <Controller
+                  name="leadUserId"
+                  control={control}
+                  render={({ field }) => (
+                    <PersonUserPicker
+                      value={field.value}
+                      onChange={field.onChange}
+                      disabled={pending}
+                    />
+                  )}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label><RequiredMark /> {t("people.profile.field.schedule")}</Label>
+                <Controller
+                  name="scheduleProfileId"
+                  control={control}
+                  rules={{ required: t("people.form.scheduleRequired") }}
+                  render={({ field }) => (
+                    <Combobox
+                      value={field.value}
+                      options={(schedules.data?.data ?? []).map((item) => ({
+                        value: item.id,
+                        label: item.name,
+                      }))}
+                      isLoading={schedules.isPending}
+                      disabled={pending}
+                      onChange={field.onChange}
+                    />
+                  )}
+                />
+                {errors.scheduleProfileId ? (
+                  <p className="text-sm text-destructive" role="alert">
+                    {errors.scheduleProfileId.message}
+                  </p>
+                ) : null}
+              </div>
             </div>
-            <DrawerFooter className="flex-row justify-end gap-2">
+            <DrawerFooter className="flex-row justify-end gap-2 border-t border-border">
               <Button type="button" variant="outline" onClick={requestClose}>
                 {t("people.form.cancel")}
               </Button>

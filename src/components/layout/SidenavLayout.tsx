@@ -116,19 +116,23 @@ export function SidenavLayout<T extends string>({
 
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="flex items-center gap-2 border-b border-border p-2 md:p-3">
-            {headerTitle == null && activeItem?.icon ? (
-              <activeItem.icon
-                className="size-4 shrink-0 text-muted-foreground"
-                aria-hidden
-              />
-            ) : null}
-            {typeof headerTitle === "string" || headerTitle == null ? (
-              <h2 className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">
-                {headerTitle ?? activeItem?.label ?? title}
-              </h2>
-            ) : (
-              headerTitle
-            )}
+            <div className="flex min-w-0 flex-1 items-center gap-2">
+              {headerTitle == null && activeItem?.icon ? (
+                <activeItem.icon
+                  className="size-4 shrink-0 text-muted-foreground"
+                  aria-hidden
+                />
+              ) : null}
+              {typeof headerTitle === "string" || headerTitle == null ? (
+                <h2 className="min-w-0 truncate text-sm font-semibold text-foreground">
+                  {headerTitle ?? activeItem?.label ?? title}
+                </h2>
+              ) : (
+                <div className="min-w-0 text-sm font-semibold text-foreground">
+                  {headerTitle}
+                </div>
+              )}
+            </div>
 
             {headerActions ? (
               <div className="flex shrink-0 items-center gap-2">{headerActions}</div>

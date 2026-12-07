@@ -12,6 +12,7 @@ import {
 } from "@/components/features/organization/departments/OrganizationDepartmentHeader";
 import { OrganizationDepartmentPanel } from "@/components/features/organization/departments/OrganizationDepartmentPanel";
 import { DrawerDepartmentForm } from "@/components/features/organization/departments/DrawerDepartmentForm";
+import { EmptyStatePanel } from "@/components/common/EmptyStatePanel";
 import { SidenavLayout, type SidenavItem } from "@/components/layout/SidenavLayout";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -132,10 +133,9 @@ export function OrganizationDepartmentsTab() {
 
   if (items.length === 0) {
     return (
-      <div className="rounded-xl border border-dashed border-border bg-card px-6 py-16 text-center">
-        <p className="text-sm text-muted-foreground">{t("org.department.empty")}</p>
+      <EmptyStatePanel message={t("org.department.empty")}>
         <Can rolesAny={DEPARTMENT_WRITE_ROLES}>
-          <Button type="button" className="mt-4" onClick={openCreateDepartment}>
+          <Button type="button" onClick={openCreateDepartment}>
             {t("org.department.new")}
           </Button>
         </Can>
@@ -153,7 +153,7 @@ export function OrganizationDepartmentsTab() {
             onMissing={() => undefined}
           />
         ) : null}
-      </div>
+      </EmptyStatePanel>
     );
   }
 

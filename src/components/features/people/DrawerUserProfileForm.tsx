@@ -20,10 +20,8 @@ import {
   DrawerTitle,
 } from "@/components/ui/drawer";
 import { Label } from "@/components/ui/label";
-import { useCompetencyPoleList } from "@/hooks/useCompetencyPoles";
 import { useOrgMemberProfileUpdate } from "@/hooks/useOrgMemberProfile";
 import { useScheduleProfiles } from "@/hooks/useScheduleProfiles";
-import { useUser } from "@/hooks/useUsers";
 import { t } from "@/i18n/t";
 import { ROLE } from "@/lib/rbac/roles";
 import type { OrgMemberProfileDto } from "@/types/dto/organization/org-member-profile.dto";
@@ -51,9 +49,7 @@ export function DrawerUserProfileForm({
 }: DrawerUserProfileFormProps) {
   const router = useRouter();
   const updateProfile = useOrgMemberProfileUpdate(userId);
-  const polesQuery = useCompetencyPoleList();
   const scheduleQuery = useScheduleProfiles(open);
-  const leadUser = useUser(profile.leadUserId ?? "");
   const [discardOpen, setDiscardOpen] = useState(false);
 
   const scheduleOptions: Option[] = useMemo(() => {
@@ -64,9 +60,7 @@ export function DrawerUserProfileForm({
   const {
     control,
     handleSubmit,
-    watch,
     setError,
-    setValue,
     formState: { errors, isDirty },
   } = useForm<FormValues>({
     defaultValues: {
@@ -75,15 +69,6 @@ export function DrawerUserProfileForm({
       scheduleProfileId: profile.scheduleProfileId,
     },
   });
-
-  const watchedPoleId = watch("poleId");
-  const poleLeadId = useMemo(() => {
-    if (!watchedPoleId) return null;
-    return (
-      polesQuery.data?.data?.find((pole) => pole.id === watchedPoleId)
-        ?.leadUserId ?? null
-    );
-  }, [polesQuery.data?.data, watchedPoleId]);
 
   const pending = updateProfile.isPending;
 
@@ -134,7 +119,7 @@ export function DrawerUserProfileForm({
         open={open}
         onOpenChange={(next) => (next ? onOpenChange(true) : requestClose())}
       >
-        <DrawerContent className="data-[vaul-drawer-direction=right]:sm:max-w-[640px]">
+        <DrawerContent className="data-[vaul-drawer-direction=right]:sm:max-w-md">
           <DrawerHeader>
             <DrawerTitle>{t("people.profile.form.title")}</DrawerTitle>
             <DrawerDescription>{t("people.profile.form.hint")}</DrawerDescription>
@@ -164,18 +149,6 @@ export function DrawerUserProfileForm({
 
             <div className="flex flex-col gap-1.5">
               <Label>{t("people.profile.field.lead")}</Label>
-              {poleLeadId ? (
-                <Button
-                  type="button"
-                  variant="link"
-                  className="h-auto justify-start p-0 text-xs"
-                  onClick={() => setValue("leadUserId", poleLeadId, { shouldDirty: true })}
-                >
-                  {t("people.profile.suggestPoleLead", undefined, {
-                    name: leadUser.data?.data?.fullName ?? "…",
-                  })}
-                </Button>
-              ) : null}
               <Controller
                 name="leadUserId"
                 control={control}

@@ -49,7 +49,7 @@ export function PoleByDepartmentPicker({
   const pending = departmentsQuery.isPending || polesQuery.isPending;
 
   return (
-    <div className="flex items-start gap-2">
+    <div className="flex items-center gap-2">
       <Combobox
         className="min-w-0 flex-1"
         value={value ?? ""}
@@ -64,13 +64,12 @@ export function PoleByDepartmentPicker({
         <Button
           type="button"
           variant="outline"
-          size="icon"
-          className="shrink-0"
+          className="size-10 shrink-0 px-0 sm:size-8"
           disabled={disabled}
           aria-label={t("people.profile.picker.clear")}
           onClick={() => onChange(null)}
         >
-          <Eraser size={16} aria-hidden />
+          <Eraser className="size-4" aria-hidden />
         </Button>
       ) : null}
     </div>

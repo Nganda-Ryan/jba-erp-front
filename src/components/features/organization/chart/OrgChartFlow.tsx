@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Background,
   Controls,
@@ -24,6 +24,7 @@ import {
   buildOrgFlowGraph,
   type OrgFlowNode,
 } from "@/lib/org-chart/build-flow-layout";
+import { orgChartPathToRoot } from "@/lib/org-chart/flow-hover-path";
 import type { OrgTreeDto } from "@/types/dto/organization/org-tree.dto";
 
 function FitViewOnStructureChange({ signature }: { signature: string }) {
@@ -69,6 +70,8 @@ export function OrgChartFlow({
   onSelectMember: (userId: string) => void;
 }) {
   const { theme } = useTheme();
+  const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
+
   const graph = useMemo(
     () =>
       buildOrgFlowGraph({
@@ -93,6 +96,12 @@ export function OrgChartFlow({
       selectedMemberId,
     ],
   );
+
+  const hoverPathIds = useMemo(
+    () => (hoveredNodeId ? orgChartPathToRoot(hoveredNodeId, graph.edges) : null),
+    [hoveredNodeId, graph.edges],
+  );
+
   const structureKey = graph.nodes.map((node) => node.id).join("|");
   const [nodes, setNodes, onNodesChange] = useNodesState<OrgFlowNode>(graph.nodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>(graph.edges);
@@ -102,20 +111,45 @@ export function OrgChartFlow({
     setEdges(graph.edges);
   }, [graph, setEdges, setNodes]);
 
+  useEffect(() => {
+    setEdges((current) =>
+      current.map((edge) => {
+        const onPath = hoverPathIds?.has(edge.target) ?? false;
+        const dimmed = Boolean(hoverPathIds) && !onPath;
+        return {
+          ...edge,
+          style: {
+            stroke: onPath && hoverPathIds ? "var(--primary)" : "var(--border)",
+            strokeWidth: onPath && hoverPathIds ? 2.5 : 1.5,
+            opacity: dimmed ? 0.4 : 1,
+          },
+        };
+      }),
+    );
+  }, [hoverPathIds, setEdges]);
+
   const actions = useMemo(
     () => ({
+      hoverPathIds,
       onToggleDepartment,
       onTogglePole,
       onOpenDepartment,
       onOpenPole,
       onSelectMember,
     }),
-    [onOpenDepartment, onOpenPole, onSelectMember, onToggleDepartment, onTogglePole],
+    [
+      hoverPathIds,
+      onOpenDepartment,
+      onOpenPole,
+      onSelectMember,
+      onToggleDepartment,
+      onTogglePole,
+    ],
   );
 
   return (
     <OrgChartFlowActionsContext.Provider value={actions}>
-      <div className="org-chart-flow h-[640px] min-w-0 flex-1 overflow-hidden rounded-xl border border-border bg-muted/30">
+      <div className="org-chart-flow relative h-[640px] min-w-0 flex-1 overflow-hidden rounded-xl border border-border bg-muted/30">
         <ReactFlow
           nodes={nodes}
           edges={edges}
@@ -125,12 +159,17 @@ export function OrgChartFlow({
           fitView
           minZoom={0.3}
           maxZoom={1.5}
+          panOnScroll
+          zoomOnPinch
+          zoomOnScroll={false}
           nodesDraggable={false}
           nodesConnectable={false}
           elementsSelectable={false}
           edgesFocusable={false}
           deleteKeyCode={null}
           forceColorMode={theme}
+          onNodeMouseEnter={(_, node) => setHoveredNodeId(node.id)}
+          onNodeMouseLeave={() => setHoveredNodeId(null)}
           defaultEdgeOptions={{
             type: "smoothstep",
             style: { stroke: "var(--border)", strokeWidth: 1.5 },
@@ -138,12 +177,12 @@ export function OrgChartFlow({
           aria-label={t("org.chart.tab")}
         >
           <Background color="var(--border)" gap={20} size={1} />
-          <Controls
-            showInteractive={false}
-            aria-label={t("org.chart.zoom.fit")}
-          />
+          <Controls showInteractive={false} aria-label={t("org.chart.zoom.fit")} />
           <FitViewOnStructureChange signature={structureKey} />
         </ReactFlow>
+        {/*         <p className="pointer-events-none absolute bottom-3 left-3 max-w-[min(60%,20rem)] rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs text-muted-foreground">
+          {t("org.chart.panHint")}
+        </p> */}
       </div>
     </OrgChartFlowActionsContext.Provider>
   );

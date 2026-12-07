@@ -1,7 +1,12 @@
 export const adminAccessMessages = {
+  "admin.access.tabs.roles": "Rôles",
   "admin.access.tabs.review": "Revue des accès",
-  "admin.access.tabs.abac": "Règles par situation",
-  "admin.access.tabs.navAria": "Revue des accès et règles par situation",
+  "admin.access.review.loadError": "Revue indisponible.",
+  "admin.access.review.noCampaign":
+    "Aucune campagne de revue ouverte. Le 1er du mois, un événement ouvre une nouvelle revue.",
+  "admin.access.review.noItems": "Aucun compte à revoir.",
+  "admin.access.tabs.abac": "Avancé",
+  "admin.access.tabs.navAria": "Rôles, réglages avancés et revue des accès",
   "admin.access.abac.rolesLink": "Rôles et permissions",
   "admin.access.abac.introTitle": "Deux niveaux de contrôle",
   "admin.access.abac.introRbac":

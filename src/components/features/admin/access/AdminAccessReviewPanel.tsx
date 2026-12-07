@@ -9,7 +9,9 @@ import {
   getAccessReviewItemsAction,
   getCurrentAccessReviewAction,
 } from "@/actions/access-reviews.actions";
+import { EmptyStatePanel } from "@/components/common/EmptyStatePanel";
 import { Button } from "@/components/ui/button";
+import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
 
 export function AdminAccessReviewPanel() {
@@ -45,18 +47,14 @@ export function AdminAccessReviewPanel() {
 
   if (campaignQuery.data?.error) {
     return (
-      <p className="text-sm text-destructive">
-        {getApiErrorMessage(campaignQuery.data, "Revue indisponible.")}
+      <p className="text-sm text-destructive" role="alert">
+        {getApiErrorMessage(campaignQuery.data, t("admin.access.review.loadError"))}
       </p>
     );
   }
 
   if (!campaign) {
-    return (
-      <p className="text-sm text-muted-foreground">
-        Aucune campagne de revue ouverte. Le 1er du mois, un événement ouvre une nouvelle revue.
-      </p>
-    );
+    return <EmptyStatePanel message={t("admin.access.review.noCampaign")} />;
   }
 
   const pendingCount = items.filter((item) => item.status === "PENDING").length;
@@ -75,14 +73,15 @@ export function AdminAccessReviewPanel() {
           )}
         </div>
       </div>
-      <div className="grid gap-3">
-        {items.map((item) => (
-          <AccessReviewItemPanel key={item.id} item={item} onUpdated={() => void refresh()} />
-        ))}
-      </div>
       {items.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Aucun compte à revoir.</p>
-      ) : null}
+        <EmptyStatePanel message={t("admin.access.review.noItems")} />
+      ) : (
+        <div className="grid gap-3">
+          {items.map((item) => (
+            <AccessReviewItemPanel key={item.id} item={item} onUpdated={() => void refresh()} />
+          ))}
+        </div>
+      )}
     </div>
   );
 }

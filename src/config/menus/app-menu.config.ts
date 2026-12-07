@@ -30,18 +30,18 @@ export function buildAppMenuConfig(): MenuItem[] {
       requiredAccess: ROUTE_ACCESS.pilotage,
     },
     {
-      label: "Temps",
+      label: "Temps & activités",
       href: "/time/me",
       icon: CalendarCheckIcon,
       group: "Temps",
       children: [
         {
-          label: "Mon temps",
+          label: "Personnel",
           href: "/time/me",
           requiredAccess: ROUTE_ACCESS.attendanceSelf,
         },
         {
-          label: "Temps de l’équipe",
+          label: "Équipe",
           href: "/time/team",
           requiredAccess: ROUTE_ACCESS.timeTeam,
         },
@@ -93,12 +93,6 @@ export function buildAppMenuConfig(): MenuItem[] {
           href: "/admin/access",
           icon: UsersIcon,
           requiredAccess: ROUTE_ACCESS.adminAccess,
-        },
-        {
-          label: "Rôles et permissions",
-          href: "/admin/roles",
-          icon: UsersIcon,
-          requiredAccess: ROUTE_ACCESS.adminRoles,
         },
         {
           label: "Règles",

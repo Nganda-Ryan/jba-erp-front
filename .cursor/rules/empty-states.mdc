@@ -1,0 +1,25 @@
+---
+description: Empty state UI when there is nothing to show
+alwaysApply: true
+---
+
+# Empty States
+
+Lorsqu’une liste, un panneau ou une zone de contenu n’a **rien à afficher** (données vides, filtre sans résultat, sélection vide hors tableau paginé) :
+
+- Utiliser **`EmptyStatePanel`** (`src/components/common/EmptyStatePanel.tsx`), pas de `div` en pointillés copié-collé.
+- Texte via `message` (souvent `t("…")`). Action optionnelle (créer, effacer le filtre) en `children`.
+- **Tableaux** : garder l’état vide intégré de `ResponsiveTable` / `CompactResponsiveTable` (lignes de données), ne pas mélanger avec `EmptyStatePanel` à l’intérieur du tableau.
+
+```tsx
+// ❌
+<div className="rounded-xl border border-dashed ...">
+  <p className="text-sm text-muted-foreground">{t("…")}</p>
+</div>
+
+// ✅
+<EmptyStatePanel message={t("admin.access.abac.searchEmpty")} />
+<EmptyStatePanel message={t("org.department.empty")}>
+  <Button type="button" onClick={openCreate}>{t("org.department.new")}</Button>
+</EmptyStatePanel>
+```

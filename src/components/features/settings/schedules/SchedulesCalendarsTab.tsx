@@ -58,7 +58,10 @@ export function SchedulesCalendarsTab() {
         label: t("schedules.calendars.col.code"),
         priority: "high",
         render: (_value, row) => (
-          <span className="font-medium">{row.code}</span>
+          <div className="flex min-w-0 flex-col gap-0.5 leading-tight">
+            <span className="font-medium">{row.name}</span>
+            <span className="text-xs text-muted-foreground">{row.code}</span>
+          </div>
         ),
       },
       {
@@ -139,13 +142,17 @@ export function SchedulesCalendarsTab() {
 
   return (
     <>
-      <ContentLayout
-        title={t("schedules.calendars.title")}
-        description={
-          listError ??
-          (calendars.length === 0 ? t("schedules.calendars.empty") : undefined)
+      <ResponsiveTable
+        columns={columns}
+        data={calendars}
+        keyField="id"
+        isLoading={listQuery.isPending}
+        searchPlaceholder={t("schedules.calendars.col.code")}
+        searchKey={["code", "name", "timezone"]}
+        onRowClick={(row) =>
+          router.push(`/admin/schedules/calendars/${row.id}`)
         }
-        actions={
+        headerActions={
           <Can rolesAny={SCHEDULE_WRITE_ROLES}>
             <Button
               type="button"
@@ -159,19 +166,7 @@ export function SchedulesCalendarsTab() {
             </Button>
           </Can>
         }
-      >
-        <ResponsiveTable
-          columns={columns}
-          data={calendars}
-          keyField="id"
-          isLoading={listQuery.isPending}
-          searchPlaceholder={t("schedules.calendars.col.code")}
-          searchKey={["code", "name", "timezone"]}
-          onRowClick={(row) =>
-            router.push(`/admin/schedules/calendars/${row.id}`)
-          }
-        />
-      </ContentLayout>
+      />
 
       {formOpen ? (
         <DrawerWorkCalendarForm

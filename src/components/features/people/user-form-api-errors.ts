@@ -7,7 +7,8 @@ import { ErrorCode } from "@/lib/constants/error-codes.enum";
 import type { ApiResponse } from "@/types/api-response";
 
 type CreateAccountFormValues = {
-  fullName: string;
+  firstName: string;
+  lastName: string;
   email: string;
   timezone: string;
 };
@@ -45,8 +46,13 @@ export function applyCreateAccountFormApiErrors(
       if (toastId !== undefined) toast.dismiss(toastId);
       return true;
     }
-    if (detailsHasKey(res.details, "fullName")) {
-      setError("fullName", { message: t("errors.VAL_1301") });
+    if (detailsHasKey(res.details, "firstName")) {
+      setError("firstName", { message: t("errors.VAL_1301") });
+      if (toastId !== undefined) toast.dismiss(toastId);
+      return true;
+    }
+    if (detailsHasKey(res.details, "lastName")) {
+      setError("lastName", { message: t("errors.VAL_1301") });
       if (toastId !== undefined) toast.dismiss(toastId);
       return true;
     }

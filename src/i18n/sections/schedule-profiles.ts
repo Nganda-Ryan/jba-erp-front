@@ -47,7 +47,7 @@ export const scheduleProfilesMessages = {
   "schedules.profile.form.lunchEnd": "Fin de pause",
   "schedules.profile.form.workEnd": "Fin de journée",
   "schedules.profile.form.hoursHelp":
-    "Ordre attendu : début < pause < reprise < fin.",
+    "Horaires et règles de télétravail associés à une équipe.",
   "schedules.profile.form.timeRequired": "Heure obligatoire (HH:mm).",
   "schedules.profile.form.timeInvalid": "Format HH:mm invalide.",
   "schedules.profile.form.capacity": "Capacité journalière (indicatif)",

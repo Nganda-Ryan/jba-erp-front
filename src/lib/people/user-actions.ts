@@ -6,4 +6,5 @@ export const USER_SHEET_ACTION = {
   rolesAssign: "user.roles.assign",
   onboardingManage: "onboarding.manage",
   accessReviewSubmit: "access_review.submit",
+  delegationCreate: "user.delegation.create",
 } as const;

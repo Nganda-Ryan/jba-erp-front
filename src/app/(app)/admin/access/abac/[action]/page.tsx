@@ -21,7 +21,7 @@ export default async function AbacActionPage({ params }: PageProps) {
       <PageBreadcrumb
         pageTitle={t("admin.access.abac.rulesTitle")}
         trail={[
-          { label: "Accès", href: "/admin/access" },
+          { label: "Accès", href: "/admin/access?tab=abac" },
           { label: t("admin.access.tabs.abac"), href: ABAC_ACTIONS_LIST_HREF },
         ]}
       />

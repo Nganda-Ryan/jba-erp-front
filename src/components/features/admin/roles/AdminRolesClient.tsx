@@ -40,6 +40,7 @@ export function AdminRolesClient() {
   const syncUrl = useCallback(
     (patch: (params: URLSearchParams) => void) => {
       const params = new URLSearchParams(searchParams.toString());
+      params.set("tab", "roles");
       patch(params);
       const query = params.toString();
       router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
@@ -48,6 +49,7 @@ export function AdminRolesClient() {
   );
 
   useEffect(() => {
+    if (searchParams.get("tab") !== "roles") return;
     const roleId = searchParams.get("roleId");
     if (!roleId || openedRoleFromUrl.current) return;
     if (listQuery.isPending) return;
@@ -130,26 +132,7 @@ export function AdminRolesClient() {
   }
 
   return (
-    <ContentLayout
-      title={t("admin.roles.page.title")}
-      description={
-        listError
-          ? listError
-          : roles
-            ? t("admin.roles.page.count", undefined, {
-                count: String(roles.length),
-              })
-            : t("admin.roles.page.description")
-      }
-      actions={
-        <Can rolesAny={ROLE_WRITE_ROLES}>
-          <Button type="button" onClick={openCreate}>
-            <Plus size={16} aria-hidden />
-            {t("admin.roles.page.new")}
-          </Button>
-        </Can>
-      }
-    >
+    <>
       <ResponsiveTable
         columns={columns}
         data={roles ?? []}
@@ -169,6 +152,14 @@ export function AdminRolesClient() {
             ],
           },
         ]}
+        headerActions={
+          <Can rolesAny={ROLE_WRITE_ROLES}>
+            <Button type="button" onClick={openCreate}>
+              <Plus size={16} aria-hidden />
+              {t("admin.roles.page.new")}
+            </Button>
+          </Can>
+        }
       />
 
       <DrawerRoleDetail
@@ -191,6 +182,6 @@ export function AdminRolesClient() {
           setFormRole(null);
         }}
       />
-    </ContentLayout>
+    </>
   );
 }

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { ExternalLink, Plus, Trash2 } from "lucide-react";
+import { ExternalLink, Plus, Trash2, UserRoundCheck } from "lucide-react";
 import { toast } from "sonner";
 
 import { Can } from "@/components/auth/Can";
@@ -19,6 +19,7 @@ import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
 import { canPerform } from "@/lib/rbac/allowed-actions";
 import { USER_SHEET_ACTION } from "@/lib/people/user-actions";
+import { isDelegatableLeadRoleAssignment } from "@/lib/people/lead-delegation";
 import { roleLabel } from "@/lib/rbac/roles";
 import { ROLE } from "@/lib/rbac/roles";
 import type { RoleAssignmentDto } from "@/types/dto/roles/role-assignments.dto";
@@ -35,9 +36,13 @@ function scopeLabel(row: RoleAssignmentDto) {
 export function UserRoleAssignmentsCard({
   userId,
   allowedActions,
+  embed = false,
+  onDesignateInterim,
 }: {
   userId: string;
   allowedActions: string[];
+  embed?: boolean;
+  onDesignateInterim?: (roleAssignmentId: string) => void;
 }) {
   const listQuery = useUserRoleAssignments(userId, { active: true });
   const rolesQuery = useRoleList();
@@ -55,6 +60,19 @@ export function UserRoleAssignmentsCard({
 
   const rows = listQuery.data?.error ? [] : listQuery.data?.data ?? [];
   const canAssign = canPerform(USER_SHEET_ACTION.rolesAssign, allowedActions);
+  const canDesignateInterim = canPerform(
+    USER_SHEET_ACTION.delegationCreate,
+    allowedActions,
+  );
+  const defaultDelegatableRowId = useMemo(() => {
+    for (const row of rows) {
+      const roleCode = roleCodeById.get(row.roleId) ?? "";
+      if (isDelegatableLeadRoleAssignment(roleCode, row.isDelegate)) {
+        return row.id;
+      }
+    }
+    return null;
+  }, [roleCodeById, rows]);
 
   const columns = useMemo<TableColumn<RoleAssignmentDto>[]>(
     () => [
@@ -67,7 +85,7 @@ export function UserRoleAssignmentsCard({
           return (
             <Can rolesAny={ROLE_CATALOG_ROLES} fallback={<span>{label}</span>}>
               <Link
-                href={`/admin/roles?roleId=${encodeURIComponent(row.roleId)}`}
+                href={`/admin/access?tab=roles&roleId=${encodeURIComponent(row.roleId)}`}
                 className="text-primary underline-offset-2 hover:underline"
                 title={t("people.roleAssignments.viewRole")}
               >
@@ -93,37 +111,78 @@ export function UserRoleAssignmentsCard({
         key: "actions",
         label: "",
         priority: "high",
-        render: (_v, row) =>
-          canAssign ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label={t("people.roleAssignments.removeAria")}
-              className="text-destructive"
-              onClick={() => setConfirmId(row.id)}
-            >
-              <Trash2 size={16} aria-hidden />
-            </Button>
-          ) : null,
+        render: (_v, row) => {
+          const roleCode = roleCodeById.get(row.roleId) ?? "";
+          const showDesignate =
+            canDesignateInterim &&
+            Boolean(onDesignateInterim) &&
+            isDelegatableLeadRoleAssignment(roleCode, row.isDelegate);
+          if (!showDesignate && !canAssign) return null;
+          return (
+            <div className="flex justify-end gap-0.5">
+              {showDesignate ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="size-8 text-muted-foreground"
+                  aria-label={t("people.profile.action.designateInterim")}
+                  onClick={() => onDesignateInterim?.(row.id)}
+                >
+                  <UserRoundCheck size={16} aria-hidden />
+                </Button>
+              ) : null}
+              {canAssign ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label={t("people.roleAssignments.removeAria")}
+                  className="text-destructive"
+                  onClick={() => setConfirmId(row.id)}
+                >
+                  <Trash2 size={16} aria-hidden />
+                </Button>
+              ) : null}
+            </div>
+          );
+        },
       },
     ],
-    [canAssign, roleCodeById],
+    [canAssign, canDesignateInterim, onDesignateInterim, roleCodeById],
   );
 
-  return (
-    <section className="rounded-xl border border-border bg-card p-4">
+  const body = (
+    <>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 className="text-sm font-semibold">{t("people.roleAssignments.title")}</h2>
+        {embed ? (
           <p className="text-xs text-muted-foreground">{t("people.roleAssignments.hint")}</p>
+        ) : (
+          <div>
+            <h2 className="text-sm font-semibold">{t("people.roleAssignments.title")}</h2>
+            <p className="text-xs text-muted-foreground">{t("people.roleAssignments.hint")}</p>
+          </div>
+        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {canDesignateInterim && onDesignateInterim ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() =>
+                onDesignateInterim(defaultDelegatableRowId ?? undefined)
+              }
+            >
+              {t("people.interim.designate")}
+            </Button>
+          ) : null}
+          {canAssign ? (
+            <Button type="button" size="sm" onClick={() => setFormOpen(true)}>
+              <Plus size={16} aria-hidden />
+              {t("people.roleAssignments.add")}
+            </Button>
+          ) : null}
         </div>
-        {canAssign ? (
-          <Button type="button" size="sm" onClick={() => setFormOpen(true)}>
-            <Plus size={16} aria-hidden />
-            {t("people.roleAssignments.add")}
-          </Button>
-        ) : null}
       </div>
       {listQuery.data?.error ? (
         <p className="text-sm text-destructive" role="alert">
@@ -136,7 +195,7 @@ export function UserRoleAssignmentsCard({
       <div className="mt-3 flex flex-wrap gap-3 text-xs">
         <Can rolesAny={ROLE_CATALOG_ROLES}>
           <Link
-            href="/admin/roles"
+            href="/admin/access?tab=roles"
             className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground"
           >
             <ExternalLink size={12} aria-hidden />
@@ -181,6 +240,12 @@ export function UserRoleAssignmentsCard({
           });
         }}
       />
-    </section>
+    </>
+  );
+
+  if (embed) return body;
+
+  return (
+    <section className="rounded-xl border border-border bg-card p-4">{body}</section>
   );
 }

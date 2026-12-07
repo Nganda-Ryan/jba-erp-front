@@ -1,38 +1,42 @@
 import { List, Network, Printer, Table2 } from "lucide-react";
 
+import { OrgChartButtonGroup } from "@/components/features/organization/chart/OrgChartButtonGroup";
+import { OrgChartLevelSelector } from "@/components/features/organization/chart/OrgChartLevelSelector";
+import {
+  orgChartSegmentButtonClass,
+  orgChartSegmentPressedClass,
+} from "@/components/features/organization/chart/org-chart-segment";
 import { Button } from "@/components/ui/button";
-import { ButtonGroup } from "@/components/ui/button-group";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Combobox } from "@/components/ui/combobox";
 import { t } from "@/i18n/t";
+import { cn } from "@/lib/utils";
 
 export function OrgChartToolbar({
   query,
   view,
   departmentId,
   departmentOptions,
-  treeAction,
+  chartLevel,
   onViewChange,
   onDepartmentChange,
   onQueryChange,
-  onExpandAll,
-  onCollapseAll,
+  onLevelChange,
 }: {
   query: string;
   view: "tree" | "list" | "table";
   departmentId: string;
   departmentOptions: { value: string; label: string }[];
-  treeAction: "expand" | "reduce" | null;
+  chartLevel: number;
   onViewChange: (value: "tree" | "list" | "table") => void;
   onDepartmentChange: (value: string) => void;
   onQueryChange: (value: string) => void;
-  onExpandAll: () => void;
-  onCollapseAll: () => void;
+  onLevelChange: (level: number) => void;
 }) {
   return (
-    <div className="flex flex-wrap items-end gap-3 rounded-xl border border-border bg-card p-3">
-      <div className="min-w-[200px] flex-1">
+    <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card p-3">
+      <div className="w-full min-w-[12rem] max-w-sm shrink-0">
         <Label htmlFor="org-chart-search" className="sr-only">
           {t("org.chart.searchPlaceholder")}
         </Label>
@@ -45,27 +49,35 @@ export function OrgChartToolbar({
           autoComplete="off"
         />
       </div>
-      <ButtonGroup aria-label={t("org.chart.view.group")}>
+
+      <OrgChartButtonGroup aria-label={t("org.chart.view.group")}>
         {([
           ["tree", Network, "org.chart.view.tree"],
           ["list", List, "org.chart.view.list"],
           ["table", Table2, "org.chart.view.table"],
-        ] as const).map(([value, Icon, labelKey]) => (
-          <Button
-            key={value}
-            type="button"
-            size="sm"
-            variant={view === value ? "secondary" : "outline"}
-            className={view === value ? "border-orange-200 bg-orange-50 text-orange-900 hover:bg-orange-100" : undefined}
-            aria-pressed={view === value}
-            onClick={() => onViewChange(value)}
-          >
-            <Icon size={16} aria-hidden />
-            {t(labelKey)}
-          </Button>
-        ))}
-      </ButtonGroup>
-      <div className="min-w-48 flex-1">
+        ] as const).map(([value, Icon, labelKey]) => {
+          const selected = view === value;
+          return (
+            <Button
+              key={value}
+              type="button"
+              size="sm"
+              variant="ghost"
+              className={cn(
+                orgChartSegmentButtonClass,
+                orgChartSegmentPressedClass(selected),
+              )}
+              aria-pressed={selected}
+              onClick={() => onViewChange(value)}
+            >
+              <Icon size={16} aria-hidden />
+              {t(labelKey)}
+            </Button>
+          );
+        })}
+      </OrgChartButtonGroup>
+
+      <div className="w-full min-w-[10rem] max-w-[14rem] shrink-0">
         <Label htmlFor="org-chart-department" className="sr-only">
           {t("org.chart.filter.department")}
         </Label>
@@ -76,31 +88,18 @@ export function OrgChartToolbar({
           placeholder={t("org.chart.filter.department")}
         />
       </div>
+
       {view === "tree" ? (
-        <ButtonGroup aria-label={t("org.chart.treeControls.group")}>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            aria-pressed={treeAction === "expand"}
-            className={treeAction === "expand" ? "border-orange-200 bg-orange-50 text-orange-900 hover:bg-orange-100" : undefined}
-            onClick={onExpandAll}
-          >
-            {t("org.chart.expandAll")}
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            aria-pressed={treeAction === "reduce"}
-            className={treeAction === "reduce" ? "border-orange-200 bg-orange-50 text-orange-900 hover:bg-orange-100" : undefined}
-            onClick={onCollapseAll}
-          >
-            {t("org.chart.collapseAll")}
-          </Button>
-        </ButtonGroup>
+        <OrgChartLevelSelector value={chartLevel} onChange={onLevelChange} />
       ) : null}
-      <Button type="button" size="sm" variant="outline" onClick={() => window.print()}>
+
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        className="shrink-0"
+        onClick={() => window.print()}
+      >
         <Printer size={16} aria-hidden />
         {t("org.chart.print")}
       </Button>

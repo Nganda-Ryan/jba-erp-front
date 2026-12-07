@@ -90,7 +90,7 @@ export function TimeTeamClient() {
   return (
     <div className="flex flex-col gap-3">
       <QueryTabNav
-        ariaLabel="Temps de l’équipe"
+        ariaLabel="Équipe"
         tabs={visible}
         activeId={active.id}
       />

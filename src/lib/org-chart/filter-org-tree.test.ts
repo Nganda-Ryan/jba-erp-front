@@ -76,7 +76,16 @@ describe("filterOrgTree", () => {
     const res = filterOrgTree(fixture, "back", false);
     assert.equal(res.isEmpty, false);
     assert.ok(res.expandedDepartmentIds.has("dept-tech"));
+    assert.ok(res.expandedPoleIds.has("pole-back"));
     assert.ok(res.highlightPoleIds.has("pole-back"));
+    assert.ok(res.highlightMemberIds.has("u1"));
+  });
+
+  it("recherche par nom de collaborateur ouvre le pôle", () => {
+    const res = filterOrgTree(fixture, "alice", false);
+    assert.equal(res.isEmpty, false);
+    assert.ok(res.expandedDepartmentIds.has("dept-tech"));
+    assert.ok(res.expandedPoleIds.has("pole-back"));
     assert.ok(res.highlightMemberIds.has("u1"));
   });
 

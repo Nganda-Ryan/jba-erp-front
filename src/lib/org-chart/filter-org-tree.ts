@@ -1,10 +1,25 @@
+import type { OrgChartPersonIndex } from "@/lib/org-chart/build-org-index";
 import { normalizeOrgSearch } from "@/lib/org-chart/normalize-search";
+import { ROLE_LABELS } from "@/lib/rbac/roles";
 import type {
   OrgTreeDepartmentDto,
   OrgTreeDto,
   OrgTreeMemberDto,
   OrgTreePoleDto,
 } from "@/types/dto/organization/org-tree.dto";
+
+function resolveName(
+  index: Map<string, OrgChartPersonIndex> | undefined,
+  userId: string | null | undefined,
+): string {
+  if (!userId || !index) return "";
+  return index.get(userId)?.fullName ?? "";
+}
+
+function memberHaystack(member: OrgTreeMemberDto): string {
+  const roleLabels = member.roles.map((code) => ROLE_LABELS[code] ?? code).join(" ");
+  return `${member.fullName} ${member.email} ${member.roles.join(" ")} ${roleLabels}`;
+}
 
 export type OrgTreeFilterResult = {
   tree: OrgTreeDto;
@@ -20,17 +35,19 @@ export type OrgTreeFilterResult = {
 function memberMatches(member: OrgTreeMemberDto, needle: string, showInactive: boolean) {
   if (!showInactive && !member.isActive) return false;
   if (!needle) return true;
-  return normalizeOrgSearch(
-    `${member.fullName} ${member.email} ${member.roles.join(" ")}`,
-  ).includes(needle);
+  return normalizeOrgSearch(memberHaystack(member)).includes(needle);
 }
 
 function poleMatches(
   pole: OrgTreePoleDto,
   needle: string,
   showInactive: boolean,
+  index?: Map<string, OrgChartPersonIndex>,
 ): { poleHit: boolean; members: OrgTreeMemberDto[] } {
-  const poleHit = needle.length === 0 || normalizeOrgSearch(pole.name).includes(needle);
+  const leadName = resolveName(index, pole.leadUserId);
+  const poleHit =
+    needle.length === 0 ||
+    normalizeOrgSearch(`${pole.name} ${pole.code} ${leadName}`).includes(needle);
   const members = pole.members.filter((member) => {
     if (!showInactive && !member.isActive) return false;
     if (!needle) return true;
@@ -47,6 +64,7 @@ function departmentMatches(
   department: OrgTreeDepartmentDto,
   needle: string,
   showInactive: boolean,
+  index?: Map<string, OrgChartPersonIndex>,
 ): {
   departmentHit: boolean;
   poles: OrgTreePoleDto[];
@@ -54,15 +72,19 @@ function departmentMatches(
   highlightPoleIds: string[];
   highlightMemberIds: string[];
 } {
+  const headName = resolveName(index, department.headUserId);
   const departmentHit =
-    needle.length === 0 || normalizeOrgSearch(department.name).includes(needle);
+    needle.length === 0 ||
+    normalizeOrgSearch(`${department.name} ${department.code} ${headName}`).includes(
+      needle,
+    );
   const poles: OrgTreePoleDto[] = [];
   const expandedPoleIds: string[] = [];
   const highlightPoleIds: string[] = [];
   const highlightMemberIds: string[] = [];
 
   for (const pole of department.poles) {
-    const { poleHit, members } = poleMatches(pole, needle, showInactive);
+    const { poleHit, members } = poleMatches(pole, needle, showInactive, index);
     if (!needle && members.length === 0 && !showInactive) {
       const activeMembers = pole.members.filter((m) => m.isActive);
       if (activeMembers.length === 0) continue;
@@ -102,6 +124,7 @@ export function filterOrgTree(
   query: string,
   showInactive: boolean,
   departmentId = "",
+  index?: Map<string, OrgChartPersonIndex>,
 ): OrgTreeFilterResult {
   const needle = normalizeOrgSearch(query);
   const hasQuery = needle.length > 0;
@@ -116,7 +139,7 @@ export function filterOrgTree(
 
   for (const department of source.departments) {
     if (departmentId && department.id !== departmentId) continue;
-    const matched = departmentMatches(department, needle, showInactive);
+    const matched = departmentMatches(department, needle, showInactive, index);
     if (!hasQuery) {
       departments.push(matched.poles.length > 0 ? { ...department, poles: matched.poles } : { ...department, poles: matched.poles });
       continue;
@@ -137,9 +160,7 @@ export function filterOrgTree(
     if (departmentId) return false;
     if (!showInactive && !member.isActive) return false;
     if (!hasQuery) return true;
-    return normalizeOrgSearch(
-      `${member.fullName} ${member.email} ${member.roles.join(" ")}`,
-    ).includes(needle);
+    return normalizeOrgSearch(memberHaystack(member)).includes(needle);
   });
 
   for (const member of unassignedMembers) {

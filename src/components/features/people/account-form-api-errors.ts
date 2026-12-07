@@ -7,7 +7,8 @@ import { ErrorCode } from "@/lib/constants/error-codes.enum";
 import type { ApiResponse } from "@/types/api-response";
 
 type AccountFormValues = {
-  fullName: string;
+  firstName: string;
+  lastName: string;
   timezone: string;
 };
 
@@ -25,7 +26,7 @@ export function applyAccountFormApiErrors(
   }
 
   if (res.code === ErrorCode.VALIDATION_ERROR) {
-    setError("fullName", { message: t("errors.VAL_1301") });
+    setError("firstName", { message: t("errors.VAL_1301") });
     if (toastId !== undefined) toast.dismiss(toastId);
     return true;
   }

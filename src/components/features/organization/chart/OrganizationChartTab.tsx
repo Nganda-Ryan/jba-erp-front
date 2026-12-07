@@ -18,6 +18,7 @@ import { useOrgTree } from "@/hooks/useOrgTree";
 import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
 import { buildOrgIndex } from "@/lib/org-chart/build-org-index";
+import { expandedSetsForLevel } from "@/lib/org-chart/chart-level";
 import { filterOrgTree } from "@/lib/org-chart/filter-org-tree";
 import type { OrgTreeDto } from "@/types/dto/organization/org-tree.dto";
 
@@ -34,7 +35,7 @@ export function OrganizationChartTab() {
 
   const [query, setQuery] = useState("");
   const [departmentId, setDepartmentId] = useState("");
-  const [treeAction, setTreeAction] = useState<"expand" | "reduce" | null>("expand");
+  const [chartLevel, setChartLevel] = useState(2);
   const [expandedDepartments, setExpandedDepartments] = useState<Set<string>>(new Set());
   const [expandedPoles, setExpandedPoles] = useState<Set<string>>(new Set());
   const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
@@ -42,38 +43,59 @@ export function OrganizationChartTab() {
   const [departmentDetailId, setDepartmentDetailId] = useState<string | null>(null);
   const [poleDetailId, setPoleDetailId] = useState<string | null>(null);
 
+  const index = useMemo(() => (source ? buildOrgIndex(source) : new Map()), [source]);
+
   const filtered = useMemo(() => {
     if (!source) return null;
-    return filterOrgTree(source, query, false, departmentId);
-  }, [source, query, departmentId]);
+    return filterOrgTree(source, query, false, departmentId, index);
+  }, [source, query, departmentId, index]);
 
-  const index = useMemo(() => (source ? buildOrgIndex(source) : new Map()), [source]);
+  const searchActive = Boolean(filtered?.hasQuery);
   const treeData = source ?? EMPTY_ORG_TREE;
   const tree = filtered?.tree ?? treeData;
+  const chartTree = useMemo(
+    (): OrgTreeDto => ({
+      departments: tree.departments,
+      unassignedMembers: [],
+    }),
+    [tree],
+  );
   const flatIndex = useMemo(() => buildOrgIndex(tree), [tree]);
   const people = useMemo(() => Array.from(flatIndex.values()), [flatIndex]);
 
   const effectiveExpandedDepartments = useMemo(() => {
+    if (searchActive) {
+      return new Set(filtered?.expandedDepartmentIds);
+    }
     const set = new Set(expandedDepartments);
     filtered?.expandedDepartmentIds.forEach((id) => set.add(id));
     return set;
-  }, [expandedDepartments, filtered?.expandedDepartmentIds]);
+  }, [expandedDepartments, filtered?.expandedDepartmentIds, searchActive]);
 
   const effectiveExpandedPoles = useMemo(() => {
+    if (searchActive) {
+      return new Set(filtered?.expandedPoleIds);
+    }
     const set = new Set(expandedPoles);
     filtered?.expandedPoleIds.forEach((id) => set.add(id));
     return set;
-  }, [expandedPoles, filtered?.expandedPoleIds]);
+  }, [expandedPoles, filtered?.expandedPoleIds, searchActive]);
 
   const [expandedSyncedSource, setExpandedSyncedSource] = useState(source);
   if (source !== expandedSyncedSource) {
     setExpandedSyncedSource(source);
     if (source) {
-      setExpandedDepartments(new Set(source.departments.map((d) => d.id)));
-      setExpandedPoles(
-        new Set(source.departments.flatMap((d) => d.poles.map((p) => p.id))),
-      );
+      const { departmentIds, poleIds } = expandedSetsForLevel(chartLevel, source);
+      setExpandedDepartments(departmentIds);
+      setExpandedPoles(poleIds);
     }
+  }
+
+  function applyChartLevel(level: number) {
+    setChartLevel(level);
+    const { departmentIds, poleIds } = expandedSetsForLevel(level, treeData);
+    setExpandedDepartments(departmentIds);
+    setExpandedPoles(poleIds);
   }
 
   if (treeQuery.isPending) {
@@ -115,20 +137,8 @@ export function OrganizationChartTab() {
     router.replace(queryString ? `${pathname}?${queryString}` : pathname, { scroll: false });
   }
 
-  function expandAll() {
-    setTreeAction("expand");
-    setExpandedDepartments(new Set(treeData.departments.map((d) => d.id)));
-    setExpandedPoles(new Set(treeData.departments.flatMap((d) => d.poles.map((p) => p.id))));
-  }
-
-  function collapseAll() {
-    setTreeAction("reduce");
-    setExpandedDepartments(new Set());
-    setExpandedPoles(new Set());
-  }
-
   function toggleDepartment(id: string) {
-    setTreeAction(null);
+    setChartLevel(-1);
     setExpandedDepartments((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
@@ -138,7 +148,7 @@ export function OrganizationChartTab() {
   }
 
   function togglePole(id: string) {
-    setTreeAction(null);
+    setChartLevel(-1);
     setExpandedPoles((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
@@ -161,12 +171,16 @@ export function OrganizationChartTab() {
         view={view}
         departmentId={departmentId}
         departmentOptions={departmentOptions}
-        treeAction={treeAction}
+        chartLevel={chartLevel}
         onViewChange={setView}
         onDepartmentChange={setDepartmentId}
-        onQueryChange={setQuery}
-        onExpandAll={expandAll}
-        onCollapseAll={collapseAll}
+        onQueryChange={(value) => {
+          setQuery(value);
+          if (value.trim()) {
+            setChartLevel(-1);
+          }
+        }}
+        onLevelChange={applyChartLevel}
       />
 
       {filtered?.isEmpty ? (
@@ -180,7 +194,7 @@ export function OrganizationChartTab() {
           <>
             <div className="hidden min-w-0 flex-1 flex-col md:flex">
               <OrgChartFlow
-                tree={tree}
+                tree={chartTree}
                 index={index}
                 expandedDepartmentIds={effectiveExpandedDepartments}
                 expandedPoleIds={effectiveExpandedPoles}
@@ -196,7 +210,7 @@ export function OrganizationChartTab() {
               />
             </div>
             <OrgChartMobileAccordion
-              tree={tree}
+              tree={chartTree}
               index={index}
               highlightMemberIds={filtered?.highlightMemberIds ?? new Set()}
               selectedMemberId={selectedMemberId}
@@ -207,7 +221,7 @@ export function OrganizationChartTab() {
           </>
         ) : view === "list" ? (
           <OrgChartListTree
-            tree={tree}
+            tree={chartTree}
             index={index}
             onOpenDepartment={setDepartmentDetailId}
             onOpenPole={setPoleDetailId}

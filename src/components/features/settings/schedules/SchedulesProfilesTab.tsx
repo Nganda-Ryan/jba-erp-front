@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { Can } from "@/components/auth/Can";
 import { DrawerScheduleProfileForm } from "@/components/features/settings/schedules/DrawerScheduleProfileForm";
 import { ScheduleProfilePanel } from "@/components/features/settings/schedules/ScheduleProfilePanel";
+import { EmptyStatePanel } from "@/components/common/EmptyStatePanel";
 import {
   SidenavLayout,
   type SidenavItem,
@@ -152,12 +153,9 @@ export function SchedulesProfilesTab() {
 
   if (profiles.length === 0) {
     return (
-      <div className="rounded-xl border border-dashed border-border bg-card px-6 py-16 text-center">
-        <p className="text-sm text-muted-foreground">
-          {t("schedules.profiles.empty")}
-        </p>
+      <EmptyStatePanel message={t("schedules.profiles.empty")}>
         <Can rolesAny={SCHEDULE_WRITE_ROLES}>
-          <Button type="button" className="mt-4" onClick={openCreate}>
+          <Button type="button" onClick={openCreate}>
             {t("schedules.profiles.new")}
           </Button>
         </Can>
@@ -172,7 +170,7 @@ export function SchedulesProfilesTab() {
             }}
           />
         ) : null}
-      </div>
+      </EmptyStatePanel>
     );
   }
 

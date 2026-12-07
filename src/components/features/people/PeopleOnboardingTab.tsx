@@ -1,205 +1,317 @@
 "use client";
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useForm } from "react-hook-form";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { format } from "date-fns";
+import { fr } from "date-fns/locale";
+import { Eye, FileText, Paperclip, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 
+import { GenericDocumentUploader } from "@/components/storage/GenericDocumentUploader";
 import {
-  getOnboardingStatusAction,
-  putOnboardingObjectivesAction,
-} from "@/actions/onboarding.actions";
-import { OnboardingDocUploadRow } from "@/components/features/people/OnboardingDocUploadRow";
+  ResponsiveTable,
+  type TableColumn,
+} from "@/components/tables/ResponsiveTable";
 import { Badge } from "@/components/ui/badge";
-import type { OnboardingDocType } from "@/services/hr/onboarding.service";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { useOrgMemberProfile, useOrgMemberProfileUpdate } from "@/hooks/useOrgMemberProfile";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import {
+  useAttachmentDelete,
+  useAttachmentList,
+  useAttachmentSignedUrl,
+} from "@/hooks/useAttachments";
+import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
+import { cn } from "@/lib/utils";
+import { ONBOARDING_ATTACHMENT_ENTITY_TYPE } from "@/lib/onboarding/onboarding-attachments";
+import { ATTACHMENT_ENTITY_TYPES_WITHOUT_DOCUMENT_TYPE } from "@/lib/storage/attachment-entity-types";
+import {
+  DEFAULT_MAX_DOCUMENT_UPLOAD_BYTES,
+  PDF_ONLY_UPLOAD_ACCEPT,
+} from "@/lib/storage/document-upload-accept";
+import { openAttachmentFile } from "@/lib/storage/open-attachment-file";
 import { canPerform } from "@/lib/rbac/allowed-actions";
 import { USER_SHEET_ACTION } from "@/lib/people/user-actions";
 import type { UserResponseDto } from "@/types/dto/users/users.dto";
 
-const LABELS: Record<string, string> = {
-  FICHE_POSTE: "Fiche de poste signée",
-  OBJECTIFS_3: "3 objectifs chiffrés",
-  REGLEMENT: "Règlement intérieur",
+type OnboardingFileTableRow = {
+  id: string;
+  fileName: string;
+  displayLabel: string;
+  category: string;
+  signedAt: string | null;
+  attachmentId: string | null;
 };
 
-type ObjectivesForm = {
-  kpi1: string;
-  kpi2: string;
-  kpi3: string;
-  target1: string;
-  target2: string;
-  target3: string;
+type DeleteDocumentTarget = {
+  attachmentId: string;
+  displayLabel: string;
 };
+
+function OnboardingDocumentIconButton({
+  label,
+  onClick,
+  disabled,
+  children,
+}: {
+  label: string;
+  onClick: () => void;
+  disabled?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="size-8"
+          disabled={disabled}
+          aria-label={label}
+          onClick={onClick}
+        >
+          {children}
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  );
+}
 
 export function PeopleOnboardingTab({
   user,
+  className,
 }: {
   user: Pick<UserResponseDto, "userId" | "allowedActions">;
+  className?: string;
 }) {
-  const queryClient = useQueryClient();
   const canManage = canPerform(USER_SHEET_ACTION.onboardingManage, user.allowedActions ?? []);
-  const profileQuery = useOrgMemberProfile(user.userId);
-  const updateProfile = useOrgMemberProfileUpdate(user.userId);
+  const [uploadOpen, setUploadOpen] = useState(false);
+  const [uploadFileNameOverride, setUploadFileNameOverride] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<DeleteDocumentTarget | null>(null);
 
-  const query = useQuery({
-    queryKey: ["onboarding", user.userId],
-    queryFn: () => getOnboardingStatusAction(user.userId),
-    staleTime: 30_000,
-  });
+  const openUploader = useCallback((fileNameOverride?: string) => {
+    setUploadFileNameOverride(fileNameOverride ?? null);
+    setUploadOpen(true);
+  }, []);
 
-  const { register, handleSubmit } = useForm<ObjectivesForm>({
-    defaultValues: {
-      kpi1: "",
-      kpi2: "",
-      kpi3: "",
-      target1: "",
-      target2: "",
-      target3: "",
+  const attachmentsQuery = useAttachmentList(
+    ONBOARDING_ATTACHMENT_ENTITY_TYPE,
+    user.userId,
+  );
+
+  const deleteAttachment = useAttachmentDelete(
+    ONBOARDING_ATTACHMENT_ENTITY_TYPE,
+    user.userId,
+  );
+  const signedUrl = useAttachmentSignedUrl();
+
+  const tableRows = useMemo((): OnboardingFileTableRow[] => {
+    const items = attachmentsQuery.data?.error ? [] : attachmentsQuery.data?.data?.items ?? [];
+    return items.map((item) => ({
+      id: item.id,
+      fileName: item.fileName,
+      displayLabel: item.fileName,
+      category: t("people.onboarding.categoryDocument"),
+      signedAt: item.createdAt,
+      attachmentId: item.id,
+    }));
+  }, [attachmentsQuery.data]);
+
+  const refetchAttachments = useCallback(() => {
+    void attachmentsQuery.refetch();
+  }, [attachmentsQuery]);
+
+  const viewDocument = useCallback(
+    async (attachmentId: string) => {
+      const res = await signedUrl.mutateAsync(attachmentId);
+      if (res.error || !res.data?.url) {
+        toast.error(getApiErrorMessage(res, t("people.onboarding.documentViewError")));
+        return;
+      }
+      openAttachmentFile(res.data.url);
     },
-  });
+    [signedUrl],
+  );
 
-  const status = query.data?.error ? null : query.data?.data;
+  const confirmDeleteDocument = useCallback(async () => {
+    if (!deleteTarget) return;
+    const res = await deleteAttachment.mutateAsync(deleteTarget.attachmentId);
+    if (res.error) {
+      toast.error(getApiErrorMessage(res, t("people.onboarding.documentDeleteError")));
+      return;
+    }
+    toast.success(t("people.onboarding.documentDeleted"));
+    setDeleteTarget(null);
+    refetchAttachments();
+  }, [deleteAttachment, deleteTarget, refetchAttachments]);
 
-  if (query.data?.error) {
+  const documentActionsBusy =
+    signedUrl.isPending || deleteAttachment.isPending;
+
+  const columns = useMemo<TableColumn<OnboardingFileTableRow>[]>(
+    () => [
+      {
+        key: "displayLabel",
+        label: t("people.onboarding.table.file"),
+        priority: "high",
+        render: (_value, row) => (
+          <span className="inline-flex min-w-0 items-center gap-2">
+            <FileText size={16} className="shrink-0 text-muted-foreground" aria-hidden />
+            <span className="truncate font-medium">{row.displayLabel}</span>
+          </span>
+        ),
+      },
+      {
+        key: "category",
+        label: t("people.onboarding.table.category"),
+        priority: "medium",
+      },
+      {
+        key: "signedAt",
+        label: t("people.onboarding.table.status"),
+        priority: "high",
+        render: (_value, row) =>
+          row.signedAt ? (
+            <span className="text-sm text-foreground">
+              {format(new Date(row.signedAt), "d MMM yyyy", { locale: fr })}
+            </span>
+          ) : (
+            <Badge className="border-transparent bg-jba-orange/15 text-jba-orange">
+              {t("people.onboarding.docPending")}
+            </Badge>
+          ),
+      },
+      {
+        key: "actions",
+        label: "",
+        priority: "low",
+        render: (_value, row) => {
+          const hasFile = Boolean(row.attachmentId);
+          if (!hasFile && !canManage) return null;
+          return (
+            <div
+              className="flex justify-end gap-0.5"
+              onClick={(event) => event.stopPropagation()}
+            >
+              {hasFile ? (
+                <OnboardingDocumentIconButton
+                  label={t("people.onboarding.viewDocument")}
+                  disabled={documentActionsBusy}
+                  onClick={() => void viewDocument(row.attachmentId!)}
+                >
+                  <Eye size={16} aria-hidden className="text-muted-foreground" />
+                </OnboardingDocumentIconButton>
+              ) : null}
+              {canManage ? (
+                <OnboardingDocumentIconButton
+                  label={t("people.onboarding.uploadRow")}
+                  disabled={documentActionsBusy}
+                  onClick={() => openUploader(row.fileName)}
+                >
+                  <Upload size={16} aria-hidden className="text-muted-foreground" />
+                </OnboardingDocumentIconButton>
+              ) : null}
+              {hasFile && canManage ? (
+                <OnboardingDocumentIconButton
+                  label={t("people.onboarding.deleteDocument")}
+                  disabled={documentActionsBusy}
+                  onClick={() =>
+                    setDeleteTarget({
+                      attachmentId: row.attachmentId!,
+                      displayLabel: row.displayLabel,
+                    })
+                  }
+                >
+                  <Trash2 size={16} aria-hidden className="text-destructive" />
+                </OnboardingDocumentIconButton>
+              ) : null}
+            </div>
+          );
+        },
+      },
+    ],
+    [canManage, documentActionsBusy, openUploader, viewDocument],
+  );
+
+  if (attachmentsQuery.data?.error) {
     return (
       <p className="text-sm text-destructive" role="alert">
-        {getApiErrorMessage(query.data, "Impossible de charger l’onboarding.")}
+        {getApiErrorMessage(attachmentsQuery.data, t("people.onboarding.documentViewError"))}
       </p>
     );
   }
 
-  if (!status) return null;
-
-  async function saveObjectives(values: ObjectivesForm) {
-    const targets = [
-      {
-        kpiCode: "KPI_1",
-        label: values.kpi1.trim(),
-        target: Number(values.target1),
-        unit: "%",
-      },
-      {
-        kpiCode: "KPI_2",
-        label: values.kpi2.trim(),
-        target: Number(values.target2),
-        unit: "%",
-      },
-      {
-        kpiCode: "KPI_3",
-        label: values.kpi3.trim(),
-        target: Number(values.target3),
-        unit: "%",
-      },
-    ];
-    const res = await putOnboardingObjectivesAction(user.userId, targets);
-    if (res.error) {
-      toast.error(getApiErrorMessage(res, "Enregistrement impossible."));
-      return;
-    }
-    toast.success("Objectifs enregistrés.");
-    await queryClient.invalidateQueries({ queryKey: ["onboarding", user.userId] });
-  }
-
-  async function closeOnboarding() {
-    const profile = profileQuery.data?.data;
-    if (!profile) {
-      toast.error("Profil organisationnel requis avant clôture.");
-      return;
-    }
-    const now = new Date().toISOString();
-    const res = await updateProfile.mutateAsync({
-      poleId: profile.poleId,
-      leadUserId: profile.leadUserId,
-      scheduleProfileId: profile.scheduleProfileId,
-      remoteSuspendedUntil: profile.remoteSuspendedUntil,
-      onboardingCompletedAt: now,
-    });
-    if (res.error) {
-      toast.error(getApiErrorMessage(res, "Clôture impossible."));
-      return;
-    }
-    toast.success("Onboarding clôturé.");
-  }
-
   return (
-    <div className="space-y-4">
-      <div className="rounded-xl border border-border bg-card p-4">
-        <div className="mb-3 flex items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold">Parcours d’intégration</h2>
-          <Badge variant={status.isComplete ? "default" : "secondary"}>
-            {status.isComplete ? "Complet" : "En cours"}
-          </Badge>
-        </div>
-        <ul className="space-y-3 text-sm">
-          {status.documents.map((doc) => {
-            const uploadable =
-              canManage &&
-              (doc.docType === "FICHE_POSTE" || doc.docType === "REGLEMENT");
-            if (uploadable) {
-              return (
-                <OnboardingDocUploadRow
-                  key={doc.docType}
-                  userId={user.userId}
-                  docType={doc.docType as OnboardingDocType}
-                  label={LABELS[doc.docType] ?? doc.docType}
-                  signed={Boolean(doc.signedAt)}
-                  onUploaded={() =>
-                    void queryClient.invalidateQueries({
-                      queryKey: ["onboarding", user.userId],
-                    })
-                  }
-                />
-              );
-            }
-            return (
-              <li key={doc.docType} className="flex items-center justify-between gap-2">
-                <span>{LABELS[doc.docType] ?? doc.docType}</span>
-                <span className="text-muted-foreground">
-                  {doc.signedAt ? "Signé" : "En attente"}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-        {canManage && status.isComplete ? (
-          <Button type="button" className="mt-4" variant="secondary" onClick={() => void closeOnboarding()}>
-            Clôturer l’onboarding
-          </Button>
-        ) : null}
-      </div>
-
-      {canManage ? (
-        <form
-          className="rounded-xl border border-border bg-card p-4"
-          onSubmit={handleSubmit(saveObjectives)}
-        >
-          <h3 className="text-sm font-semibold">3 objectifs chiffrés</h3>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Les objectifs complètent la ligne « 3 objectifs chiffrés » de la checklist.
-          </p>
-          <div className="mt-3 grid gap-3 sm:grid-cols-3">
-            {([1, 2, 3] as const).map((i) => (
-              <div key={i} className="space-y-2">
-                <Label htmlFor={`kpi${i}`}>Objectif {i}</Label>
-                <Input id={`kpi${i}`} {...register(`kpi${i}`, { required: true })} />
-                <Label htmlFor={`target${i}`}>Cible (%)</Label>
-                <Input
-                  id={`target${i}`}
-                  type="number"
-                  step="0.1"
-                  {...register(`target${i}`, { required: true })}
-                />
-              </div>
-            ))}
-          </div>
-          <Button type="submit" className="mt-4">
-            Enregistrer les objectifs
-          </Button>
-        </form>
+    <div
+      className={cn("flex min-h-0 flex-col gap-3", className)}
+      aria-busy={attachmentsQuery.isPending}
+    >
+      {attachmentsQuery.isPending ? (
+        <p className="sr-only">{t("people.onboarding.loading")}</p>
+      ) : null}
+      <ResponsiveTable
+        columns={columns}
+        data={tableRows}
+        keyField="id"
+        isLoading={attachmentsQuery.isPending}
+        searchKey={["displayLabel", "fileName", "category"]}
+        searchPlaceholder={t("people.onboarding.table.search")}
+        headerActions={
+          canManage ? (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="outline"
+                  disabled={attachmentsQuery.isPending}
+                  aria-label={t("people.onboarding.attachOther")}
+                  onClick={() => openUploader()}
+                >
+                  <Paperclip size={16} aria-hidden />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>{t("people.onboarding.attachOther")}</TooltipContent>
+            </Tooltip>
+          ) : null
+        }
+      />
+      <ConfirmDialog
+        open={deleteTarget != null}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTarget(null);
+        }}
+        title={t("people.onboarding.deleteDocumentConfirmTitle")}
+        description={t(
+          "people.onboarding.deleteDocumentConfirmDescription",
+          undefined,
+          { name: deleteTarget?.displayLabel ?? "" },
+        )}
+        confirmLabel={t("people.onboarding.deleteDocument")}
+        confirmVariant="destructive"
+        pending={deleteAttachment.isPending}
+        onConfirm={() => void confirmDeleteDocument()}
+      />
+      {uploadOpen ? (
+        <GenericDocumentUploader
+          open
+          entityType={ONBOARDING_ATTACHMENT_ENTITY_TYPE}
+          entityId={user.userId}
+          entityTypesWithoutDocumentType={ATTACHMENT_ENTITY_TYPES_WITHOUT_DOCUMENT_TYPE}
+          allowCustomFileName
+          fileNameOverride={uploadFileNameOverride}
+          maxFileCount={1}
+          maxFileSizeBytes={DEFAULT_MAX_DOCUMENT_UPLOAD_BYTES}
+          accept={PDF_ONLY_UPLOAD_ACCEPT}
+          onOpenChange={setUploadOpen}
+          onUploaded={() => refetchAttachments()}
+        />
       ) : null}
     </div>
   );

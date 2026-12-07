@@ -12,6 +12,17 @@ alwaysApply: true
 - Create / edit : `defaultValues` au montage ; remonter avec `key` (id ou `"create"`) plutôt que de resetter à la main.
 - Soumission : `handleSubmit` ; erreurs API via `getApiErrorMessage`, pas `res.detail`.
 - Aide de champ (explication, contrainte, « ne pourra plus être changé ») : **tooltip** (`src/components/ui/tooltip.tsx`) à côté du `Label`, icône Lucide `CircleHelp`. Pas de paragraphe d’aide sous l’input. Dans un drawer : `TooltipContent` avec `z-[100010]`.
+- Champs **obligatoires** (validation `required` / `validate`) : astérisque rouge **avant** le libellé (`<span className="text-destructive" aria-hidden>*</span>`), plus `aria-required` sur le contrôle quand c’est pertinent. Pas d’astérisque sur les champs optionnels.
+
+```tsx
+// ❌ obligatoire sans marqueur
+<Label htmlFor="email">{t("people.form.email")}</Label>
+
+// ✅
+<Label htmlFor="email">
+  <span className="text-destructive" aria-hidden>*</span> {t("people.form.email")}
+</Label>
+```
 
 ```tsx
 // ❌

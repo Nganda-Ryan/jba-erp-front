@@ -14,7 +14,7 @@ export default function TimeTeamPage() {
   return (
     <>
       <PageBreadcrumb
-        pageTitle="Temps de l’équipe"
+        pageTitle="Équipe"
         pageDescription="Présence, demandes et timesheets de l’équipe."
       />
       <Suspense fallback={<RouteAccessFallback />}>

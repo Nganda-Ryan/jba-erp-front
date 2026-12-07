@@ -2,12 +2,11 @@
 
 import { createContext, useContext } from "react";
 import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
-import { Star } from "lucide-react";
 
-import { AccountStatusBadge } from "@/components/common/AccountStatusBadge";
-import { OrgChartPersonLabel } from "@/components/features/organization/chart/OrgChartPersonLabel";
-import { RoleBadgeList } from "@/components/features/organization/chart/RoleBadge";
+import { OrgChartFlowCard } from "@/components/features/organization/chart/OrgChartFlowCard";
 import { t } from "@/i18n/t";
+import { ROLE_LABELS } from "@/lib/rbac/roles";
+import { cn } from "@/lib/utils";
 import type {
   DepartmentNodeData,
   MemberNodeData,
@@ -16,6 +15,7 @@ import type {
 } from "@/lib/org-chart/build-flow-layout";
 
 type OrgChartFlowActions = {
+  hoverPathIds: Set<string> | null;
   onToggleDepartment: (id: string) => void;
   onTogglePole: (id: string) => void;
   onOpenDepartment: (id: string) => void;
@@ -23,7 +23,9 @@ type OrgChartFlowActions = {
   onSelectMember: (userId: string) => void;
 };
 
-export const OrgChartFlowActionsContext = createContext<OrgChartFlowActions | null>(null);
+export const OrgChartFlowActionsContext = createContext<OrgChartFlowActions | null>(
+  null,
+);
 
 function useOrgChartFlowActions(): OrgChartFlowActions {
   const actions = useContext(OrgChartFlowActionsContext);
@@ -33,122 +35,198 @@ function useOrgChartFlowActions(): OrgChartFlowActions {
   return actions;
 }
 
-function cardClass(highlighted: boolean, selected = false): string {
-  return `box-border overflow-hidden rounded-lg border bg-card p-3 shadow-sm ${
-    selected ? "border-2 border-primary bg-primary/5" : "border-border"
-  } ${highlighted ? "ring-2 ring-primary/30" : ""}`;
+function roleDetail(roles: string[]): string | null {
+  if (roles.length === 0) {
+    return t("org.chart.card.noRole");
+  }
+  return roles.map((code) => ROLE_LABELS[code] ?? code).join(", ");
+}
+
+function labeledPerson(
+  fieldKey: "org.chart.field.head" | "org.chart.field.lead",
+  name: string,
+): string {
+  return `${t(fieldKey)} : ${name}`;
 }
 
 export function DepartmentFlowNode({
+  id,
   data,
 }: NodeProps<Node<DepartmentNodeData, "department">>) {
   const actions = useOrgChartFlowActions();
+  const hasChildren = data.poleCount > 0;
 
   return (
-    <div className={cardClass(data.highlighted)} style={{ width: data.width, height: data.height }}>
-      <Handle type="source" position={Position.Bottom} isConnectable={false} className="!size-1 !border-0 !bg-transparent" />
-      <button
-        type="button"
-        className="nodrag nopan block max-w-full truncate text-left text-base font-semibold text-primary underline-offset-2 hover:underline"
-        onClick={() => actions.onOpenDepartment(data.departmentId)}
-      >
-        {data.name}
-      </button>
-      {data.headName ? (
-        <p className="mt-1 truncate text-xs text-muted-foreground">
-          {t("org.chart.field.head")} : {data.headName}
-        </p>
-      ) : null}
-      <p className="mt-1 text-xs text-muted-foreground">
-        {t("org.chart.poleCount", undefined, { count: data.poleCount })}
-      </p>
-      <button
-        type="button"
-        className="nodrag nopan mt-2 text-xs text-muted-foreground underline"
-        aria-label={data.expanded ? t("org.chart.collapseAll") : t("org.chart.expandAll")}
-        aria-expanded={data.expanded}
-        onClick={() => actions.onToggleDepartment(data.departmentId)}
-      >
-        {data.expanded ? "−" : "+"}
-      </button>
-    </div>
+    <OrgChartFlowCard
+      nodeId={id}
+      width={data.width}
+      height={data.height}
+      depth={1}
+      avatarLabel={data.headName ?? data.name}
+      kindLabel={t("org.chart.card.kind.department")}
+      childCount={data.poleCount}
+      childSummaryKey="pole"
+      title={data.name}
+      detail={data.headName ? labeledPerson("org.chart.field.head", data.headName) : null}
+      highlighted={data.highlighted}
+      selected={false}
+      hoverPathIds={actions.hoverPathIds}
+      onTitleClick={() => actions.onOpenDepartment(data.departmentId)}
+      expand={
+        hasChildren
+          ? {
+              expanded: data.expanded,
+              childCount: data.poleCount,
+              collapseLabel: t("org.chart.node.collapse", undefined, {
+                name: data.name,
+              }),
+              expandLabel: t("org.chart.node.expand", undefined, {
+                name: data.name,
+                count: String(data.poleCount),
+              }),
+              onToggle: () => actions.onToggleDepartment(data.departmentId),
+            }
+          : undefined
+      }
+      handles={
+        <Handle
+          type="source"
+          position={Position.Bottom}
+          isConnectable={false}
+          className="!size-1 !border-0 !bg-transparent"
+        />
+      }
+    />
   );
 }
 
-export function PoleFlowNode({ data }: NodeProps<Node<PoleNodeData, "pole">>) {
+export function PoleFlowNode({
+  id,
+  data,
+}: NodeProps<Node<PoleNodeData, "pole">>) {
   const actions = useOrgChartFlowActions();
+  const hasChildren = data.memberCount > 0;
 
   return (
-    <div className={cardClass(data.highlighted)} style={{ width: data.width, height: data.height }}>
-      <Handle type="target" position={Position.Top} isConnectable={false} className="!size-1 !border-0 !bg-transparent" />
-      <Handle type="source" position={Position.Bottom} isConnectable={false} className="!size-1 !border-0 !bg-transparent" />
-      <button
-        type="button"
-        className="nodrag nopan block max-w-full truncate text-left font-semibold text-primary underline-offset-2 hover:underline"
-        onClick={() => actions.onOpenPole(data.poleId)}
-      >
-        {data.name}
-      </button>
-      <p className="mt-1 text-xs text-muted-foreground">
-        {t("org.chart.memberCount", undefined, { count: data.memberCount })}
-      </p>
-      {data.leadName ? (
-        <p className="mt-1 inline-flex max-w-full items-center gap-1 truncate text-xs text-muted-foreground">
-          <Star size={12} aria-hidden className="shrink-0 text-amber-600" />
-          {t("org.chart.field.lead")} : {data.leadName}
-        </p>
-      ) : null}
-      <button
-        type="button"
-        className="nodrag nopan mt-2 text-xs text-muted-foreground underline"
-        aria-label={data.expanded ? t("org.chart.collapseAll") : t("org.chart.expandAll")}
-        aria-expanded={data.expanded}
-        onClick={() => actions.onTogglePole(data.poleId)}
-      >
-        {data.expanded ? "−" : "+"}
-      </button>
-    </div>
+    <OrgChartFlowCard
+      nodeId={id}
+      width={data.width}
+      height={data.height}
+      depth={2}
+      avatarLabel={data.leadName ?? data.name}
+      kindLabel={t("org.chart.card.kind.pole")}
+      childCount={data.memberCount}
+      childSummaryKey="member"
+      title={data.name}
+      detail={data.leadName ? labeledPerson("org.chart.field.lead", data.leadName) : null}
+      highlighted={data.highlighted}
+      selected={false}
+      hoverPathIds={actions.hoverPathIds}
+      onTitleClick={() => actions.onOpenPole(data.poleId)}
+      expand={
+        hasChildren
+          ? {
+              expanded: data.expanded,
+              childCount: data.memberCount,
+              collapseLabel: t("org.chart.node.collapse", undefined, {
+                name: data.name,
+              }),
+              expandLabel: t("org.chart.node.expand", undefined, {
+                name: data.name,
+                count: String(data.memberCount),
+              }),
+              onToggle: () => actions.onTogglePole(data.poleId),
+            }
+          : undefined
+      }
+      handles={
+        <>
+          <Handle
+            type="target"
+            position={Position.Top}
+            isConnectable={false}
+            className="!size-1 !border-0 !bg-transparent"
+          />
+          <Handle
+            type="source"
+            position={Position.Bottom}
+            isConnectable={false}
+            className="!size-1 !border-0 !bg-transparent"
+          />
+        </>
+      }
+    />
   );
 }
 
-export function MemberFlowNode({ data }: NodeProps<Node<MemberNodeData, "member">>) {
+export function MemberFlowNode({
+  id,
+  data,
+}: NodeProps<Node<MemberNodeData, "member">>) {
   const actions = useOrgChartFlowActions();
 
+  const detailParts = [roleDetail(data.roles)];
+  if (data.isPoleLead) {
+    detailParts.push(t("org.chart.leadBadge"));
+  }
+  if (!data.isActive) {
+    detailParts.push(t("org.chart.list.inactive"));
+  }
+
   return (
-    <div style={{ width: data.width, height: data.height }}>
-      <Handle type="target" position={Position.Top} isConnectable={false} className="!size-1 !border-0 !bg-transparent" />
+    <div style={{ width: data.width, minHeight: data.height }}>
+      <Handle
+        type="target"
+        position={Position.Top}
+        isConnectable={false}
+        className="!size-1 !border-0 !bg-transparent"
+      />
       <button
         type="button"
-        className={`nodrag nopan flex h-full w-full flex-col gap-1 text-left ${cardClass(data.highlighted, data.selected)} ${
-          data.isActive ? "" : "opacity-60 saturate-50"
-        }`}
+        className={cn(
+          "nodrag nopan w-full text-left",
+          !data.isActive && "opacity-60 saturate-50",
+        )}
         onClick={() => actions.onSelectMember(data.userId)}
       >
-        <span className="flex flex-wrap items-center gap-2">
-          <OrgChartPersonLabel fullName={data.fullName} />
-          {!data.isActive ? <AccountStatusBadge isActive={false} /> : null}
-          {data.isPoleLead ? (
-            <span className="inline-flex items-center gap-0.5 text-xs font-medium text-amber-600">
-              <Star size={12} aria-hidden className="fill-current" />
-              {t("org.chart.leadBadge")}
-            </span>
-          ) : null}
-        </span>
-        <RoleBadgeList roles={data.roles} />
+        <OrgChartFlowCard
+          nodeId={id}
+          width={data.width}
+          height={data.height}
+          depth={3}
+          avatarLabel={data.fullName}
+          kindLabel={t("org.chart.card.kind.member")}
+          title={data.fullName}
+          detail={detailParts.filter(Boolean).join(", ")}
+          highlighted={data.highlighted}
+          selected={data.selected}
+          hoverPathIds={actions.hoverPathIds}
+        />
       </button>
     </div>
   );
 }
 
 export function UnassignedFlowNode({
+  id,
   data,
 }: NodeProps<Node<UnassignedNodeData, "unassigned">>) {
+  const actions = useOrgChartFlowActions();
+
   return (
     <div
-      className="box-border flex items-center rounded-lg border border-dashed border-border bg-card px-3 text-sm font-semibold"
-      style={{ width: data.width, height: data.height }}
+      className={cn(
+        "flex h-[84px] items-center rounded-[14px] border border-dashed border-border bg-card px-4 text-sm font-semibold",
+        actions.hoverPathIds && !actions.hoverPathIds.has(id) && "opacity-40",
+      )}
+      style={{ width: data.width }}
     >
-      <Handle type="source" position={Position.Bottom} isConnectable={false} className="!size-1 !border-0 !bg-transparent" />
+      <Handle
+        type="source"
+        position={Position.Bottom}
+        isConnectable={false}
+        className="!size-1 !border-0 !bg-transparent"
+      />
       {data.label}
     </div>
   );

@@ -96,3 +96,9 @@ export async function completeMyOnboardingAction(): Promise<
     return patchUserOnboarding(me.userId);
   });
 }
+
+export async function completeUserOnboardingAction(
+  userId: string,
+): Promise<ApiResponse<OrgMemberProfileDto>> {
+  return handleApi(() => patchUserOnboarding(userId));
+}
