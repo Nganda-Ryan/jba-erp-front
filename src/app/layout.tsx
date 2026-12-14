@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Geist_Mono } from "next/font/google";
 
+import NavigationProgress from "@/components/common/NavigationProgress";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/context/ThemeContext";
@@ -32,6 +33,7 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col font-sans">
         <ThemeProvider>
           <TanstackProviders>
+            <NavigationProgress />
             <TooltipProvider delayDuration={300}>
               {children}
             </TooltipProvider>

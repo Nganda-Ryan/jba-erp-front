@@ -17,10 +17,21 @@ function envOrDefault(name: string, fallback: string): string {
   return v && v.length > 0 ? v : fallback;
 }
 
-/** Base URL du worker `core-api` (slash final normalisé). */
+/**
+ * Base URL du worker `core-api` (slash final normalisé).
+ * Tolère une valeur collée depuis un `.env` (`BASE_URL=https://…`).
+ */
 export function getBaseUrl(): string {
-  let raw = requireEnv("BASE_URL").trim().replace(/\/+$/, "");
-  raw = raw.replace(/\/api\/v1$/i, "");
+  let raw = requireEnv("BASE_URL").trim();
+  if (/^BASE_URL=/i.test(raw)) {
+    raw = raw.replace(/^BASE_URL=/i, "").trim();
+  }
+  raw = raw.replace(/\/+$/, "").replace(/\/api\/v1$/i, "");
+  if (!/^https?:\/\//i.test(raw)) {
+    throw new Error(
+      `BASE_URL must be an http(s) URL (got ${JSON.stringify(raw.slice(0, 80))})`,
+    );
+  }
   return `${raw}/`;
 }
 
