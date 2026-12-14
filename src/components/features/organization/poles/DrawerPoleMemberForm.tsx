@@ -6,7 +6,10 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import { PersonUserPicker } from "@/components/features/people/PersonUserPicker";
-import { applyProfileFormApiErrors } from "@/components/features/people/profile-form-api-errors";
+import {
+  applyProfileFormApiErrors,
+  type ProfileFormValues,
+} from "@/components/features/people/profile-form-api-errors";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
@@ -24,7 +27,7 @@ import {
 } from "@/hooks/useOrgMemberProfile";
 import { t } from "@/i18n/t";
 
-type FormValues = {
+type FormValues = ProfileFormValues & {
   userId: string | null;
 };
 
@@ -54,7 +57,12 @@ export function DrawerPoleMemberForm({
     setError,
     formState: { errors, isDirty },
   } = useForm<FormValues>({
-    defaultValues: { userId: null },
+    defaultValues: {
+      userId: null,
+      poleId,
+      leadUserId: poleLeadUserId,
+      scheduleProfileId: "schedule_standard",
+    },
   });
 
   const selectedUserId = watch("userId");

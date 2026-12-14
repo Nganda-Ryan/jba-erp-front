@@ -12,7 +12,7 @@ import {
 } from "@/lib/people/resolve-org-profile-form-field";
 import type { ApiResponse } from "@/types/api-response";
 
-type ProfileFormValues = {
+export type ProfileFormValues = {
   poleId: string | null;
   leadUserId: string | null;
   scheduleProfileId: string;
