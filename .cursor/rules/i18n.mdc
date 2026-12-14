@@ -1,20 +1,24 @@
 ---
-description: User-facing copy lives in src/i18n/fr.ts behind t() keys.
-globs: src/**/*.{ts,tsx}
-alwaysApply: false
+description: All user-facing copy goes through t() and i18n sections
+alwaysApply: true
 ---
 
 # i18n
 
-- Toute copy UX (toast, erreur liste, libellé métier) passe par `t("clé")` et `src/i18n/fr.ts`.
-- Clés d’erreur API : `errors.RES_2001`, `errors.PERM_1201`. Fallbacks d’écran : `errors.departments.load`.
-- Pas de phrase FR dans `actions/`, `services/`, `handleApi`.
-- Pas de lib i18n pour l’instant : `t()` lit le dictionnaire FR. Garder les clés stables.
+- Toute copy UX (libellé, placeholder, toast, erreur d’écran, colonne de tableau, badge, `aria-label`, description de drawer) passe par `t("clé")`.
+- Dictionnaire : `src/i18n/fr.ts` + sections `src/i18n/sections/*.ts` (ex. `projects.ts`). Ajouter les clés **dans la même PR** que l’UI.
+- Clés d’erreur API : `errors.RES_2001`, `errors.PERM_1201`. Fallback écran : `errors.departments.load`, `errors.projects.tasks.save`.
+- Pas de phrase FR dans `actions/`, `services/`, `handleApi`. Pas de lib i18n tierce : `t()` lit le dictionnaire FR. Clés stables.
+- Dates vides / valeurs non renseignées : `t("…unset")` / `t("…noDueDate")`, pas d’em dash `—` dans le copy (voir `simple-readable-code`).
 
 ```ts
 // ❌
-toast.success("Direction créée.");
+toast.success("Tâche créée.");
+<Button>Nouvelle tâche</Button>
+<Label>Intitulé</Label>
 
 // ✅
-toast.success(t("org.department.created"));
+toast.success(t("projects.tasks.created"));
+<Button>{t("projects.tasks.new")}</Button>
+<Label>{t("projects.tasks.form.name")}</Label>
 ```

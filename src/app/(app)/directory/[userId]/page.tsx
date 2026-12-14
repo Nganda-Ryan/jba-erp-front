@@ -1,20 +1,23 @@
-import PageBreadcrumb from "@/components/common/PageBreadcrumb";
-import { UserDetailClient } from "./UserDetailClient";
+import { Suspense } from "react";
 
-export default async function DirectoryUserPage({
-  params,
-}: {
+import { redirect } from "next/navigation";
+
+import { RouteAccessFallback } from "@/components/auth/RouteAccessBoundary";
+
+type DirectoryUserRedirectProps = {
   params: Promise<{ userId: string }>;
-}) {
+};
+
+async function DirectoryUserRedirect({ params }: DirectoryUserRedirectProps) {
   const { userId } = await params;
+  redirect(`/people/${userId}`);
+  return null;
+}
+
+export default function DirectoryUserRedirectPage(props: DirectoryUserRedirectProps) {
   return (
-    <>
-      <PageBreadcrumb
-        pageTitle="Fiche collaborateur"
-        pageDescription="Identité et rattachement. Pas de salaire ni d’IBAN."
-        trail={[{ label: "Annuaire", href: "/directory" }]}
-      />
-      <UserDetailClient userId={userId} />
-    </>
+    <Suspense fallback={<RouteAccessFallback />}>
+      <DirectoryUserRedirect params={props.params} />
+    </Suspense>
   );
 }

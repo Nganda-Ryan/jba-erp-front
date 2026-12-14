@@ -13,10 +13,12 @@ import type { SessionPayload } from "@/types/authTypes";
 import type { MeResponseDto } from "@/types/dto/users/users.dto";
 
 function toSessionPayload(me: MeResponseDto): SessionPayload {
+  const roleAssignments = me.roleAssignments ?? [];
   return {
     email: me.email,
     roles: me.roles,
-    user: me,
+    roleAssignments,
+    user: { ...me, roleAssignments },
     expiresAt: defaultSessionExpiry(),
   };
 }
@@ -49,7 +51,7 @@ export async function authRefreshSessionAction() {
       payload.expiresAt = new Date(current.expiresAt);
     }
     await createSession(payload);
-    return { roles: me.roles };
+    return { roles: me.roles, roleAssignments: me.roleAssignments ?? [] };
   });
 }
 
@@ -60,6 +62,7 @@ export async function authGetSessionMetaAction() {
     return {
       email: session.email,
       roles: session.roles,
+      roleAssignments: session.roleAssignments ?? session.user.roleAssignments ?? [],
       user: session.user,
       expiresAt:
         session.expiresAt instanceof Date

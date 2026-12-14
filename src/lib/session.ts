@@ -1,10 +1,13 @@
 import "server-only";
-import { SignJWT, jwtVerify } from "jose";
+import { createHmac, timingSafeEqual } from "node:crypto";
+import { SignJWT } from "jose";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 
 import { getAuthSecret } from "@/lib/env/server";
+import { readPrivateSession } from "@/lib/session/read-private-session";
+import { sessionClaimsFromPayload } from "@/lib/session/verify-session-token";
 import type { SessionClaims, SessionPayload } from "@/types/authTypes";
 
 const encodedKey = new TextEncoder().encode(getAuthSecret());
@@ -45,43 +48,53 @@ export async function encryptClaims(claims: SessionClaims) {
     .sign(encodedKey);
 }
 
-export async function decrypt(session: string | undefined = "") {
+export function decrypt(session: string | undefined = ""): SessionClaims | null {
+  const payload = verifySessionToken(session);
+  if (!payload) return null;
+  return sessionClaimsFromPayload(payload);
+}
+
+function verifySessionToken(
+  token: string,
+): Record<string, unknown> | null {
+  const parts = token.split(".");
+  if (parts.length !== 3) return null;
+  const [encodedHeader, encodedPayload, encodedSignature] = parts;
+  if (!encodedHeader || !encodedPayload || !encodedSignature) return null;
+
+  let header: { alg?: unknown };
   try {
-    const { payload } = await jwtVerify(session, encodedKey, {
-      algorithms: ["HS256"],
-    });
-    return payload as SessionClaims;
-  } catch (error: unknown) {
-    const code =
-      error && typeof error === "object" && "code" in error
-        ? String(error.code)
-        : "";
-    const isExpectedFailure =
-      code === "ERR_JWS_SIGNATURE_VERIFICATION_FAILED" ||
-      code === "ERR_JWT_EXPIRED" ||
-      code === "ERR_JWS_INVALID";
-    if (!isExpectedFailure) {
-      console.error("[session] Failed to verify session", error);
+    header = JSON.parse(
+      Buffer.from(encodedHeader, "base64url").toString("utf8"),
+    ) as { alg?: unknown };
+  } catch {
+    return null;
+  }
+  if (header.alg !== "HS256") return null;
+
+  const expected = createHmac("sha256", encodedKey)
+    .update(`${encodedHeader}.${encodedPayload}`)
+    .digest();
+  const actual = Buffer.from(encodedSignature, "base64url");
+  if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) {
+    return null;
+  }
+
+  try {
+    const payload = JSON.parse(
+      Buffer.from(encodedPayload, "base64url").toString("utf8"),
+    ) as unknown;
+    if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+      return null;
     }
+    return payload as Record<string, unknown>;
+  } catch {
     return null;
   }
 }
 
 export async function getServerSessionPayload(): Promise<SessionPayload | null> {
-  const cookieStore = await cookies();
-  const sessionCookie = cookieStore.get(SESSION_JWT_COOKIE)?.value;
-  if (!sessionCookie) return null;
-
-  const claims = await decrypt(sessionCookie);
-  if (!claims) return null;
-
-  return {
-    ...claims,
-    expiresAt:
-      claims.expiresAt instanceof Date
-        ? claims.expiresAt
-        : new Date(String(claims.expiresAt)),
-  };
+  return readPrivateSession();
 }
 
 export async function getServerUserEmail(): Promise<string | null> {
@@ -96,9 +109,5 @@ export function defaultSessionExpiry(): Date {
 export const verifySession = cache(async () => {
   const session = await getServerSessionPayload();
   if (!session) redirect("/login");
-
-  const expiresAt = new Date(session.expiresAt);
-  if (expiresAt <= new Date()) redirect("/login");
-
   return session;
 });

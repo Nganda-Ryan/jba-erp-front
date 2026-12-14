@@ -8,12 +8,20 @@ export function isPermissionDenied(
   response: Pick<ApiResponse<unknown>, "code">,
 ): boolean {
   return (
-    response.code === ErrorCode.PERMISSION_DENIED || response.code === "403"
+    response.code === ErrorCode.PERMISSION_DENIED ||
+    response.code === ErrorCode.RESOURCE_FORBIDDEN ||
+    response.code === "403"
   );
 }
 
-/** Recharge les rôles session après un refus API (délégation récente, etc.). */
-export async function refreshAppSessionAfterDenied(refresh: () => void) {
+/** Recharge la session après un refus API (rôles, permissions catalogue). */
+export async function refreshAppSessionAfterDenied(
+  refresh: () => void,
+  onSessionRefreshed?: () => void,
+) {
   const result = await authRefreshSessionAction();
-  if (!result.error) refresh();
+  if (!result.error) {
+    onSessionRefreshed?.();
+    refresh();
+  }
 }

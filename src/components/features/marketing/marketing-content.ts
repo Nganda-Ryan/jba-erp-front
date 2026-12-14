@@ -57,7 +57,7 @@ export const MODULES = {
     {
       id: "routine",
       title: "Ma Routine",
-      text: "Statut du jour, checklist, timesheet rapide, 3 objectifs.",
+      text: "Statut du jour, checklist, timesheet rapide.",
     },
     {
       id: "presence",
@@ -143,7 +143,7 @@ export const FOOTER = {
     {
       title: "Équipe",
       links: [
-        { label: "Annuaire", href: "/directory" },
+        { label: "Annuaire", href: "/people" },
         { label: "Ma routine", href: "/dashboard" },
       ],
     },

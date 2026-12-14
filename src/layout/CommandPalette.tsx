@@ -15,23 +15,46 @@ import {
 import { buildAppMenuConfig } from "@/config/menus/app-menu.config";
 import { useCommandPalette } from "@/context/CommandPaletteContext";
 import { flattenMenuItems } from "@/lib/layout/menu-groups";
+import { useMyPermissions } from "@/hooks/useMyPermissions";
 import { filterMenuByRoles } from "@/lib/rbac/filter-menu-by-roles";
-import { useSessionRoles } from "@/store/sessionUserStore";
+import {
+  useSessionLedUserIds,
+  useSessionRoleAssignments,
+  useSessionRoles,
+} from "@/store/sessionUserStore";
 
 export default function CommandPalette() {
   const router = useRouter();
   const roles = useSessionRoles();
+  const roleAssignments = useSessionRoleAssignments();
+  const ledUserIds = useSessionLedUserIds();
+  const permissionsQuery = useMyPermissions();
+  const permissions = useMemo(
+    () =>
+      permissionsQuery.data?.error
+        ? []
+        : (permissionsQuery.data?.data?.permissions ?? []),
+    [permissionsQuery.data],
+  );
+  const permissionCodes = useMemo(
+    () => permissions.map((item) => item.code),
+    [permissions],
+  );
   const { open, setOpen } = useCommandPalette();
   const items = useMemo(() => {
     const seen = new Set<string>();
-    return flattenMenuItems(filterMenuByRoles(buildAppMenuConfig(), roles)).filter(
-      (item) => {
-        if (seen.has(item.href)) return false;
-        seen.add(item.href);
-        return true;
-      },
-    );
-  }, [roles]);
+    return flattenMenuItems(
+      filterMenuByRoles(buildAppMenuConfig(), roles, roleAssignments, {
+        permissionCodes,
+        permissions,
+        ledUserIds,
+      }),
+    ).filter((item) => {
+      if (seen.has(item.href)) return false;
+      seen.add(item.href);
+      return true;
+    });
+  }, [ledUserIds, permissionCodes, permissions, roleAssignments, roles]);
 
   return (
     <CommandDialog

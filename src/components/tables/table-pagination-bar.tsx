@@ -3,9 +3,53 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 
 const PAGE_SIZES = [10, 20, 50, 100];
+
+function PageSizeSelect({
+  pageSize,
+  isLoading,
+  locale,
+  onPageSizeChange,
+  triggerClassName,
+}: {
+  pageSize: number;
+  isLoading: boolean;
+  locale: "fr" | "en";
+  onPageSizeChange: (size: number) => void;
+  triggerClassName?: string;
+}) {
+  return (
+    <Select
+      value={String(pageSize)}
+      disabled={isLoading}
+      onValueChange={(value) => onPageSizeChange(Number(value))}
+    >
+      <SelectTrigger
+        size="sm"
+        className={cn("w-[4.25rem]", triggerClassName)}
+        aria-label={locale === "fr" ? "Lignes par page" : "Rows per page"}
+      >
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent position="popper" align="end">
+        {PAGE_SIZES.map((size) => (
+          <SelectItem key={size} value={String(size)}>
+            {size}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
 
 export function TablePaginationBar({
   variant,
@@ -55,19 +99,13 @@ export function TablePaginationBar({
           {currentPage} / {totalPages}
           <span className="hidden min-[360px]:inline"> · {rangeLabel}</span>
         </p>
-        <select
-          aria-label={locale === "fr" ? "Lignes par page" : "Rows per page"}
-          value={pageSize}
-          disabled={isLoading}
-          onChange={(event) => onPageSizeChange(Number(event.target.value))}
-          className="h-11 w-14 shrink-0 rounded-md border border-input bg-background px-1 text-xs"
-        >
-          {PAGE_SIZES.map((size) => (
-            <option key={size} value={size}>
-              {size}
-            </option>
-          ))}
-        </select>
+        <PageSizeSelect
+          pageSize={pageSize}
+          isLoading={isLoading}
+          locale={locale}
+          onPageSizeChange={onPageSizeChange}
+          triggerClassName="h-11 w-14"
+        />
         <Button
           size="sm"
           variant="outline"
@@ -92,19 +130,12 @@ export function TablePaginationBar({
         {rangeLabel}
       </p>
       <div className="flex shrink-0 items-center gap-1">
-        <select
-          aria-label={locale === "fr" ? "Lignes par page" : "Rows per page"}
-          value={pageSize}
-          disabled={isLoading}
-          onChange={(event) => onPageSizeChange(Number(event.target.value))}
-          className="h-8 rounded-md border border-input bg-background px-1.5 text-xs text-foreground"
-        >
-          {PAGE_SIZES.map((size) => (
-            <option key={size} value={size}>
-              {size}
-            </option>
-          ))}
-        </select>
+        <PageSizeSelect
+          pageSize={pageSize}
+          isLoading={isLoading}
+          locale={locale}
+          onPageSizeChange={onPageSizeChange}
+        />
         <Button
           type="button"
           variant="ghost"

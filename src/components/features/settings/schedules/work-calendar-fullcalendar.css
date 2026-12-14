@@ -1,0 +1,118 @@
+.work-calendar-fc .fc {
+  --fc-border-color: var(--border);
+  --fc-page-bg-color: var(--card);
+  --fc-neutral-bg-color: var(--muted);
+  --fc-today-bg-color: color-mix(in oklab, var(--primary) 12%, transparent);
+  --fc-event-border-color: transparent;
+  font-size: 0.8125rem;
+}
+
+.work-calendar-fc .fc .fc-toolbar.fc-header-toolbar {
+  margin-bottom: 0.75rem;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.work-calendar-fc .fc .fc-toolbar-title {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.work-calendar-fc .fc .fc-button {
+  border-radius: calc(var(--radius) - 2px);
+  border: 1px solid var(--border);
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 0.75rem;
+  font-weight: 500;
+  padding: 0.35rem 0.65rem;
+  box-shadow: none;
+  text-transform: capitalize;
+}
+
+.work-calendar-fc .fc .fc-button:hover {
+  background: var(--muted);
+}
+
+.work-calendar-fc .fc .fc-button-primary:not(:disabled).fc-button-active,
+.work-calendar-fc .fc .fc-button-primary:not(:disabled):active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.work-calendar-fc .fc .fc-col-header-cell-cushion,
+.work-calendar-fc .fc .fc-daygrid-day-number {
+  color: var(--foreground);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.work-calendar-fc .fc .fc-daygrid-day.fc-day-non-working .fc-daygrid-day-frame {
+  background: color-mix(in oklab, var(--muted) 65%, var(--card));
+}
+
+.work-calendar-fc .fc .fc-daygrid-day.fc-day-working .fc-daygrid-day-frame {
+  background: var(--card);
+}
+
+.work-calendar-fc .work-calendar-event-holiday {
+  --fc-event-bg-color: var(--color-jba-orange);
+  --fc-event-border-color: var(--color-warning-700);
+  --fc-event-text-color: #ffffff;
+  background-color: var(--fc-event-bg-color) !important;
+  border-color: transparent !important;
+  border-left: 3px solid var(--fc-event-border-color) !important;
+  color: var(--fc-event-text-color) !important;
+}
+
+.work-calendar-fc .work-calendar-event-holiday .fc-event-main,
+.work-calendar-fc .work-calendar-event-holiday .fc-event-title,
+.work-calendar-fc .work-calendar-event-holiday .fc-list-event-title,
+.work-calendar-fc .work-calendar-event-holiday .fc-list-event-dot {
+  color: var(--fc-event-text-color) !important;
+  font-weight: 600;
+}
+
+.dark .work-calendar-fc .work-calendar-event-holiday {
+  --fc-event-bg-color: color-mix(in oklab, var(--color-jba-orange) 90%, #000);
+  --fc-event-border-color: #fdba74;
+}
+
+.work-calendar-fc .work-calendar-event-catchup {
+  --fc-event-bg-color: #7c3aed;
+  --fc-event-border-color: #6d28d9;
+  --fc-event-text-color: #ffffff;
+  background-color: var(--fc-event-bg-color) !important;
+  border-color: transparent !important;
+  border-left: 3px solid var(--fc-event-border-color) !important;
+  color: var(--fc-event-text-color) !important;
+}
+
+.work-calendar-fc .work-calendar-event-catchup .fc-event-main,
+.work-calendar-fc .work-calendar-event-catchup .fc-event-title,
+.work-calendar-fc .work-calendar-event-catchup .fc-list-event-title,
+.work-calendar-fc .work-calendar-event-catchup .fc-list-event-dot {
+  color: var(--fc-event-text-color) !important;
+  font-weight: 600;
+}
+
+.dark .work-calendar-fc .work-calendar-event-catchup {
+  --fc-event-bg-color: #6d28d9;
+  --fc-event-border-color: #c4b5fd;
+}
+
+.work-calendar-fc .fc .fc-daygrid-event {
+  border-radius: calc(var(--radius) - 4px);
+  margin-top: 1px;
+  padding: 0.125rem 0.35rem;
+}
+
+.work-calendar-fc .fc .fc-daygrid-event .fc-event-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.work-calendar-fc .fc .fc-list-event:hover td {
+  background: var(--muted);
+}

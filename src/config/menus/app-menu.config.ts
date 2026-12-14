@@ -1,86 +1,140 @@
 import {
-  BriefcaseIcon,
   Building2Icon,
   CalendarCheckIcon,
-  GaugeIcon,
+  CalendarClockIcon,
+  ChartLineIcon,
   KanbanIcon,
   LayoutDashboardIcon,
   SettingsIcon,
+  SlidersHorizontalIcon,
   UsersIcon,
   WalletIcon,
 } from "@animateicons/react/lucide";
 
 import type { MenuItem } from "@/config/menus/types";
-import { PILOTAGE_ROLES, USER_WRITE_ROLES } from "@/lib/rbac/roles";
+import { t } from "@/i18n/t";
+import {
+  CATALOG_PERMISSION,
+  ORG_STRUCTURE_VIEW_PERMISSIONS,
+} from "@/lib/rbac/catalog-permission-codes";
+import { ROUTE_ACCESS } from "@/lib/rbac/route-access";
 
 export function buildAppMenuConfig(): MenuItem[] {
   return [
     {
-      label: "Accueil",
+      label: "Aujourd’hui",
       href: "/dashboard",
       icon: LayoutDashboardIcon,
-      group: "Travail",
+      group: "Aujourd’hui",
     },
     {
-      label: "Présence & Absences",
-      href: "/presence",
+      label: "Pilotage",
+      href: "/pilotage",
+      icon: ChartLineIcon,
+      group: "Aujourd’hui",
+      requiredAccess: ROUTE_ACCESS.pilotage,
+    },
+    {
+      label: "Temps & activités",
+      href: "/time/me",
       icon: CalendarCheckIcon,
-      group: "Travail",
-    },
-    {
-      label: "Projets & Temps",
-      href: "/projects",
-      icon: KanbanIcon,
-      group: "Travail",
-    },
-    {
-      label: "Équipe",
-      href: "/directory",
-      icon: UsersIcon,
-      group: "Organisation",
+      group: "Temps",
       children: [
-        { label: "Annuaire", href: "/directory" },
-        { label: "Organigramme", href: "/org-chart" },
-        { label: "Mon équipe", href: "/team" },
-        { label: "Mon profil", href: "/me" },
+        {
+          label: "Personnel",
+          href: "/time/me",
+          requiredAccess: ROUTE_ACCESS.attendanceSelf,
+        },
+        {
+          label: "Pointage",
+          href: "/time/punch",
+          requiredPermissionsAny: [CATALOG_PERMISSION.attendanceKiosk],
+        },
+        {
+          label: "Équipe",
+          href: "/time/team",
+          requiredTimeTeamAccess: true,
+        },
       ],
     },
     {
-      label: "Business & Clients",
-      href: "/business",
-      icon: BriefcaseIcon,
-      group: "Pilotage",
-    },
-    {
-      label: "Admin & Finance",
-      href: "/finance",
-      icon: WalletIcon,
-      group: "Pilotage",
-    },
-    {
-      label: "Pilotage Direction",
-      href: "/pilotage",
-      icon: GaugeIcon,
-      group: "Pilotage",
-      requiredRolesAny: PILOTAGE_ROLES,
-    },
-    {
-      label: "Console Admin",
-      href: "/admin/users",
-      icon: SettingsIcon,
-      group: "Administration",
-      requiredRolesAny: USER_WRITE_ROLES,
+      label: "Projets",
+      href: "/projects",
+      icon: KanbanIcon,
+      group: "Projets",
       children: [
         {
-          label: "Utilisateurs",
-          href: "/admin/users",
-          requiredRolesAny: USER_WRITE_ROLES,
+          label: "Portefeuille",
+          href: "/projects",
+          requiredPermissionsAny: [CATALOG_PERMISSION.projectsRead],
         },
         {
-          label: "Organisation",
-          href: "/organization",
-          requiredRolesAny: USER_WRITE_ROLES,
+          label: t("clients.menu.label"),
+          href: "/projects/clients",
+          requiredPermissionsAny: [CATALOG_PERMISSION.clientsRead],
+        },
+        { label: "Mes tâches", href: "/projects/tasks" },
+      ],
+    },
+    {
+      label: "Finance",
+      href: "/finance",
+      icon: WalletIcon,
+      group: "Finance",
+      requiredPermissionsAny: [CATALOG_PERMISSION.financeRead],
+    },
+    {
+      label: "Équipe",
+      href: "/people",
+      icon: UsersIcon,
+      group: "Équipe",
+      children: [
+        {
+          label: "Annuaire",
+          href: "/people",
+        },
+        {
+          label: t("onboarding.menu.label"),
+          href: "/onboarding",
+        },
+      ],
+    },
+    {
+      label: "Réglages",
+      href: "/admin/schedules",
+      icon: SettingsIcon,
+      group: "Réglages",
+      children: [
+        {
+          label: "Horaires & Telegram",
+          href: "/admin/schedules",
+          icon: CalendarClockIcon,
+          requiredPermissionsAny: [
+            CATALOG_PERMISSION.scheduleProfilesRead,
+            CATALOG_PERMISSION.workCalendarsRead,
+          ],
+        },
+        {
+          label: "Directions",
+          href: "/admin/departments",
           icon: Building2Icon,
+          requiredPermissionsAny: [...ORG_STRUCTURE_VIEW_PERMISSIONS],
+        },
+        {
+          label: "Accès",
+          href: "/admin/access",
+          icon: UsersIcon,
+          requiredPermissionsAny: [
+            CATALOG_PERMISSION.rolesRead,
+            CATALOG_PERMISSION.accessReviewsRead,
+            CATALOG_PERMISSION.policyManage,
+          ],
+        },
+        {
+          label: "Règles",
+          href: "/admin/rules",
+          icon: SlidersHorizontalIcon,
+          requiredPermissionsAny: [CATALOG_PERMISSION.policyManage],
         },
       ],
     },

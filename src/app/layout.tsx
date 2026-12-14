@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { Geist_Mono, Inter } from "next/font/google";
+import { Geist_Mono } from "next/font/google";
 
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -9,12 +9,6 @@ import { cn } from "@/lib/utils";
 
 import "./globals.css";
 import { TanstackProviders } from "./providers";
-
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-  display: "swap",
-});
 
 const geistMono = Geist_Mono({
   subsets: ["latin"],
@@ -33,13 +27,9 @@ export default function RootLayout({
   return (
     <html
       lang="fr"
-      className={cn(
-        inter.variable,
-        geistMono.variable,
-        "h-full antialiased",
-      )}
+      className={cn(geistMono.variable, "h-full antialiased")}
     >
-      <body className={cn(inter.className, "min-h-full flex flex-col font-sans")}>
+      <body className="min-h-full flex flex-col font-sans">
         <ThemeProvider>
           <TanstackProviders>
             <TooltipProvider delayDuration={300}>

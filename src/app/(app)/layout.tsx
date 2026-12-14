@@ -4,6 +4,7 @@ export const instant = false;
 
 import { SidebarProvider } from "@/context/SidebarContext";
 import AppShell from "@/layout/AppShell";
+import { getCachedAppUser } from "@/lib/rbac/session-user";
 import { verifySession } from "@/lib/session";
 import { SessionUserHydrator } from "@/store/sessionUserStore";
 
@@ -12,10 +13,11 @@ export default async function AppGroupLayout({
 }: {
   children: ReactNode;
 }) {
-  const session = await verifySession();
+  await verifySession();
+  const sessionUser = await getCachedAppUser();
 
   return (
-    <SessionUserHydrator user={session.user}>
+    <SessionUserHydrator user={sessionUser}>
       <SidebarProvider>
         <AppShell>{children}</AppShell>
       </SidebarProvider>

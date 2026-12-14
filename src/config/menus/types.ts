@@ -1,3 +1,4 @@
+import type { RoleMatcher } from "@/lib/rbac/access";
 import type { IconHandle } from "@animateicons/react";
 import type { ForwardRefExoticComponent, RefAttributes } from "react";
 
@@ -19,5 +20,13 @@ export interface MenuItem {
   requiredRoles?: readonly string[];
   /** Au moins un rôle (OR). Prend le pas sur `requiredRoles` s’il est défini. */
   requiredRolesAny?: readonly string[];
+  /** Matrice ERP-38 (RESP_DIR scopé, délégations). */
+  requiredAccess?: readonly RoleMatcher[];
+  /** Au moins une permission catalogue (OR), via `isSamePermissionCode`. */
+  requiredPermissionsAny?: readonly string[];
+  /** Avec `requiredPermissionsAny`, ouvre aussi aux N+1 (`ledUserIds`). */
+  allowWhenLead?: boolean;
+  /** Entrée `/time/team` : au moins un onglet présence / demandes / timesheets autorisé. */
+  requiredTimeTeamAccess?: boolean;
   children?: MenuItem[];
 }

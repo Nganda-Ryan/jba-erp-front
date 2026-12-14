@@ -1,0 +1,458 @@
+"use client";
+
+import { useState } from "react";
+import { Controller, useForm, useWatch } from "react-hook-form";
+import { CircleHelp } from "lucide-react";
+import { toast } from "sonner";
+
+import { applyAbsenceFormApiErrors } from "@/components/features/time/requests/absence-form-api-errors";
+import { applyLeaveFormApiErrors } from "@/components/features/time/requests/leave-form-api-errors";
+import { Button } from "@/components/ui/button";
+import { Combobox, type Option } from "@/components/ui/combobox";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { DatePicker } from "@/components/ui/date-picker";
+import {
+  Drawer,
+  DrawerContent,
+  DrawerFooter,
+  DrawerHeader,
+  DrawerTitle,
+} from "@/components/ui/drawer";
+import { Label } from "@/components/ui/label";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { useAbsenceCreate } from "@/hooks/useAbsences";
+import { applyApiMutationError } from "@/hooks/useApiMutationError";
+import {
+  useLeaveRequestCreate,
+  useLeaveRequestUpdate,
+} from "@/hooks/useLeaveRequests";
+import { useRemoteRequestCreate } from "@/hooks/useRemoteRequests";
+import { t } from "@/i18n/t";
+import { isRegieCollaborator } from "@/lib/absence/absence-actions";
+import { ErrorCode } from "@/lib/constants/error-codes.enum";
+import {
+  compareBusinessDates,
+  isBusinessDateOnOrAfter,
+  isValidInclusiveBusinessDateRange,
+  todayBusinessDateInTimeZone,
+} from "@/lib/time";
+import { parseIsoDate } from "@/lib/utils";
+import { useSessionRoles, useSessionUser } from "@/store/sessionUserStore";
+import type { LeaveRequestDto } from "@/types/dto/leave/leave-requests.dto";
+import {
+  REQUEST_TYPES,
+  type RequestTypeDto,
+} from "@/types/dto/requests/requests.dto";
+
+type FormValues = {
+  requestType: RequestTypeDto;
+  startDate: string;
+  endDate: string;
+};
+
+function requestTypeLabel(type: RequestTypeDto): string {
+  if (type === "LEAVE") return t("leave.requests.typeLeave");
+  if (type === "ABSENCE") return t("leave.requests.typeAbsence");
+  return t("leave.requests.typeRemote");
+}
+
+export function DrawerRequestForm({
+  open,
+  onOpenChange,
+  presenceDeadline,
+  defaultType,
+  editing,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  presenceDeadline: string;
+  defaultType: RequestTypeDto;
+  editing: LeaveRequestDto | null;
+}) {
+  const session = useSessionUser();
+  const roles = useSessionRoles();
+  const isEdit = Boolean(editing);
+  const todayYmd = todayBusinessDateInTimeZone(session?.timezone ?? "UTC");
+  const startMinYmd =
+    isEdit && editing && compareBusinessDates(editing.startDate, todayYmd) < 0
+      ? editing.startDate
+      : todayYmd;
+  const startMinDate = parseIsoDate(startMinYmd);
+  const leaveCreate = useLeaveRequestCreate();
+  const leaveUpdate = useLeaveRequestUpdate(editing?.id ?? "");
+  const absenceCreate = useAbsenceCreate();
+  const remoteCreate = useRemoteRequestCreate();
+  const [discardOpen, setDiscardOpen] = useState(false);
+  const showRegieHelp = isRegieCollaborator(roles);
+
+  const typeOptions: Option[] = REQUEST_TYPES.map((value) => ({
+    value,
+    label: requestTypeLabel(value),
+  }));
+
+  const {
+    control,
+    handleSubmit,
+    reset,
+    setError,
+    getValues,
+    setValue,
+    formState: { errors, isDirty },
+  } = useForm<FormValues>({
+    defaultValues: {
+      requestType: editing ? "LEAVE" : defaultType,
+      startDate: editing?.startDate ?? "",
+      endDate: editing?.endDate ?? "",
+    },
+  });
+
+  const requestType = useWatch({ control, name: "requestType" });
+  const startDate = useWatch({ control, name: "startDate" });
+  const pending =
+    leaveCreate.isPending ||
+    leaveUpdate.isPending ||
+    absenceCreate.isPending ||
+    remoteCreate.isPending;
+
+  function close() {
+    onOpenChange(false);
+    reset();
+  }
+
+  function requestClose() {
+    if (pending) return;
+    if (isDirty) {
+      setDiscardOpen(true);
+      return;
+    }
+    close();
+  }
+
+  const onSubmit = handleSubmit(async (values) => {
+    if (!isBusinessDateOnOrAfter(values.startDate, startMinYmd)) {
+      setError("startDate", { message: t("leave.form.startNotPast") });
+      return;
+    }
+    if (
+      !isValidInclusiveBusinessDateRange(values.startDate, values.endDate)
+    ) {
+      setError("endDate", { message: t("leave.form.endNotBeforeStart") });
+      return;
+    }
+
+    if (isEdit && editing) {
+      const toastId = toast.loading(t("leave.form.updating"));
+      const res = await leaveUpdate.mutateAsync({
+        startDate: values.startDate,
+        endDate: values.endDate,
+      });
+      if (res.error) {
+        applyLeaveFormApiErrors(res, setError, toastId);
+        return;
+      }
+      toast.success(t("leave.form.updated"), { id: toastId });
+      close();
+      return;
+    }
+
+    if (values.requestType === "LEAVE") {
+      const toastId = toast.loading(t("leave.form.creating"));
+      const res = await leaveCreate.mutateAsync({
+        startDate: values.startDate,
+        endDate: values.endDate,
+      });
+      if (res.error) {
+        applyLeaveFormApiErrors(res, setError, toastId);
+        return;
+      }
+      toast.success(t("leave.form.created"), { id: toastId });
+      close();
+      return;
+    }
+
+    if (values.requestType === "ABSENCE") {
+      const toastId = toast.loading(t("absence.form.creating"));
+      const res = await absenceCreate.mutateAsync({
+        startDate: values.startDate,
+        ...(values.endDate ? { endDate: values.endDate } : {}),
+      });
+      if (res.error) {
+        applyAbsenceFormApiErrors(res, setError, toastId);
+        return;
+      }
+      const notified = res.data?.notifiedOnTime;
+      toast.success(
+        notified === true
+          ? t("absence.form.createdNotified")
+          : notified === false
+            ? t("absence.form.createdUnnotified")
+            : t("absence.form.created"),
+        { id: toastId },
+      );
+      close();
+      return;
+    }
+
+    const toastId = toast.loading(t("remote.form.creating"));
+    const res = await remoteCreate.mutateAsync({
+      startDate: values.startDate,
+      ...(values.endDate ? { endDate: values.endDate } : {}),
+    });
+    if (res.error) {
+      if (res.code === ErrorCode.DATE_ORDER_INVALID) {
+        setError("endDate", { message: t("errors.VAL_1302") });
+        toast.dismiss(toastId);
+        return;
+      }
+      applyApiMutationError({
+        res,
+        setError,
+        toastId,
+        fallbackMessage: t("remote.form.ruleViolation"),
+        onDomainError: (error) => {
+          if (error.code !== "PERM_1205") return false;
+          toast.error(t("remote.form.suspended"), { id: toastId });
+          return true;
+        },
+      });
+      return;
+    }
+    toast.success(t("remote.form.created"), { id: toastId });
+    close();
+  });
+
+  const startHelp =
+    requestType === "LEAVE"
+      ? t("leave.form.startNotPast")
+      : requestType === "ABSENCE"
+        ? t("absence.form.deadlineHelp", undefined, {
+            deadline: presenceDeadline || "09:45",
+          })
+        : null;
+  const endHelp =
+    requestType === "REMOTE"
+      ? t("remote.form.endHelp")
+      : requestType === "ABSENCE"
+        ? t("absence.form.endHelp")
+        : null;
+  const endRequired = isEdit || requestType === "LEAVE";
+
+  return (
+    <>
+      <Drawer
+        open={open}
+        onOpenChange={(next) => {
+          if (!next) requestClose();
+        }}
+      >
+        <DrawerContent className="data-[vaul-drawer-direction=right]:sm:max-w-md">
+          <form className="flex h-full min-h-0 flex-col" onSubmit={onSubmit}>
+            <DrawerHeader className="border-b border-border px-4">
+              <DrawerTitle>
+                {isEdit ? t("leave.form.editTitle") : t("leave.requests.new")}
+              </DrawerTitle>
+            </DrawerHeader>
+
+            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="request-type">
+                  <span className="text-destructive" aria-hidden>
+                    *
+                  </span>{" "}
+                  {t("leave.form.type")}
+                </Label>
+                <Controller
+                  name="requestType"
+                  control={control}
+                  rules={{ required: t("leave.form.typeRequired") }}
+                  render={({ field }) => (
+                    <Combobox
+                      value={field.value}
+                      options={typeOptions}
+                      disabled={isEdit}
+                      className="w-full"
+                      onChange={(value) =>
+                        field.onChange((value || "LEAVE") as RequestTypeDto)
+                      }
+                    />
+                  )}
+                />
+                {errors.requestType ? (
+                  <p className="text-sm text-destructive" role="alert">
+                    {errors.requestType.message}
+                  </p>
+                ) : null}
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="flex items-center gap-1.5">
+                  <Label htmlFor="request-start">
+                    <span className="text-destructive" aria-hidden>
+                      *
+                    </span>{" "}
+                    {t("leave.form.start")}
+                  </Label>
+                  {startHelp ? (
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <button type="button" aria-label={startHelp}>
+                          <CircleHelp size={14} aria-hidden />
+                        </button>
+                      </TooltipTrigger>
+                      <TooltipContent className="z-[100010]">
+                        {startHelp}
+                      </TooltipContent>
+                    </Tooltip>
+                  ) : null}
+                  {requestType === "ABSENCE" && showRegieHelp ? (
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <button
+                          type="button"
+                          aria-label={t("absence.form.regieHelp")}
+                        >
+                          <CircleHelp size={14} aria-hidden />
+                        </button>
+                      </TooltipTrigger>
+                      <TooltipContent className="z-[100010]">
+                        {t("absence.form.regieHelp")}
+                      </TooltipContent>
+                    </Tooltip>
+                  ) : null}
+                </div>
+                <Controller
+                  name="startDate"
+                  control={control}
+                  rules={{
+                    required: t("leave.form.startRequired"),
+                    validate: (value) =>
+                      isBusinessDateOnOrAfter(value, startMinYmd) ||
+                      t("leave.form.startNotPast"),
+                  }}
+                  render={({ field }) => (
+                    <DatePicker
+                      id="request-start"
+                      value={field.value}
+                      minDate={startMinDate}
+                      clearable={false}
+                      onChange={(value) => {
+                        field.onChange(value);
+                        const end = getValues("endDate");
+                        if (
+                          value &&
+                          end &&
+                          !isValidInclusiveBusinessDateRange(value, end)
+                        ) {
+                          setValue("endDate", "", { shouldValidate: true });
+                        }
+                      }}
+                    />
+                  )}
+                />
+                {errors.startDate ? (
+                  <p className="text-sm text-destructive" role="alert">
+                    {errors.startDate.message}
+                  </p>
+                ) : null}
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="flex items-center gap-1.5">
+                  <Label htmlFor="request-end">
+                    {endRequired ? (
+                      <>
+                        <span className="text-destructive" aria-hidden>
+                          *
+                        </span>{" "}
+                      </>
+                    ) : null}
+                    {t("leave.form.end")}
+                  </Label>
+                  {endHelp ? (
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <button type="button" aria-label={endHelp}>
+                          <CircleHelp size={14} aria-hidden />
+                        </button>
+                      </TooltipTrigger>
+                      <TooltipContent className="z-[100010]">
+                        {endHelp}
+                      </TooltipContent>
+                    </Tooltip>
+                  ) : null}
+                </div>
+                <Controller
+                  name="endDate"
+                  control={control}
+                  rules={{
+                    validate: (value, values) => {
+                      if (values.requestType === "LEAVE" && !value) {
+                        return t("leave.form.endRequired");
+                      }
+                      if (
+                        value &&
+                        values.startDate &&
+                        !isValidInclusiveBusinessDateRange(
+                          values.startDate,
+                          value,
+                        )
+                      ) {
+                        return t("leave.form.endNotBeforeStart");
+                      }
+                      return true;
+                    },
+                  }}
+                  render={({ field }) => (
+                    <DatePicker
+                      id="request-end"
+                      value={field.value}
+                      minDate={parseIsoDate(startDate) ?? startMinDate}
+                      onChange={field.onChange}
+                      clearable={!endRequired}
+                    />
+                  )}
+                />
+                {errors.endDate ? (
+                  <p className="text-sm text-destructive" role="alert">
+                    {errors.endDate.message}
+                  </p>
+                ) : null}
+              </div>
+            </div>
+
+            <DrawerFooter className="flex-row justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={pending}
+                onClick={requestClose}
+              >
+                {t("leave.requests.cancel")}
+              </Button>
+              <Button type="submit" disabled={pending}>
+                {isEdit ? t("leave.form.save") : t("leave.form.create")}
+              </Button>
+            </DrawerFooter>
+          </form>
+        </DrawerContent>
+      </Drawer>
+
+      <ConfirmDialog
+        open={discardOpen}
+        onOpenChange={setDiscardOpen}
+        title={t("leave.form.discardTitle")}
+        description={t("leave.form.discardDescription")}
+        confirmLabel={t("leave.form.discardConfirm")}
+        confirmVariant="destructive"
+        onConfirm={() => {
+          setDiscardOpen(false);
+          close();
+        }}
+      />
+    </>
+  );
+}

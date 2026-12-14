@@ -1,19 +1,22 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import ContentLayout from "@/components/cards/ContentLayout";
-import { CreateUserDrawer } from "./CreateUserDrawer";
+import { DrawerCreateUser } from "./DrawerCreateUser";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { Can } from "@/components/auth/Can";
+import { CanCatalog } from "@/components/auth/CanCatalog";
 import { ResponsiveTable, type TableColumn } from "@/components/tables/ResponsiveTable";
 import { useUserList, useUserStatus } from "@/hooks/useUsers";
 import { t } from "@/i18n/t";
+import { applyApiMutationError } from "@/hooks/useApiMutationError";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
-import { roleLabel, USER_WRITE_ROLES } from "@/lib/rbac/roles";
+import { CATALOG_PERMISSION } from "@/lib/rbac/catalog-permission-codes";
+import { roleLabel } from "@/lib/rbac/roles";
 import type { UserResponseDto } from "@/types/dto/users/users.dto";
 
 function StatusToggle({
@@ -23,6 +26,7 @@ function StatusToggle({
   userId: string;
   isActive: boolean;
 }) {
+  const router = useRouter();
   const mutation = useUserStatus(userId);
   const [confirmOpen, setConfirmOpen] = useState(false);
 
@@ -54,7 +58,11 @@ function StatusToggle({
         onConfirm={() =>
           void mutation.mutateAsync({ isActive: !isActive }).then((res) => {
             if (res.error) {
-              toast.error(getApiErrorMessage(res, t("errors.users.status")));
+              applyApiMutationError({
+                res,
+                router,
+                fallbackMessage: t("errors.users.status"),
+              });
               return;
             }
             toast.success(isActive ? "Compte désactivé." : "Compte activé.");
@@ -161,9 +169,9 @@ export function AdminUsersClient() {
             : "Création, consultation et activation."
       }
       actions={
-        <Can rolesAny={USER_WRITE_ROLES}>
-          <CreateUserDrawer />
-        </Can>
+        <CanCatalog permission={CATALOG_PERMISSION.usersWrite}>
+          <DrawerCreateUser />
+        </CanCatalog>
       }
     >
       <ResponsiveTable

@@ -1,25 +1,34 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { format } from "date-fns";
+import { enUS, fr } from "date-fns/locale";
 import {
   Search,
   ListCollapse,
   Inbox,
   ChevronDown,
+  Eraser,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, parseIsoDate } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Combobox } from "@/components/ui/combobox";
 import { Label } from "@/components/ui/label";
 import { TableColumnHeader } from "@/components/tables/table-column-header";
 import { TableMobileToolbar } from "@/components/tables/TableMobileToolbar";
 import { TablePaginationBar } from "@/components/tables/table-pagination-bar";
+import {
+  TableFilterField,
+  buildSelectFilterOptions,
+  isDateTableFilter,
+} from "@/components/tables/table-filter-field";
 import { useClientTableView } from "@/components/tables/use-client-table";
 
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
+
+export type TableColumnFilterPlacement = "header" | "column" | "both";
 
 export interface TableColumn<T> {
   key: string;
@@ -29,9 +38,35 @@ export interface TableColumn<T> {
   /** Trie serveur : `key` ou `sortKey` doit matcher `orderBy` de l’API. */
   sortable?: boolean;
   sortKey?: string;
-  /** Filtre serveur affiché en icône sur l’en-tête de colonne. */
-  filter?: { values: { label: string; value: string }[] };
+  /** Filtre serveur : `placement` défaut `column` (icône colonne), `header`, ou `both`. */
+  filter?: {
+    values: { label: string; value: string }[];
+    placement?: TableColumnFilterPlacement;
+  };
   filterKey?: string;
+}
+
+export function tableColumnFilterPlacement(
+  column: TableColumn<unknown>,
+): TableColumnFilterPlacement {
+  return column.filter?.placement ?? "column";
+}
+
+function columnFilterShowsInHeader(placement: TableColumnFilterPlacement): boolean {
+  return placement === "header" || placement === "both";
+}
+
+function columnFilterShowsInColumn(placement: TableColumnFilterPlacement): boolean {
+  return placement === "column" || placement === "both";
+}
+
+function columnToFilterOption<T>(column: TableColumn<T>): FilterOption | null {
+  if (!column.filter?.values.length) return null;
+  return {
+    key: column.filterKey ?? column.key,
+    label: column.label,
+    values: column.filter.values,
+  };
 }
 
 export interface ShowMoreOption {
@@ -39,15 +74,20 @@ export interface ShowMoreOption {
   url: string;
 }
 
-export interface FilterOption {
-  key: string;
-  label?: string;
-  values: { label: string; value: string }[];
-}
-
-interface ProcessedFilterOption extends FilterOption {
-  options: { label: string; value: string }[];
-}
+export type FilterOption =
+  | {
+      key: string;
+      label?: string;
+      kind?: "select";
+      /** Libellé de l’option « tout » (valeur vide), préfixée automatiquement. */
+      allOptionLabel?: string;
+      values: { label: string; value: string }[];
+    }
+  | {
+      key: string;
+      label?: string;
+      kind: "date";
+    };
 
 export interface ServerPaginationConfig {
   /** Nombre total d'items côté API */
@@ -139,6 +179,8 @@ export interface DataTableProps<T> {
   pagination?: ServerPaginationConfig;
   /** Champs à matcher en recherche locale (ignoré si `pagination.onSearchChange` est fourni). */
   searchKey?: string | string[];
+  /** Masque le champ de recherche quand la vue ne propose que des filtres serveur. */
+  showSearch?: boolean;
   showMore?: ShowMoreOption;
   onRowClick?: (row: T) => void;
   locale?: "fr" | "en";
@@ -156,6 +198,10 @@ export interface DataTableProps<T> {
   selection?: TableSelectionConfig;
   /** Actions affichées dans la barre d’en-tête du tableau (droite). */
   headerActions?: React.ReactNode;
+  /** Délai avant `pagination.onSearchChange` (ms). Défaut 600. */
+  searchDebounceMs?: number;
+  /** Valeur initiale du champ recherche (recherche serveur). */
+  initialSearch?: string;
   /** Render prop optionnel pour remplacer le rendu standard de la carte sur mobile. */
   renderMobileCard?: (row: T, ctx: MobileCardContext<T>) => React.ReactNode;
 }
@@ -399,8 +445,8 @@ SkeletonCard.displayName = "SkeletonCard";
 
 const EmptyState = React.memo(({ locale }: { locale: "fr" | "en" }) => (
   <div className="flex flex-col items-center justify-center py-16 px-4">
-    <div className="w-20 h-20 bg-linear-to-br from-blue-50 to-indigo-50 dark:from-blue-900/20 dark:to-indigo-900/20 rounded-2xl flex items-center justify-center mb-6 shadow-sm">
-      <Inbox className="w-10 h-10 text-blue-400 dark:text-blue-500" />
+    <div className="mb-5 flex size-16 items-center justify-center rounded-2xl bg-linear-to-br from-primary/15 to-primary/5 shadow-sm dark:from-primary/25 dark:to-primary/10">
+      <Inbox className="size-8 text-primary" aria-hidden />
     </div>
     <h3 className="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-2">
       {locale === "fr" ? "Aucune donnée disponible" : "No data available"}
@@ -433,39 +479,29 @@ NoResultsState.displayName = "NoResultsState";
 
 const MobileFiltersPanel = React.memo(
   function MobileFiltersPanel({
-    processedFilters,
+    filters,
     selectedFilters,
     locale,
-    anyFilterActive,
     onFilterChange,
-    onReset: _onReset,
   }: {
-    processedFilters: ProcessedFilterOption[];
+    filters: FilterOption[];
     selectedFilters: Record<string, string>;
     locale: "fr" | "en";
-    anyFilterActive: boolean;
     onFilterChange: (key: string, value: string) => void;
-    onReset: () => void;
   }) {
     return (
       <div className="space-y-3">
-        {processedFilters.map((filter) => (
-          <div key={filter.key} className="space-y-1">
-            <Label className="text-xs font-medium text-gray-600 dark:text-gray-400">
-              {filter.label ?? filter.key}
-            </Label>
-            <Combobox
-              value={selectedFilters[filter.key] || ""}
-              className="h-11 w-full text-base font-normal"
-              onChange={(value) => onFilterChange(filter.key, value)}
-              options={filter.options}
-              placeholder={
-                locale === "fr"
-                  ? `Filtrer par ${filter.label ?? filter.key}`
-                  : `Filter by ${filter.label ?? filter.key}`
-              }
-            />
-          </div>
+        {filters.map((filter) => (
+          <TableFilterField
+            key={filter.key}
+            filter={filter}
+            value={selectedFilters[filter.key] || ""}
+            locale={locale}
+            labelClassName="text-xs text-gray-600 dark:text-gray-400"
+            comboboxClassName="h-11 text-base"
+            datePickerClassName="h-11 text-base"
+            onChange={(value) => onFilterChange(filter.key, value)}
+          />
         ))}
       </div>
     );
@@ -473,14 +509,83 @@ const MobileFiltersPanel = React.memo(
   (prev, next) => {
     return (
       prev.locale === next.locale &&
-      prev.anyFilterActive === next.anyFilterActive &&
-      prev.processedFilters === next.processedFilters &&
-      Object.keys(prev.selectedFilters).length === Object.keys(next.selectedFilters).length &&
-      Object.keys(prev.selectedFilters).every((k) => prev.selectedFilters[k] === next.selectedFilters[k])
+      prev.filters === next.filters &&
+      Object.keys(prev.selectedFilters).length ===
+        Object.keys(next.selectedFilters).length &&
+      Object.keys(prev.selectedFilters).every(
+        (k) => prev.selectedFilters[k] === next.selectedFilters[k],
+      )
     );
-  }
+  },
 );
 MobileFiltersPanel.displayName = "MobileFiltersPanel";
+
+const DesktopFiltersRow = React.memo(
+  function DesktopFiltersRow({
+    filters,
+    selectedFilters,
+    locale,
+    anyFilterActive,
+    onFilterChange,
+    onReset,
+  }: {
+    filters: FilterOption[];
+    selectedFilters: Record<string, string>;
+    locale: "fr" | "en";
+    anyFilterActive: boolean;
+    onFilterChange: (key: string, value: string) => void;
+    onReset: () => void;
+  }) {
+    return (
+      <div className="flex flex-wrap items-end gap-3">
+        {filters.map((filter) => (
+          <div
+            key={filter.key}
+            className={cn(
+              "flex min-w-[9.5rem] flex-col",
+              isDateTableFilter(filter) ? "w-44" : "w-40",
+            )}
+          >
+            <TableFilterField
+              filter={filter}
+              value={selectedFilters[filter.key] || ""}
+              locale={locale}
+              labelClassName="text-xs"
+              comboboxClassName="h-8 text-sm"
+              datePickerClassName="h-8 text-sm"
+              onChange={(value) => onFilterChange(filter.key, value)}
+            />
+          </div>
+        ))}
+        {anyFilterActive ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="neutral"
+            className="h-8 px-2"
+            aria-label={locale === "fr" ? "Réinitialiser les filtres" : "Reset filters"}
+            onClick={onReset}
+          >
+            <Eraser className="h-3.5 w-3.5" aria-hidden />
+          </Button>
+        ) : null}
+      </div>
+    );
+  },
+  (prev, next) => {
+    return (
+      prev.locale === next.locale &&
+      prev.filters === next.filters &&
+      prev.anyFilterActive === next.anyFilterActive &&
+      Object.keys(prev.selectedFilters).length ===
+        Object.keys(next.selectedFilters).length &&
+      Object.keys(prev.selectedFilters).every(
+        (k) => prev.selectedFilters[k] === next.selectedFilters[k],
+      )
+    );
+  },
+);
+DesktopFiltersRow.displayName = "DesktopFiltersRow";
 
 const SKELETON_COUNT = 10;
 const SEARCH_DEBOUNCE_MS = 600;
@@ -491,6 +596,7 @@ export const ResponsiveTable = <T extends object>({
   data,
   pagination,
   searchKey,
+  showSearch = true,
   showMore,
   onRowClick,
   locale = "fr",
@@ -505,6 +611,8 @@ export const ResponsiveTable = <T extends object>({
   selection,
   headerActions,
   renderMobileCard,
+  searchDebounceMs = SEARCH_DEBOUNCE_MS,
+  initialSearch = "",
 }: DataTableProps<T>) => {
   const {
     onSearchChange,
@@ -514,7 +622,12 @@ export const ResponsiveTable = <T extends object>({
     onSortChange,
   } = pagination ?? {};
 
-  const [searchInput, setSearchInput] = useState("");
+  const [searchInput, setSearchInput] = useState(initialSearch);
+  const [prevInitialSearch, setPrevInitialSearch] = useState(initialSearch);
+  if (initialSearch !== prevInitialSearch) {
+    setPrevInitialSearch(initialSearch);
+    setSearchInput(initialSearch);
+  }
   const [selectedFilters, setSelectedFilters] = useState<Record<string, string>>({});
   const [expandedKeys, setExpandedKeys] = useState<Set<string>>(new Set());
 
@@ -554,9 +667,9 @@ export const ResponsiveTable = <T extends object>({
     if (!onSearchChangeRef.current) return;
     const timer = setTimeout(() => {
       onSearchChangeRef.current?.(searchInput);
-    }, SEARCH_DEBOUNCE_MS);
+    }, searchDebounceMs);
     return () => clearTimeout(timer);
-  }, [searchInput]);
+  }, [searchInput, searchDebounceMs]);
 
   const toggleExpand = useCallback((key: string, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -650,27 +763,29 @@ export const ResponsiveTable = <T extends object>({
       ? 0
       : contentColsCount);
 
-  const resolvedFilters = useMemo<FilterOption[]>(() => {
+  const columnFilterOptions = useMemo<FilterOption[]>(() => {
     if (filters.length > 0) return filters;
     return columns
-      .filter((column) => column.filter?.values.length)
-      .map((column) => ({
-        key: column.filterKey ?? column.key,
-        label: column.label,
-        values: column.filter!.values,
-      }));
+      .map((column) => columnToFilterOption(column))
+      .filter((option): option is FilterOption => option != null);
   }, [columns, filters]);
 
-  const processedFilters = useMemo<ProcessedFilterOption[]>(() => {
-    const allLabel = locale === "fr" ? "Tous" : "All";
+  const resolvedHeaderFilters = useMemo<FilterOption[]>(() => {
+    if (filters.length > 0) return filters;
+    return columns
+      .filter(
+        (column) =>
+          column.filter?.values.length &&
+          columnFilterShowsInHeader(tableColumnFilterPlacement(column)),
+      )
+      .map((column) => columnToFilterOption(column)!)
+      .filter(Boolean);
+  }, [columns, filters]);
 
-    return resolvedFilters.map((filter) => ({
-      ...filter,
-      options: [{ value: "", label: allLabel }, ...filter.values],
-    }));
-  }, [resolvedFilters, locale]);
+  const mobilePanelFilters = columnFilterOptions;
 
-  const hasFilterControls = resolvedFilters.length > 0 || hasFilterExtras;
+  const hasFilterControls =
+    mobilePanelFilters.length > 0 || hasFilterExtras;
 
   const keyPartsByColumn = useMemo(
     () =>
@@ -723,12 +838,29 @@ export const ResponsiveTable = <T extends object>({
     (v) => v && v !== "",
   ).length;
 
-  const filterSummary = processedFilters
+  const dateLocale = locale === "fr" ? fr : enUS;
+
+  const showDesktopResultCount = hasSearch || anyFilterActive;
+
+  const hasDesktopToolbar =
+    showSearch ||
+    resolvedHeaderFilters.length > 0 ||
+    hasFilterExtras ||
+    Boolean(headerActions) ||
+    showDesktopResultCount;
+
+  const filterSummary = mobilePanelFilters
     .map((filter) => {
       const value = selectedFilters[filter.key];
       if (!value) return null;
+      if (isDateTableFilter(filter)) {
+        const date = parseIsoDate(value);
+        return date ? format(date, "P", { locale: dateLocale }) : value;
+      }
       return (
-        filter.options.find((option) => option.value === value)?.label ?? value
+        buildSelectFilterOptions(filter, locale).find(
+          (option) => option.value === value,
+        )?.label ?? value
       );
     })
     .filter(Boolean)
@@ -756,7 +888,7 @@ export const ResponsiveTable = <T extends object>({
   );
 
   const renderResultCount = () =>
-    (hasSearch || anyFilterActive) ? (
+    showDesktopResultCount ? (
       <div className="text-xs text-gray-600 dark:text-gray-400 whitespace-nowrap">
         <span className="font-semibold text-gray-900 dark:text-gray-100">
           {totalItems}
@@ -788,7 +920,7 @@ export const ResponsiveTable = <T extends object>({
       {/* ── Barre de recherche + filtres : Mobile ── */}
       <TableMobileToolbar
         locale={locale}
-        search={renderSearchBar()}
+        search={showSearch ? renderSearchBar() : null}
         hasFilterControls={hasFilterControls}
         filterCount={activeFilterCount}
         filterSummary={filterSummary}
@@ -797,14 +929,12 @@ export const ResponsiveTable = <T extends object>({
         headerActions={headerActions}
         filterPanel={
           <>
-            {filters.length > 0 ? (
+            {mobilePanelFilters.length > 0 ? (
               <MobileFiltersPanel
-                processedFilters={processedFilters}
+                filters={mobilePanelFilters}
                 selectedFilters={selectedFilters}
                 locale={locale}
-                anyFilterActive={anyFilterActive}
                 onFilterChange={handleFilterChange}
-                onReset={handleFiltersReset}
               />
             ) : null}
             {hasFilterExtras ? (
@@ -991,20 +1121,37 @@ export const ResponsiveTable = <T extends object>({
 
       {/* ── Vue tableau : Desktop ── */}
       <div className="mb-0 hidden min-w-0 max-w-full rounded-xl border border-border bg-card md:block">
-        <div className="flex items-center gap-2 border-b border-border px-3 py-2">
-          <div className="max-w-xs min-w-0 flex-1">
-            {renderSearchBar()}
+        {hasDesktopToolbar ? (
+          <div className="flex flex-wrap items-end gap-3 border-b border-border px-3 py-2">
+            {showSearch ? (
+              <div className="flex min-w-[12rem] max-w-xs flex-1 flex-col gap-1">
+                <Label className="text-xs font-medium text-muted-foreground">
+                  {locale === "fr" ? "Recherche" : "Search"}
+                </Label>
+                {renderSearchBar()}
+              </div>
+            ) : null}
+            {resolvedHeaderFilters.length > 0 ? (
+              <DesktopFiltersRow
+                filters={resolvedHeaderFilters}
+                selectedFilters={selectedFilters}
+                locale={locale}
+                anyFilterActive={anyFilterActive}
+                onFilterChange={handleFilterChange}
+                onReset={handleFiltersReset}
+              />
+            ) : null}
+            {hasFilterExtras ? (
+              <div className="flex flex-wrap items-end gap-3">{filterExtras}</div>
+            ) : null}
+            {renderResultCount()}
+            {headerActions ? (
+              <div className="ml-auto flex shrink-0 items-center gap-2">
+                {headerActions}
+              </div>
+            ) : null}
           </div>
-          {hasFilterExtras ? (
-            <div className="flex flex-wrap items-center gap-2">{filterExtras}</div>
-          ) : null}
-          {renderResultCount()}
-          {headerActions ? (
-            <div className="ml-auto flex shrink-0 items-center gap-2">
-              {headerActions}
-            </div>
-          ) : null}
-        </div>
+        ) : null}
         <div className="overflow-x-auto">
         <table className="min-w-full divide-y divide-border">
           <thead className="bg-muted/40">
@@ -1030,6 +1177,9 @@ export const ResponsiveTable = <T extends object>({
                 const sortKey = col.sortKey ?? col.key;
                 const filterKey = col.filterKey ?? col.key;
                 const sortable = Boolean(col.sortable && onSortChange);
+                const filterPlacement = tableColumnFilterPlacement(col);
+                const showColumnFilter =
+                  col.filter != null && columnFilterShowsInColumn(filterPlacement);
                 return (
                   <th
                     key={col.key}
@@ -1059,10 +1209,10 @@ export const ResponsiveTable = <T extends object>({
                               )
                           : undefined
                       }
-                      filterValues={col.filter?.values}
+                      filterValues={showColumnFilter ? col.filter?.values : undefined}
                       filterValue={selectedFilters[filterKey] ?? ""}
                       onFilterChange={
-                        col.filter
+                        showColumnFilter
                           ? (value) => handleFilterChange(filterKey, value)
                           : undefined
                       }

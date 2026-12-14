@@ -14,13 +14,19 @@ import { buildAppMenuConfig } from "@/config/menus/app-menu.config";
 import type { MenuItem } from "@/config/menus/types";
 import { useSidebar } from "@/context/SidebarContext";
 import {
+  flattenMenuItems,
   groupMenuItems,
   isLeafActive,
   isMenuItemActive,
 } from "@/lib/layout/menu-groups";
+import { useMyPermissions } from "@/hooks/useMyPermissions";
 import { filterMenuByRoles } from "@/lib/rbac/filter-menu-by-roles";
 import { cn } from "@/lib/utils";
-import { useSessionRoles } from "@/store/sessionUserStore";
+import {
+  useSessionLedUserIds,
+  useSessionRoleAssignments,
+  useSessionRoles,
+} from "@/store/sessionUserStore";
 
 function NavLink({
   item,
@@ -45,7 +51,7 @@ function NavLink({
       aria-label={item.label}
       title={collapsed ? item.label : undefined}
       className={cn(
-        "relative flex h-9 items-center gap-2.5 rounded-md px-2.5 text-[13px] leading-none transition-colors duration-150 motion-reduce:transition-none",
+        "relative flex h-9 items-center gap-2.5 rounded-md px-2.5 text-sm leading-none transition-colors duration-150 motion-reduce:transition-none",
         "focus-visible:ring-2 focus-visible:ring-jba-orange focus-visible:ring-offset-2 focus-visible:ring-offset-jba-charcoal focus-visible:outline-none",
         collapsed && "lg:justify-center lg:px-0",
         active
@@ -94,7 +100,7 @@ function ChildLink({
       onClick={onNavigate}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "flex h-8 items-center gap-2 rounded-md px-2.5 text-[13px] leading-none",
+        "flex h-8 items-center gap-2 rounded-md px-2.5 text-sm leading-none",
         "focus-visible:ring-2 focus-visible:ring-jba-orange focus-visible:outline-none",
         active
           ? "bg-sidebar-accent text-white"
@@ -110,23 +116,46 @@ function ChildLink({
 export default function AppSidebar() {
   const pathname = usePathname();
   const roles = useSessionRoles();
+  const roleAssignments = useSessionRoleAssignments();
+  const ledUserIds = useSessionLedUserIds();
+  const permissionsQuery = useMyPermissions();
+  const permissions = useMemo(
+    () =>
+      permissionsQuery.data?.error
+        ? []
+        : (permissionsQuery.data?.data?.permissions ?? []),
+    [permissionsQuery.data],
+  );
+  const permissionCodes = useMemo(
+    () => permissions.map((item) => item.code),
+    [permissions],
+  );
   const { isExpanded, isMobileOpen, toggleSidebar, closeMobileSidebar } =
     useSidebar();
   const items = useMemo(
-    () => filterMenuByRoles(buildAppMenuConfig(), roles),
-    [roles],
+    () =>
+      filterMenuByRoles(buildAppMenuConfig(), roles, roleAssignments, {
+        permissionCodes,
+        permissions,
+        ledUserIds,
+      }),
+    [ledUserIds, permissionCodes, permissions, roleAssignments, roles],
   );
   const groups = useMemo(() => groupMenuItems(items), [items]);
+  const leafHrefs = useMemo(
+    () => flattenMenuItems(items).map((item) => item.href),
+    [items],
+  );
   const collapsed = !isExpanded;
   const [openParents, setOpenParents] = useState<string[]>([]);
   const collapseHover = useIconHover();
 
   useEffect(() => {
     const activeParents = items
-      .filter((item) => item.children?.length && isMenuItemActive(pathname, item))
+      .filter((item) => item.children?.length && isMenuItemActive(pathname, item, leafHrefs))
       .map((item) => item.href);
     setOpenParents((prev) => Array.from(new Set([...prev, ...activeParents])));
-  }, [items, pathname]);
+  }, [items, leafHrefs, pathname]);
 
   return (
     <aside
@@ -166,7 +195,7 @@ export default function AppSidebar() {
             </p>
             <ul className="space-y-0.5">
               {group.items.map((item) => {
-                const active = isMenuItemActive(pathname, item);
+                const active = isMenuItemActive(pathname, item, leafHrefs);
                 const hasChildren = Boolean(item.children?.length);
                 const childrenOpen = openParents.includes(item.href);
 
@@ -209,7 +238,7 @@ export default function AppSidebar() {
                               href={child.href}
                               label={child.label}
                               icon={child.icon}
-                              active={isLeafActive(pathname, child.href)}
+                              active={isLeafActive(pathname, child.href, leafHrefs)}
                               onNavigate={closeMobileSidebar}
                             />
                           </li>
@@ -235,7 +264,7 @@ export default function AppSidebar() {
           {...collapseHover.triggerProps}
           onClick={toggleSidebar}
           className={cn(
-            "flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-[13px] text-white/80 hover:bg-white/10 hover:text-white",
+            "flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-sm text-white/80 hover:bg-white/10 hover:text-white",
             "focus-visible:ring-2 focus-visible:ring-jba-orange focus-visible:outline-none",
             collapsed && "lg:justify-center lg:px-0",
           )}

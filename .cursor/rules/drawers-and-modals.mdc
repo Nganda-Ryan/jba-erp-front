@@ -1,23 +1,44 @@
 ---
-description: Drawers for create/edit, modals for confirmations
+description: Drawers for create/edit, modals for confirmations, layout and close UX
 alwaysApply: true
 ---
 
 # Drawers And Modals
 
-- **Drawer** (`src/components/ui/drawer.tsx`, Vaul) : création et modification. Formulaire long, plusieurs champs, sélection de rôles.
-- **Modal** (`Dialog` ou `ConfirmDialog`) : confirmation, suppression, désactivation, déconnexion. Une question, deux actions (Annuler / Confirmer).
-- Palette de commandes : rester sur `CommandDialog` (recherche, pas un formulaire).
-- Ne pas ouvrir un formulaire de création dans un `Dialog`. Ne pas confirmer une suppression dans un drawer.
-- Footer du drawer : Annuler + action primaire. Footer de confirmation : Annuler + action destructive ou primaire.
-- Réutiliser `ConfirmDialog` (`src/components/ui/confirm-dialog.tsx`) au lieu d’un nouveau dialogue à chaque fois.
-- Le drawer Vaul a `handleOnly` par défaut, `data-vaul-no-drag` et `select-text` sur le contenu : la sélection de texte ne doit pas déplacer le panneau. Ne pas réactiver le drag sur tout le contenu d’un formulaire.
+- **Nommage** : panneau métier = `Drawer*` (`DrawerPoleForm.tsx`, `export function DrawerPoleForm`). Pas de suffixe `*Drawer`. Exception : primitives `src/components/ui/drawer.tsx`.
+- **Drawer** : création / modification (formulaire). **Modal** (`ConfirmDialog`) : confirmation, suppression, abandon de saisie. Pas de formulaire de création dans un `Dialog`. Pas de suppression dans un drawer.
+- Réutiliser `ConfirmDialog`. Footer drawer : Annuler + primaire. Footer confirm : Annuler + destructive/primaire.
+- Vaul : `handleOnly` par défaut, `data-vaul-no-drag` / `select-text`. Ne pas réactiver le drag sur tout le formulaire.
+
+## Structure d’un drawer de création (référence `DrawerProjectForm`)
 
 ```tsx
-// ❌ création en modal
-<Dialog><CreateUserForm /></Dialog>
+<Drawer open={open} onOpenChange={(next) => { if (!next) requestClose(); }}>
+  <DrawerContent className="data-[vaul-drawer-direction=right]:sm:max-w-md">
+    <form key={open ? "open" : "closed"} className="flex h-full min-h-0 flex-col" onSubmit={onSubmit}>
+      <DrawerHeader className="border-b border-border px-4">
+        <DrawerTitle>{t("…form.title")}</DrawerTitle>
+        <DrawerDescription>{t("…form.hint")}</DrawerDescription>
+      </DrawerHeader>
+      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4">{/* champs */}</div>
+      <DrawerFooter className="flex-row justify-end gap-2">
+        <Button type="button" variant="outline" onClick={requestClose}>{t("…cancel")}</Button>
+        <Button type="submit" disabled={pending}>{pending ? t("…saving") : t("…create")}</Button>
+      </DrawerFooter>
+    </form>
+  </DrawerContent>
+</Drawer>
+```
 
-// ✅ création en drawer, risque en modal
-<Drawer><CreateUserForm /></Drawer>
-<ConfirmDialog title="Désactiver ce compte ?" confirmVariant="destructive" />
+- Fermeture : si `isDirty` (ou fichiers en attente), ouvrir `ConfirmDialog` d’abandon. Ne pas jeter la saisie sans demander.
+- Remonter le formulaire avec `key` (`"open"` / id) plutôt que `reset()` manuel.
+
+```tsx
+// ❌ création en modal, panneau mal nommé, copy en dur
+<Dialog><CreateUserForm /></Dialog>
+export function PoleFormDrawer() {}
+
+// ✅
+<DrawerPoleForm open onOpenChange={...} />
+<ConfirmDialog title={t("…discardTitle")} confirmVariant="destructive" />
 ```

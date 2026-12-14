@@ -1,42 +1,68 @@
-/** Codes de rôles seedés dans core-api (migration 0001). */
+import { ROLE_CODES, type RoleCode } from "@/lib/rbac/role-codes";
+
+/** Codes de rôles ERP-38 (alignés seeds core-api). */
 export const ROLE = {
   GERANT: "GERANT",
-  SYS_ADMIN: "SYS_ADMIN",
+  RESP_DIR: "RESP_DIR",
   LEAD_COMP: "LEAD_COMP",
-  ASS_ADMIN: "ASS_ADMIN",
-  CTO: "CTO",
   CHEF_PROJET: "CHEF_PROJET",
+  REF_REGIE: "REF_REGIE",
+  ASS_PMO: "ASS_PMO",
   DEV: "DEV",
-} as const;
+  CONSULTANT_REGIE: "CONSULTANT_REGIE",
+  CHARGE_AFF: "CHARGE_AFF",
+  AVANT_VENTE: "AVANT_VENTE",
+  APRES_VENTE: "APRES_VENTE",
+  MARKETING: "MARKETING",
+  ASS_ADMIN: "ASS_ADMIN",
+  TRESO_COMPTA: "TRESO_COMPTA",
+  DAF: "DAF",
+  SYS_ADMIN: "SYS_ADMIN",
+} as const satisfies Record<string, RoleCode>;
 
-export type RoleCode = (typeof ROLE)[keyof typeof ROLE];
+export type { RoleCode };
 
 export const ROLE_LABELS: Record<string, string> = {
-  [ROLE.GERANT]: "Gérant / Directeur général",
-  [ROLE.SYS_ADMIN]: "Administrateur système",
+  [ROLE.GERANT]: "Gérant",
+  [ROLE.RESP_DIR]: "Responsable de direction",
   [ROLE.LEAD_COMP]: "Lead de compétence",
-  [ROLE.ASS_ADMIN]: "Assistant(e) administratif(ve)",
-  [ROLE.CTO]: "CTO",
   [ROLE.CHEF_PROJET]: "Chef de projet",
-  [ROLE.DEV]: "Développeur",
+  [ROLE.REF_REGIE]: "Référent régie",
+  [ROLE.ASS_PMO]: "Assistant PMO",
+  [ROLE.DEV]: "Développeur / testeur / data",
+  [ROLE.CONSULTANT_REGIE]: "Consultant en régie",
+  [ROLE.CHARGE_AFF]: "Chargé d’affaires",
+  [ROLE.AVANT_VENTE]: "Avant-vente",
+  [ROLE.APRES_VENTE]: "Après-vente",
+  [ROLE.MARKETING]: "Marketing et événements",
+  [ROLE.ASS_ADMIN]: "Assistant(e) administratif(ve)",
+  [ROLE.TRESO_COMPTA]: "Trésorerie et comptabilité",
+  [ROLE.DAF]: "Direction administrative et financière",
+  [ROLE.SYS_ADMIN]: "Administrateur système",
+  CTO: "CTO",
 };
 
-/** Aligné sur `USER_WRITE_ROLES` du worker (liste / création / statut). */
 export const USER_WRITE_ROLES: readonly RoleCode[] = [
   ROLE.SYS_ADMIN,
   ROLE.GERANT,
   ROLE.ASS_ADMIN,
 ];
 
+export const USER_ACCOUNT_ADMIN_ROLES: readonly RoleCode[] = [ROLE.SYS_ADMIN];
+
 export const PILOTAGE_ROLES: readonly RoleCode[] = [ROLE.GERANT];
 
-/** Création, modification et suppression des directions. */
 export const DEPARTMENT_WRITE_ROLES: readonly RoleCode[] = [
   ROLE.SYS_ADMIN,
   ROLE.GERANT,
 ];
 
-export const ALL_ROLE_CODES: RoleCode[] = Object.values(ROLE);
+export const POLE_WRITE_ROLES: readonly RoleCode[] = [
+  ROLE.SYS_ADMIN,
+  ROLE.GERANT,
+];
+
+export const ALL_ROLE_CODES: RoleCode[] = [...ROLE_CODES];
 
 export function hasRole(roles: readonly string[], key: string): boolean {
   return roles.includes(key);
