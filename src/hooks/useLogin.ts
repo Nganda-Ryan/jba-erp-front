@@ -4,7 +4,9 @@ import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 
 import { authLoginAction } from "@/actions/authentication.actions";
+import { getApiErrorMessage } from "@/lib/api/api-error-message";
 import { safePostLoginPath } from "@/lib/utils";
+import { t } from "@/i18n/t";
 
 export function useLogin(callbackUrl?: string | null) {
   const router = useRouter();
@@ -13,7 +15,7 @@ export function useLogin(callbackUrl?: string | null) {
     mutationFn: async (email: string) => {
       const result = await authLoginAction(email);
       if (result.error) {
-        throw new Error(result.detail ?? "Connexion impossible.");
+        throw new Error(getApiErrorMessage(result, t("errors.login")));
       }
       return result.data;
     },

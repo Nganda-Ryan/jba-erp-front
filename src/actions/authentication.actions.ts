@@ -2,10 +2,9 @@
 
 import { handleApi } from "@/lib/api/handle-api";
 import { getPostLoginRedirectPath } from "@/lib/routing/redirect-by-context";
+import { createSession, deleteSession } from "@/lib/session/session-cookie";
 import {
-  createSession,
   defaultSessionExpiry,
-  deleteSession,
   getServerSessionPayload,
 } from "@/lib/session";
 import { authenticationService } from "@/services/auth/authentication.service";

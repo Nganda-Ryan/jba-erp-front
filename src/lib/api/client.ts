@@ -7,7 +7,6 @@ import axios, {
 } from "axios";
 
 import { getApiAcceptLanguage, getBaseUrl } from "@/lib/env/server";
-import { getServerUserEmail } from "@/lib/session";
 
 const common = {
   timeout: 30_000,
@@ -35,6 +34,7 @@ export const apiPrivate: AxiosInstance = axios.create({
 });
 
 apiPrivate.interceptors.request.use(async (config) => {
+  const { getServerUserEmail } = await import("@/lib/session");
   const email = await getServerUserEmail();
   if (email) config.headers.set("x-user-email", email);
   if (typeof FormData !== "undefined" && config.data instanceof FormData) {

@@ -1,52 +1,22 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { SignJWT } from "jose";
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 
 import { getAuthSecret } from "@/lib/env/server";
-import { readPrivateSession } from "@/lib/session/read-private-session";
+import {
+  createSession,
+  deleteSession,
+  encryptClaims,
+} from "@/lib/session/session-cookie";
 import { sessionClaimsFromPayload } from "@/lib/session/verify-session-token";
 import type { SessionClaims, SessionPayload } from "@/types/authTypes";
 
-const encodedKey = new TextEncoder().encode(getAuthSecret());
+export { createSession, deleteSession, encryptClaims };
 
-const SESSION_JWT_COOKIE = "session";
+const encodedKey = () => new TextEncoder().encode(getAuthSecret());
+
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
-
-function cookieBaseOpts(expires: Date) {
-  return {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    expires,
-    sameSite: "lax" as const,
-    path: "/",
-  };
-}
-
-export async function createSession(userInfo: SessionPayload) {
-  const expiresAt =
-    userInfo.expiresAt instanceof Date
-      ? userInfo.expiresAt
-      : new Date(userInfo.expiresAt);
-  const cookieStore = await cookies();
-  const sessionJwt = await encryptClaims({ ...userInfo, expiresAt });
-  cookieStore.set(SESSION_JWT_COOKIE, sessionJwt, cookieBaseOpts(expiresAt));
-}
-
-export async function deleteSession() {
-  const cookieStore = await cookies();
-  cookieStore.delete(SESSION_JWT_COOKIE);
-}
-
-export async function encryptClaims(claims: SessionClaims) {
-  return new SignJWT(claims as unknown as Record<string, unknown>)
-    .setProtectedHeader({ alg: "HS256" })
-    .setIssuedAt()
-    .setExpirationTime("7d")
-    .sign(encodedKey);
-}
 
 export function decrypt(session: string | undefined = ""): SessionClaims | null {
   const payload = verifySessionToken(session);
@@ -72,7 +42,7 @@ function verifySessionToken(
   }
   if (header.alg !== "HS256") return null;
 
-  const expected = createHmac("sha256", encodedKey)
+  const expected = createHmac("sha256", encodedKey())
     .update(`${encodedHeader}.${encodedPayload}`)
     .digest();
   const actual = Buffer.from(encodedSignature, "base64url");
@@ -94,6 +64,7 @@ function verifySessionToken(
 }
 
 export async function getServerSessionPayload(): Promise<SessionPayload | null> {
+  const { readPrivateSession } = await import("@/lib/session/read-private-session");
   return readPrivateSession();
 }
 

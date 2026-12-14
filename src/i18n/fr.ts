@@ -7,6 +7,14 @@ import { projectsMessages } from "./sections/projects";
 export const fr = {
   "layout.loading": "Chargement du contenu",
   "errors.generic": "Une erreur est survenue.",
+  "errors.login":
+    "Connexion impossible. Vérifiez l’email ou contactez l’administrateur.",
+  "errors.apiNotFound":
+    "L’API est injoignable sur cette adresse. Vérifiez la configuration du déploiement.",
+  "errors.configAuthSecret":
+    "AUTH_SECRET manquant sur l’environnement Vercel (Production). Ajoutez-le puis redéployez.",
+  "errors.configBaseUrl":
+    "BASE_URL manquant ou invalide sur l’environnement de déploiement.",
   "errors.screen.inactive": "Votre compte est désactivé.",
   "errors.screen.forbidden": "Vous n’avez pas accès à ces données.",
   "errors.departments.load": "Impossible de charger les directions.",

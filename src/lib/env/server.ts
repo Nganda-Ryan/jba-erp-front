@@ -19,8 +19,9 @@ function envOrDefault(name: string, fallback: string): string {
 
 /** Base URL du worker `core-api` (slash final normalisé). */
 export function getBaseUrl(): string {
-  const raw = requireEnv("BASE_URL");
-  return raw.endsWith("/") ? raw : `${raw}/`;
+  let raw = requireEnv("BASE_URL").trim().replace(/\/+$/, "");
+  raw = raw.replace(/\/api\/v1$/i, "");
+  return `${raw}/`;
 }
 
 export function getApiAcceptLanguage(): string {

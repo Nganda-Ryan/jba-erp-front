@@ -19,6 +19,22 @@ export function getApiErrorMessage(
     return t("errors.PERM_1201");
   }
 
+  if (code === "404") {
+    return t("errors.apiNotFound", fallback);
+  }
+
+  if (code === "401") {
+    return t("errors.AUTH_1004", fallback);
+  }
+
+  if (code === "CONFIG_AUTH_SECRET") {
+    return t("errors.configAuthSecret", fallback);
+  }
+
+  if (code === "CONFIG_BASE_URL") {
+    return t("errors.configBaseUrl", fallback);
+  }
+
   if (code && isKnownErrorCode(code)) {
     return t(`errors.${code}`, fallback);
   }
