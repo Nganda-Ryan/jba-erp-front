@@ -1,21 +1,14 @@
-import { Suspense } from "react";
-
-import { RouteAccessFallback } from "@/components/auth/RouteAccessBoundary";
+import {
+  CatalogReadGate,
+  EMPTY_EFFECTIVE_PERMISSIONS,
+} from "@/components/auth/CatalogReadGate";
 import { MyTasksClient } from "@/components/features/projects/MyTasksClient";
 import { CATALOG_PERMISSION } from "@/lib/rbac/catalog-permission-codes";
-import { requireCatalogPermission } from "@/lib/rbac/require-catalog-permission";
-
-async function MyTasksContent() {
-  const permissionsSnapshot = await requireCatalogPermission(
-    CATALOG_PERMISSION.projectsRead,
-  );
-  return <MyTasksClient permissionsSnapshot={permissionsSnapshot} />;
-}
 
 export default function ProjectTasksPage() {
   return (
-    <Suspense fallback={<RouteAccessFallback />}>
-      <MyTasksContent />
-    </Suspense>
+    <CatalogReadGate code={CATALOG_PERMISSION.projectsRead}>
+      <MyTasksClient permissionsSnapshot={EMPTY_EFFECTIVE_PERMISSIONS} />
+    </CatalogReadGate>
   );
 }

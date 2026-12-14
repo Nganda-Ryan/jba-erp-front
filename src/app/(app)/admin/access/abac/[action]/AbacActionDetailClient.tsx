@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
+import { useParams } from "next/navigation";
 
 import { AbacActionList } from "@/components/features/admin/access/AbacActionList";
 import { AbacActionRulesPanel } from "@/components/features/admin/access/AbacActionRulesPanel";
@@ -9,6 +10,13 @@ import { Button } from "@/components/ui/button";
 import { useAuthzActions } from "@/hooks/useAuthzPolicies";
 import { t } from "@/i18n/t";
 import { ABAC_ACTIONS_LIST_HREF } from "@/lib/abac/abac-routes";
+
+export function AbacActionDetailRoute() {
+  const params = useParams<{ action: string }>();
+  const action = typeof params.action === "string" ? params.action : "";
+  if (!action) return null;
+  return <AbacActionDetailClient actionCode={decodeURIComponent(action)} />;
+}
 
 export function AbacActionDetailClient({ actionCode }: { actionCode: string }) {
   const actionsQuery = useAuthzActions();

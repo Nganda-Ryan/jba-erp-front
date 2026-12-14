@@ -1,19 +1,22 @@
 "use client";
 
 import { useMe } from "@/hooks/useMe";
-import { useHasPermission } from "@/hooks/useMyPermissions";
+import { useEffectivePermissions } from "@/hooks/useMyPermissions";
+import {
+  hasEffectivePermission,
+  type EffectivePermissionLike,
+} from "@/lib/permissions/effective-permission";
 import { canManageProject } from "@/lib/projects/project-manage";
-import type { EffectivePermissionLike } from "@/lib/permissions/effective-permission";
 
 export function useCanManageProject(
   pmUserId: string | undefined,
-  permissionsSnapshot: EffectivePermissionLike[],
+  permissionsSnapshot?: readonly EffectivePermissionLike[],
 ): boolean {
-  const globalWrite = useHasPermission("projects:write", permissionsSnapshot);
+  const permissions = useEffectivePermissions(permissionsSnapshot);
   const meQuery = useMe();
   const userId = meQuery.data?.error ? undefined : meQuery.data?.data?.userId;
 
-  if (globalWrite) return true;
+  if (hasEffectivePermission(permissions, "projects:write")) return true;
   if (!pmUserId) return false;
-  return canManageProject(permissionsSnapshot, userId, pmUserId);
+  return canManageProject(permissions, userId, pmUserId);
 }

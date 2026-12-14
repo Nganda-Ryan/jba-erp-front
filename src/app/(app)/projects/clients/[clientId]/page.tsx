@@ -1,31 +1,11 @@
-import { Suspense } from "react";
-
-import { RouteAccessFallback } from "@/components/auth/RouteAccessBoundary";
-import { ClientDetailClient } from "@/components/features/clients/ClientDetailClient";
+import { CatalogReadGate } from "@/components/auth/CatalogReadGate";
+import { ClientDetailRoute } from "@/components/features/clients/ClientDetailClient";
 import { CATALOG_PERMISSION } from "@/lib/rbac/catalog-permission-codes";
-import { requireCatalogPermission } from "@/lib/rbac/require-catalog-permission";
 
-type ClientDetailPageProps = {
-  params: Promise<{ clientId: string }>;
-};
-
-async function ClientDetailPageContent({ params }: ClientDetailPageProps) {
-  const { clientId } = await params;
-  const permissionsSnapshot = await requireCatalogPermission(
-    CATALOG_PERMISSION.clientsRead,
-  );
+export default function ClientDetailPage() {
   return (
-    <ClientDetailClient
-      clientId={clientId}
-      permissionsSnapshot={permissionsSnapshot}
-    />
-  );
-}
-
-export default function ClientDetailPage(props: ClientDetailPageProps) {
-  return (
-    <Suspense fallback={<RouteAccessFallback />}>
-      <ClientDetailPageContent params={props.params} />
-    </Suspense>
+    <CatalogReadGate code={CATALOG_PERMISSION.clientsRead}>
+      <ClientDetailRoute />
+    </CatalogReadGate>
   );
 }

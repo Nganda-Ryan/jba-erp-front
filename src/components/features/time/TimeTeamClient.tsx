@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useMemo } from "react";
 
 import { ComingSoon } from "@/components/common/ComingSoon";
-import { QueryTabNav } from "@/components/common/QueryTabNav";
+import { QueryTabNav, QueryTabNavSkeleton } from "@/components/common/QueryTabNav";
 import { LeaveRequestsPanel } from "@/components/features/time/requests/LeaveRequestsPanel";
 import { useMyPermissions } from "@/hooks/useMyPermissions";
 import {
@@ -82,6 +82,11 @@ export function TimeTeamClient({ access }: TimeTeamClientProps) {
 
   const requested = normalizeTeamTab(searchParams.get("tab"));
   const active = tabs.find((tab) => tab.id === requested) ?? tabs[0] ?? null;
+  const permissionsPending = permissionsQuery.isPending && !permissionsQuery.data;
+
+  if (permissionsPending) {
+    return <QueryTabNavSkeleton tabCount={3} />;
+  }
 
   if (!tabs.length) {
     return (

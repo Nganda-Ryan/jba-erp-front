@@ -1,7 +1,6 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
 
 import { getMyEffectivePermissionsAction } from "@/actions/my-permissions.actions";
 import {
@@ -19,26 +18,20 @@ export function useMyPermissions() {
   });
 }
 
+/** Live catalogue from the shared query, or the server snapshot until it resolves. */
+export function useEffectivePermissions(
+  snapshot?: readonly EffectivePermissionLike[],
+): readonly EffectivePermissionLike[] {
+  const query = useMyPermissions();
+  if (query.data && !query.data.error && query.data.data) {
+    return query.data.data.permissions;
+  }
+  return snapshot ?? [];
+}
+
 export function useHasPermission(
   code: string,
   snapshot?: readonly EffectivePermissionLike[],
 ): boolean {
-  const query = useMyPermissions();
-  const [hydrated, setHydrated] = useState(false);
-  useEffect(() => setHydrated(true), []);
-
-  const permissions = useMemo((): EffectivePermissionLike[] => {
-    if (snapshot !== undefined) {
-      if (hydrated && !query.data?.error && query.data?.data) {
-        return query.data.data.permissions;
-      }
-      return [...snapshot];
-    }
-    if (!query.data?.error && query.data?.data) {
-      return query.data.data.permissions;
-    }
-    return [];
-  }, [hydrated, query.data, snapshot]);
-
-  return hasEffectivePermission(permissions, code);
+  return hasEffectivePermission(useEffectivePermissions(snapshot), code);
 }

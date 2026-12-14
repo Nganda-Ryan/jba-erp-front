@@ -1,9 +1,10 @@
-import { redirect } from "next/navigation";
-
+import { CatalogReadGate, ReplaceHref } from "@/components/auth/CatalogReadGate";
 import { CATALOG_PERMISSION } from "@/lib/rbac/catalog-permission-codes";
-import { requireCatalogPermission } from "@/lib/rbac/require-catalog-permission";
 
-export default async function AdminRolesPage() {
-  await requireCatalogPermission(CATALOG_PERMISSION.rolesRead);
-  redirect("/admin/access?tab=roles");
+export default function AdminRolesPage() {
+  return (
+    <CatalogReadGate code={CATALOG_PERMISSION.rolesRead}>
+      <ReplaceHref href="/admin/access?tab=roles" />
+    </CatalogReadGate>
+  );
 }

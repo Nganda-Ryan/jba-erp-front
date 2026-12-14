@@ -1,18 +1,11 @@
-import { Suspense } from "react";
-
 import PageBreadcrumb from "@/components/common/PageBreadcrumb";
-import { RouteAccessFallback } from "@/components/auth/RouteAccessBoundary";
+import {
+  CatalogReadGate,
+  EMPTY_EFFECTIVE_PERMISSIONS,
+} from "@/components/auth/CatalogReadGate";
 import { ClientsClient } from "@/components/features/clients/ClientsClient";
 import { t } from "@/i18n/t";
 import { CATALOG_PERMISSION } from "@/lib/rbac/catalog-permission-codes";
-import { requireCatalogPermission } from "@/lib/rbac/require-catalog-permission";
-
-async function ClientsPageContent() {
-  const permissionsSnapshot = await requireCatalogPermission(
-    CATALOG_PERMISSION.clientsRead,
-  );
-  return <ClientsClient permissionsSnapshot={permissionsSnapshot} />;
-}
 
 export default function ClientsPage() {
   return (
@@ -25,9 +18,9 @@ export default function ClientsPage() {
           { label: t("clients.breadcrumb.portfolio"), href: "/projects" },
         ]}
       />
-      <Suspense fallback={<RouteAccessFallback />}>
-        <ClientsPageContent />
-      </Suspense>
+      <CatalogReadGate code={CATALOG_PERMISSION.clientsRead}>
+        <ClientsClient permissionsSnapshot={EMPTY_EFFECTIVE_PERMISSIONS} />
+      </CatalogReadGate>
     </div>
   );
 }

@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 import { MoreHorizontal, Pencil, Plus } from "lucide-react";
-import { usePathname, useSearchParams } from "next/navigation";
+import { useParams, usePathname, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 
 import { Can } from "@/components/auth/Can";
@@ -80,6 +80,13 @@ function sortedHolidays(
   return [...data.data].sort((a, b) =>
     compareBusinessDates(a.holidayDate, b.holidayDate),
   );
+}
+
+export function WorkCalendarDetailRoute() {
+  const params = useParams<{ id: string }>();
+  const calendarId = typeof params.id === "string" ? params.id : "";
+  if (!calendarId) return null;
+  return <WorkCalendarDetailClient calendarId={calendarId} />;
 }
 
 export function WorkCalendarDetailClient({ calendarId }: { calendarId: string }) {

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { FolderKanban, Info, Pencil, Trash2 } from "lucide-react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { toast } from "sonner";
 
@@ -199,6 +199,15 @@ type ClientDetailClientProps = {
   clientId: string;
   permissionsSnapshot: EffectivePermissionLike[];
 };
+
+export function ClientDetailRoute() {
+  const params = useParams<{ clientId: string }>();
+  const clientId = typeof params.clientId === "string" ? params.clientId : "";
+  if (!clientId) return null;
+  return (
+    <ClientDetailClient clientId={clientId} permissionsSnapshot={[]} />
+  );
+}
 
 export function ClientDetailClient({
   clientId,

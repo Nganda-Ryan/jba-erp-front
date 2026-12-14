@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ChevronRight, Info, Milestone, MoreHorizontal, Pencil, Trash2, Users } from "lucide-react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { toast } from "sonner";
 
@@ -242,6 +242,18 @@ type ProjectDetailClientProps = {
   projectId: string;
   permissionsSnapshot: EffectivePermissionLike[];
 };
+
+export function ProjectDetailRoute() {
+  const params = useParams<{ projectId: string }>();
+  const projectId = typeof params.projectId === "string" ? params.projectId : "";
+  if (!projectId) return null;
+  return (
+    <ProjectDetailClient
+      projectId={projectId}
+      permissionsSnapshot={[]}
+    />
+  );
+}
 
 export function ProjectDetailClient({
   projectId,

@@ -1,14 +1,8 @@
 import { Suspense } from "react";
 
+import { CatalogPageFallback } from "@/components/auth/CatalogReadGate";
 import PageBreadcrumb from "@/components/common/PageBreadcrumb";
 import { TimeSelfClient } from "@/components/features/time/TimeSelfClient";
-import { RouteAccessFallback } from "@/components/auth/RouteAccessBoundary";
-import { requireRouteAccess } from "@/lib/rbac/require-route-access";
-
-async function TimeSelfContent() {
-  await requireRouteAccess("attendanceSelf");
-  return <TimeSelfClient />;
-}
 
 export default function TimeSelfPage() {
   return (
@@ -17,8 +11,8 @@ export default function TimeSelfPage() {
         pageTitle="Personnel"
         pageDescription="Présence, demandes (congés, absences, TT) et timesheets."
       />
-      <Suspense fallback={<RouteAccessFallback />}>
-        <TimeSelfContent />
+      <Suspense fallback={<CatalogPageFallback />}>
+        <TimeSelfClient />
       </Suspense>
     </>
   );

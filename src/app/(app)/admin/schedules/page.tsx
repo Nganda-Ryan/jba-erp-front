@@ -1,18 +1,14 @@
 import { Suspense } from "react";
 
 import PageBreadcrumb from "@/components/common/PageBreadcrumb";
-import { RouteAccessFallback } from "@/components/auth/RouteAccessBoundary";
+import { CatalogPageFallback, CatalogReadGate } from "@/components/auth/CatalogReadGate";
 import { SchedulesSettingsClient } from "@/components/features/settings/SchedulesSettingsClient";
 import { CATALOG_PERMISSION } from "@/lib/rbac/catalog-permission-codes";
-import { requireCatalogPermissionAny } from "@/lib/rbac/require-catalog-permission";
 
-async function SchedulesContent() {
-  await requireCatalogPermissionAny([
-    CATALOG_PERMISSION.scheduleProfilesRead,
-    CATALOG_PERMISSION.workCalendarsRead,
-  ]);
-  return <SchedulesSettingsClient />;
-}
+const SCHEDULE_PAGE_PERMISSIONS = [
+  CATALOG_PERMISSION.scheduleProfilesRead,
+  CATALOG_PERMISSION.workCalendarsRead,
+] as const;
 
 export default function AdminSchedulesPage() {
   return (
@@ -21,9 +17,11 @@ export default function AdminSchedulesPage() {
         pageTitle="Horaires & Telegram"
         pageDescription="Calendriers, jours fériés, groupe Présence et rappels."
       />
-      <Suspense fallback={<RouteAccessFallback />}>
-        <SchedulesContent />
-      </Suspense>
+      <CatalogReadGate anyOf={SCHEDULE_PAGE_PERMISSIONS}>
+        <Suspense fallback={<CatalogPageFallback />}>
+          <SchedulesSettingsClient />
+        </Suspense>
+      </CatalogReadGate>
     </>
   );
 }
