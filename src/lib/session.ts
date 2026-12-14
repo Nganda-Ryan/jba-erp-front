@@ -6,17 +6,16 @@ import { cache } from "react";
 import { getAuthSecret } from "@/lib/env/server";
 import {
   createSession,
+  defaultSessionExpiry,
   deleteSession,
   encryptClaims,
 } from "@/lib/session/session-cookie";
 import { sessionClaimsFromPayload } from "@/lib/session/verify-session-token";
 import type { SessionClaims, SessionPayload } from "@/types/authTypes";
 
-export { createSession, deleteSession, encryptClaims };
+export { createSession, defaultSessionExpiry, deleteSession, encryptClaims };
 
 const encodedKey = () => new TextEncoder().encode(getAuthSecret());
-
-const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 export function decrypt(session: string | undefined = ""): SessionClaims | null {
   const payload = verifySessionToken(session);
@@ -71,10 +70,6 @@ export async function getServerSessionPayload(): Promise<SessionPayload | null> 
 export async function getServerUserEmail(): Promise<string | null> {
   const session = await getServerSessionPayload();
   return session?.email ?? session?.user.email ?? null;
-}
-
-export function defaultSessionExpiry(): Date {
-  return new Date(Date.now() + SESSION_TTL_MS);
 }
 
 export const verifySession = cache(async () => {

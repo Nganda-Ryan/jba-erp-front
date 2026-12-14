@@ -82,14 +82,6 @@ export async function handleApi<T>(
       }
       return toServerActionPayload(apiFail(String(e.status), e.message));
     }
-    if (e instanceof Error) {
-      if (e.message.includes("AUTH_SECRET")) {
-        return toServerActionPayload(apiFail("CONFIG_AUTH_SECRET", "CONFIG_AUTH_SECRET"));
-      }
-      if (e.message.includes("BASE_URL")) {
-        return toServerActionPayload(apiFail("CONFIG_BASE_URL", "CONFIG_BASE_URL"));
-      }
-    }
     if (axios.isAxiosError(e)) {
       const rawBody = e.response?.data;
       const body =
@@ -103,6 +95,18 @@ export async function handleApi<T>(
       );
       const payload = apiFail(code, code ?? "", body?.details);
       return toServerActionPayload(payload);
+    }
+    if (e instanceof Error) {
+      if (e.message.includes("AUTH_SECRET")) {
+        return toServerActionPayload(apiFail("CONFIG_AUTH_SECRET", "CONFIG_AUTH_SECRET"));
+      }
+      if (e.message.includes("BASE_URL")) {
+        return toServerActionPayload(apiFail("CONFIG_BASE_URL", "CONFIG_BASE_URL"));
+      }
+      const detail = e.message.trim() || ErrorCode.INTERNAL_SERVER_ERROR;
+      return toServerActionPayload(
+        apiFail(ErrorCode.INTERNAL_SERVER_ERROR, detail),
+      );
     }
     return toServerActionPayload(
       apiFail(ErrorCode.INTERNAL_SERVER_ERROR, ErrorCode.INTERNAL_SERVER_ERROR),

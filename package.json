@@ -8,6 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "test": "node --import tsx --test src/lib/**/*.test.ts",
+    "test:login": "node scripts/test-login.mjs",
+    "test:login:remote": "node scripts/test-login.mjs --remote",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "deploy:staging": "opennextjs-cloudflare build && wrangler deploy --env staging",
     "deploy:prod": "opennextjs-cloudflare build && wrangler deploy",

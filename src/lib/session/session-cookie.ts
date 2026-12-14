@@ -7,6 +7,12 @@ import { getAuthSecret } from "@/lib/env/server";
 import { SESSION_COOKIE_NAME } from "@/lib/session/verify-session-token";
 import type { SessionClaims, SessionPayload } from "@/types/authTypes";
 
+const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+export function defaultSessionExpiry(): Date {
+  return new Date(Date.now() + SESSION_TTL_MS);
+}
+
 function encodedKey() {
   return new TextEncoder().encode(getAuthSecret());
 }

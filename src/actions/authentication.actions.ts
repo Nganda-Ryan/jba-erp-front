@@ -2,11 +2,12 @@
 
 import { handleApi } from "@/lib/api/handle-api";
 import { getPostLoginRedirectPath } from "@/lib/routing/redirect-by-context";
-import { createSession, deleteSession } from "@/lib/session/session-cookie";
 import {
+  createSession,
   defaultSessionExpiry,
-  getServerSessionPayload,
-} from "@/lib/session";
+  deleteSession,
+} from "@/lib/session/session-cookie";
+import { getServerSessionPayload } from "@/lib/session";
 import { authenticationService } from "@/services/auth/authentication.service";
 import type { SessionPayload } from "@/types/authTypes";
 import type { MeResponseDto } from "@/types/dto/users/users.dto";

@@ -35,6 +35,15 @@ export function getApiErrorMessage(
     return t("errors.configBaseUrl", fallback);
   }
 
+  if (
+    code === ErrorCode.INTERNAL_SERVER_ERROR &&
+    response?.detail &&
+    response.detail !== ErrorCode.INTERNAL_SERVER_ERROR &&
+    !response.detail.startsWith("errors.")
+  ) {
+    return response.detail;
+  }
+
   if (code && isKnownErrorCode(code)) {
     return t(`errors.${code}`, fallback);
   }
