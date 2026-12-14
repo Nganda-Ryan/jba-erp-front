@@ -32,6 +32,28 @@ function toMeFromSession(
   };
 }
 
+function meFromSessionPayload(
+  session: NonNullable<Awaited<ReturnType<typeof getServerSessionPayload>>>,
+): MeResponseDto {
+  const user = session.user;
+  const roles =
+    session.user.roles.length > 0 ? session.user.roles : session.roles;
+  const roleAssignments =
+    user.roleAssignments?.length > 0
+      ? user.roleAssignments
+      : (session.roleAssignments ?? []);
+  return toMeFromSession(user, roles, roleAssignments);
+}
+
+/** Cookie JWT only — no HTTP. Use in the app shell so navigations stay instant. */
+export const getCachedAppUserFromCookie = cache(
+  async (): Promise<MeResponseDto | null> => {
+    const session = await getServerSessionPayload();
+    if (!session) return null;
+    return meFromSessionPayload(session);
+  },
+);
+
 export const getCachedAppUser = cache(async (): Promise<MeResponseDto | null> => {
   const session = await getServerSessionPayload();
   if (!session) return null;

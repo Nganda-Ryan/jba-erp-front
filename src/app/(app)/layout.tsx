@@ -1,26 +1,31 @@
-import type { ReactNode } from "react";
-
-export const instant = false;
+import { type ReactNode, Suspense } from "react";
 
 import { SidebarProvider } from "@/context/SidebarContext";
 import AppShell from "@/layout/AppShell";
-import { getCachedAppUser } from "@/lib/rbac/session-user";
-import { verifySession } from "@/lib/session";
-import { SessionUserHydrator } from "@/store/sessionUserStore";
+import { getCachedAppUserFromCookie } from "@/lib/rbac/session-user";
+import {
+  SessionUserAssign,
+  SessionUserProvider,
+} from "@/store/sessionUserStore";
 
-export default async function AppGroupLayout({
+async function SessionCookieSeed() {
+  const sessionUser = await getCachedAppUserFromCookie();
+  return <SessionUserAssign user={sessionUser} />;
+}
+
+export default function AppGroupLayout({
   children,
 }: {
   children: ReactNode;
 }) {
-  await verifySession();
-  const sessionUser = await getCachedAppUser();
-
   return (
-    <SessionUserHydrator user={sessionUser}>
+    <SessionUserProvider>
+      <Suspense fallback={null}>
+        <SessionCookieSeed />
+      </Suspense>
       <SidebarProvider>
         <AppShell>{children}</AppShell>
       </SidebarProvider>
-    </SessionUserHydrator>
+    </SessionUserProvider>
   );
 }

@@ -11,7 +11,7 @@ import type { SessionPayload } from "@/types/authTypes";
 
 export async function readPrivateSession(): Promise<SessionPayload | null> {
   "use cache: private";
-  cacheLife({ stale: 60 });
+  cacheLife({ stale: 300, revalidate: 3600 });
 
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;

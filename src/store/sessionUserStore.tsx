@@ -1,11 +1,20 @@
 "use client";
 
-import { createContext, useContext, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useLayoutEffect,
+  useState,
+  type ReactNode,
+} from "react";
 
 import type { MeResponseDto } from "@/types/dto/users/users.dto";
 import type { SessionUser } from "@/types/authTypes";
 
 const SessionUserContext = createContext<SessionUser | null>(null);
+const SessionUserDispatchContext = createContext<
+  (user: SessionUser | null) => void
+>(() => {});
 
 function toSessionUser(user: MeResponseDto): SessionUser {
   return {
@@ -27,18 +36,24 @@ function toSessionUser(user: MeResponseDto): SessionUser {
   };
 }
 
-export function SessionUserHydrator({
-  user,
-  children,
-}: {
-  user: MeResponseDto | null;
-  children: ReactNode;
-}) {
+export function SessionUserProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<SessionUser | null>(null);
   return (
-    <SessionUserContext.Provider value={user ? toSessionUser(user) : null}>
-      {children}
-    </SessionUserContext.Provider>
+    <SessionUserDispatchContext.Provider value={setUser}>
+      <SessionUserContext.Provider value={user}>
+        {children}
+      </SessionUserContext.Provider>
+    </SessionUserDispatchContext.Provider>
   );
+}
+
+/** Injects the cookie session into the client store without remounting the shell. */
+export function SessionUserAssign({ user }: { user: MeResponseDto | null }) {
+  const setUser = useContext(SessionUserDispatchContext);
+  useLayoutEffect(() => {
+    setUser(user ? toSessionUser(user) : null);
+  }, [setUser, user]);
+  return null;
 }
 
 export function useSessionUser() {
