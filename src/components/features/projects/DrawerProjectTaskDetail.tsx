@@ -35,21 +35,18 @@ import {
   taskStatusLabel,
 } from "@/lib/projects/task-format";
 import { formatShortDate } from "@/lib/utils";
-import type { EffectivePermissionLike } from "@/lib/permissions/effective-permission";
 import { useSessionUser } from "@/store/sessionUserStore";
 
 type DrawerProjectTaskDetailProps = {
   taskId: string | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  permissionsSnapshot: EffectivePermissionLike[];
 };
 
 export function DrawerProjectTaskDetail({
   taskId,
   open,
   onOpenChange,
-  permissionsSnapshot,
 }: DrawerProjectTaskDetailProps) {
   const session = useSessionUser();
   const detailQuery = useTask(taskId, open && Boolean(taskId));
@@ -57,7 +54,7 @@ export function DrawerProjectTaskDetail({
   const projectQuery = useProject(task?.projectId ?? "", open && Boolean(task?.projectId));
   const project = projectQuery.data?.error ? null : projectQuery.data?.data;
 
-  const canManage = useCanManageProject(project?.pmUserId, permissionsSnapshot);
+  const canManage = useCanManageProject(project?.pmUserId);
   const canWork = canWorkOnTask(task, session?.userId ?? "", canManage);
 
   const updateTask = useTaskUpdate(taskId ?? "");

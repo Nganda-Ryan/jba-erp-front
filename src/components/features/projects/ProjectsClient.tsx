@@ -22,7 +22,6 @@ import {
   projectNextPhase,
   projectTypeLabel,
 } from "@/lib/projects/project-format";
-import type { EffectivePermissionLike } from "@/lib/permissions/effective-permission";
 import {
   PROJECT_HEALTH_STATUSES,
   PROJECT_TYPES,
@@ -31,13 +30,9 @@ import {
   type ProjectTypeDto,
 } from "@/types/dto/projects/projects.dto";
 
-type ProjectsClientProps = {
-  permissionsSnapshot: EffectivePermissionLike[];
-};
-
-export function ProjectsClient({ permissionsSnapshot }: ProjectsClientProps) {
+export function ProjectsClient() {
   const router = useRouter();
-  const canWrite = useHasPermission("projects:write", permissionsSnapshot);
+  const canWrite = useHasPermission("projects:write");
   const [createOpen, setCreateOpen] = useState(false);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
@@ -218,7 +213,6 @@ export function ProjectsClient({ permissionsSnapshot }: ProjectsClientProps) {
           }}
           project={phaseProject}
           canWrite={canWrite}
-          permissionsSnapshot={permissionsSnapshot}
         />
       ) : null}
     </>

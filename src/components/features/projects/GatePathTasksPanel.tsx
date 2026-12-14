@@ -16,7 +16,6 @@ import { useGateTasks } from "@/hooks/useTasks";
 import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
 import { canWorkOnTask } from "@/lib/projects/task-access";
-import type { EffectivePermissionLike } from "@/lib/permissions/effective-permission";
 import { useSessionUser } from "@/store/sessionUserStore";
 import {
   taskStatusBadgeVariant,
@@ -33,36 +32,20 @@ export type GateTasksViewMode = "list" | "kanban";
 
 type GatePathTasksPanelProps = {
   gateId: string;
-  permissionsSnapshot: EffectivePermissionLike[];
   view?: GateTasksViewMode;
 };
 
 export function GatePathTasksPanel({
   gateId,
-  permissionsSnapshot,
   view = "list",
 }: GatePathTasksPanelProps) {
   if (view === "kanban") {
-    return (
-      <GatePathTasksKanban
-        key={gateId}
-        gateId={gateId}
-        permissionsSnapshot={permissionsSnapshot}
-      />
-    );
+    return <GatePathTasksKanban key={gateId} gateId={gateId} />;
   }
-  return (
-    <GatePathTasksList gateId={gateId} permissionsSnapshot={permissionsSnapshot} />
-  );
+  return <GatePathTasksList gateId={gateId} />;
 }
 
-function GatePathTasksList({
-  gateId,
-  permissionsSnapshot,
-}: {
-  gateId: string;
-  permissionsSnapshot: EffectivePermissionLike[];
-}) {
+function GatePathTasksList({ gateId }: { gateId: string }) {
   const session = useSessionUser();
   const [detailTaskId, setDetailTaskId] = useState<string | null>(null);
   const [editTaskId, setEditTaskId] = useState<string | null>(null);
@@ -84,7 +67,7 @@ function GatePathTasksList({
   const firstProjectId = tasks?.items?.[0]?.projectId ?? "";
   const projectQuery = useProject(firstProjectId, firstProjectId.length > 0);
   const project = projectQuery.data?.error ? null : projectQuery.data?.data;
-  const canManageProject = useCanManageProject(project?.pmUserId, permissionsSnapshot);
+  const canManageProject = useCanManageProject(project?.pmUserId);
 
   const listError =
     listQuery.data?.error === true
@@ -194,7 +177,6 @@ function GatePathTasksList({
         onOpenChange={(next) => {
           if (!next) setDetailTaskId(null);
         }}
-        permissionsSnapshot={permissionsSnapshot}
       />
       <DrawerProjectTaskEdit
         taskId={editTaskId}
@@ -202,7 +184,6 @@ function GatePathTasksList({
         onOpenChange={(next) => {
           if (!next) setEditTaskId(null);
         }}
-        permissionsSnapshot={permissionsSnapshot}
       />
     </div>
   );

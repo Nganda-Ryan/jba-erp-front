@@ -82,14 +82,9 @@ function sortedHolidays(
   );
 }
 
-export function WorkCalendarDetailRoute() {
+export function WorkCalendarDetailClient() {
   const params = useParams<{ id: string }>();
   const calendarId = typeof params.id === "string" ? params.id : "";
-  if (!calendarId) return null;
-  return <WorkCalendarDetailClient calendarId={calendarId} />;
-}
-
-export function WorkCalendarDetailClient({ calendarId }: { calendarId: string }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const tabParam = searchParams.get("tab");

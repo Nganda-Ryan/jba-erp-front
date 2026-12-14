@@ -10,10 +10,7 @@ import { t } from "@/i18n/t";
 import {
   hasAnyEffectivePermission,
   hasEffectivePermission,
-  type EffectivePermissionLike,
 } from "@/lib/permissions/effective-permission";
-
-export const EMPTY_EFFECTIVE_PERMISSIONS: EffectivePermissionLike[] = [];
 
 export function CatalogPageFallback() {
   return (

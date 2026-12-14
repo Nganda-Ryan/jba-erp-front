@@ -5,9 +5,9 @@ import { hasEffectivePermission } from "@/lib/permissions/effective-permission";
 export function canManageProject(
   permissionsSnapshot: readonly EffectivePermissionLike[],
   actorUserId: string | undefined,
-  pmUserId: string,
+  pmUserId: string | undefined,
 ): boolean {
   if (hasEffectivePermission(permissionsSnapshot, "projects:write")) return true;
-  if (!actorUserId) return false;
+  if (!actorUserId || !pmUserId) return false;
   return actorUserId === pmUserId;
 }

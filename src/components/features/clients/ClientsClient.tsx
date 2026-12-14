@@ -13,17 +13,12 @@ import { useHasPermission } from "@/hooks/useMyPermissions";
 import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
 import { formatClientHealthScore } from "@/lib/clients/client-format";
-import type { EffectivePermissionLike } from "@/lib/permissions/effective-permission";
 import { formatShortDate } from "@/lib/utils";
 import type { ClientDto } from "@/types/dto/clients/clients.dto";
 
-type ClientsClientProps = {
-  permissionsSnapshot: EffectivePermissionLike[];
-};
-
-export function ClientsClient({ permissionsSnapshot }: ClientsClientProps) {
+export function ClientsClient() {
   const router = useRouter();
-  const canWrite = useHasPermission("clients:write", permissionsSnapshot);
+  const canWrite = useHasPermission("clients:write");
   const [createOpen, setCreateOpen] = useState(false);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);

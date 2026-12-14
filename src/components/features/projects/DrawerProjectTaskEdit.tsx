@@ -41,7 +41,6 @@ import { getApiErrorMessage } from "@/lib/api/api-error-message";
 import { applyTaskFormApiErrors } from "@/lib/projects/task-form-api-errors";
 import { canWorkOnTask } from "@/lib/projects/task-access";
 import { taskStatusLabel } from "@/lib/projects/task-format";
-import type { EffectivePermissionLike } from "@/lib/permissions/effective-permission";
 import { useSessionUser } from "@/store/sessionUserStore";
 import {
   TASK_STATUSES,
@@ -59,14 +58,12 @@ type DrawerProjectTaskEditProps = {
   taskId: string | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  permissionsSnapshot: EffectivePermissionLike[];
 };
 
 export function DrawerProjectTaskEdit({
   taskId,
   open,
   onOpenChange,
-  permissionsSnapshot,
 }: DrawerProjectTaskEditProps) {
   const session = useSessionUser();
   const [discardOpen, setDiscardOpen] = useState(false);
@@ -74,7 +71,7 @@ export function DrawerProjectTaskEdit({
   const task = detailQuery.data?.error ? null : detailQuery.data?.data;
   const projectQuery = useProject(task?.projectId ?? "", open && Boolean(task?.projectId));
   const project = projectQuery.data?.error ? null : projectQuery.data?.data;
-  const canManageFields = useCanManageProject(project?.pmUserId, permissionsSnapshot);
+  const canManageFields = useCanManageProject(project?.pmUserId);
   const canChangeStatus = canWorkOnTask(task, session?.userId ?? "", canManageFields);
 
   const updateTask = useTaskUpdate(taskId ?? "");

@@ -54,7 +54,6 @@ import {
   projectPhaseLabel,
   projectPhaseRequiredDocumentLabel,
 } from "@/lib/projects/project-format";
-import type { EffectivePermissionLike } from "@/lib/permissions/effective-permission";
 import { LEGACY_PROJECT_FILE_NAME_LABEL_KEYS } from "@/lib/storage/attachment-entity-types";
 import {
   PROJECT_GATE_ATTACHMENT_ENTITY_TYPES,
@@ -96,7 +95,6 @@ type ProjectPhasePathProps = {
   projectId: string;
   phase: string | null;
   canWrite: boolean;
-  permissionsSnapshot: EffectivePermissionLike[];
   /** Persists step + Ressources/Tâches pane in `?pathPhase=&pathPane=` (project detail). */
   syncSearchParams?: boolean;
   initialStep?: "current" | "next";
@@ -573,7 +571,6 @@ type PhasePathGateDetailProps = {
   activeRequirements: ProjectPhaseRequirementsDto | null;
   onRequestUpload: (target: AttachmentUploadTarget) => void;
   onRequirementsInvalidate: (upload?: { entityType: string; entityId: string }) => void;
-  permissionsSnapshot: EffectivePermissionLike[];
   gateDetailTab: GateDetailTab;
   onGateDetailTabChange: (tab: GateDetailTab) => void;
 };
@@ -595,7 +592,6 @@ function PhasePathGateDetail({
   activeRequirements,
   onRequestUpload,
   onRequirementsInvalidate,
-  permissionsSnapshot,
   gateDetailTab,
   onGateDetailTabChange,
 }: PhasePathGateDetailProps) {
@@ -732,7 +728,6 @@ function PhasePathGateDetail({
         ) : gateForStep ? (
           <GatePathTasksPanel
             gateId={gateForStep.id}
-            permissionsSnapshot={permissionsSnapshot}
             view={gateTasksView}
           />
         ) : gateDetailTab === "tasks" ? (
@@ -756,7 +751,6 @@ export function ProjectPhasePath({
   projectId,
   phase,
   canWrite,
-  permissionsSnapshot,
   syncSearchParams = false,
   initialStep = "current",
 }: ProjectPhasePathProps) {
@@ -1019,7 +1013,6 @@ export function ProjectPhasePath({
               activeRequirements={activeRequirements}
               onRequestUpload={setAttachmentUpload}
               onRequirementsInvalidate={invalidateRequirements}
-              permissionsSnapshot={permissionsSnapshot}
               gateDetailTab={gateDetailTab}
               onGateDetailTabChange={setGateDetailTab}
             />

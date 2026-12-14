@@ -11,14 +11,10 @@ import { useAuthzActions } from "@/hooks/useAuthzPolicies";
 import { t } from "@/i18n/t";
 import { ABAC_ACTIONS_LIST_HREF } from "@/lib/abac/abac-routes";
 
-export function AbacActionDetailRoute() {
+export function AbacActionDetailClient() {
   const params = useParams<{ action: string }>();
   const action = typeof params.action === "string" ? params.action : "";
-  if (!action) return null;
-  return <AbacActionDetailClient actionCode={decodeURIComponent(action)} />;
-}
-
-export function AbacActionDetailClient({ actionCode }: { actionCode: string }) {
+  const actionCode = decodeURIComponent(action);
   const actionsQuery = useAuthzActions();
   const actions = actionsQuery.data?.error ? [] : actionsQuery.data?.data ?? [];
   const actionLabel = actions.find((item) => item.code === actionCode)?.label ?? actionCode;

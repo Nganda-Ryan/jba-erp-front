@@ -22,7 +22,6 @@ import { useCanManageProject } from "@/hooks/useCanManageProject";
 import { useClient } from "@/hooks/useClients";
 import { useProject } from "@/hooks/useProjects";
 import { t } from "@/i18n/t";
-import type { EffectivePermissionLike } from "@/lib/permissions/effective-permission";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
 import {
   formatProjectDays,
@@ -66,16 +65,10 @@ function ProjectInfoPanelSkeleton({ canWrite }: { canWrite: boolean }) {
   );
 }
 
-export function ProjectInfoPanel({
-  projectId,
-  permissionsSnapshot,
-}: {
-  projectId: string;
-  permissionsSnapshot: EffectivePermissionLike[];
-}) {
+export function ProjectInfoPanel({ projectId }: { projectId: string }) {
   const projectQuery = useProject(projectId);
   const project = projectQuery.data?.error ? null : projectQuery.data?.data;
-  const canWrite = useCanManageProject(project?.pmUserId, permissionsSnapshot);
+  const canWrite = useCanManageProject(project?.pmUserId);
   const clientQuery = useClient(project?.clientId);
   const error =
     projectQuery.data?.error === true

@@ -32,7 +32,6 @@ import { getApiErrorMessage } from "@/lib/api/api-error-message";
 import { canWorkOnTask } from "@/lib/projects/task-access";
 import { taskStatusLabel } from "@/lib/projects/task-format";
 import { cn, formatShortDate } from "@/lib/utils";
-import type { EffectivePermissionLike } from "@/lib/permissions/effective-permission";
 import {
   TASK_STATUSES,
   type TaskDto,
@@ -274,10 +273,9 @@ function KanbanColumn({
 
 type GatePathTasksKanbanProps = {
   gateId: string;
-  permissionsSnapshot: EffectivePermissionLike[];
 };
 
-export function GatePathTasksKanban({ gateId, permissionsSnapshot }: GatePathTasksKanbanProps) {
+export function GatePathTasksKanban({ gateId }: GatePathTasksKanbanProps) {
   const session = useSessionUser();
   const [detailTaskId, setDetailTaskId] = useState<string | null>(null);
   const [editTaskId, setEditTaskId] = useState<string | null>(null);
@@ -308,7 +306,7 @@ export function GatePathTasksKanban({ gateId, permissionsSnapshot }: GatePathTas
   const firstProjectId = items?.[0]?.projectId ?? "";
   const projectQuery = useProject(firstProjectId, Boolean(firstProjectId));
   const project = projectQuery.data?.error ? null : projectQuery.data?.data;
-  const canManageProject = useCanManageProject(project?.pmUserId, permissionsSnapshot);
+  const canManageProject = useCanManageProject(project?.pmUserId);
 
   const taskById = useMemo(() => {
     const map = new Map<string, TaskDto>();
@@ -431,7 +429,6 @@ export function GatePathTasksKanban({ gateId, permissionsSnapshot }: GatePathTas
         onOpenChange={(next) => {
           if (!next) setDetailTaskId(null);
         }}
-        permissionsSnapshot={permissionsSnapshot}
       />
       <DrawerProjectTaskEdit
         taskId={editTaskId}
@@ -439,7 +436,6 @@ export function GatePathTasksKanban({ gateId, permissionsSnapshot }: GatePathTas
         onOpenChange={(next) => {
           if (!next) setEditTaskId(null);
         }}
-        permissionsSnapshot={permissionsSnapshot}
       />
     </div>
   );

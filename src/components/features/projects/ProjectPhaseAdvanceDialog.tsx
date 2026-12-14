@@ -9,7 +9,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { t } from "@/i18n/t";
-import type { EffectivePermissionLike } from "@/lib/permissions/effective-permission";
 import type { ProjectDto } from "@/types/dto/projects/projects.dto";
 
 type ProjectPhaseAdvanceDialogProps = {
@@ -17,7 +16,6 @@ type ProjectPhaseAdvanceDialogProps = {
   onOpenChange: (open: boolean) => void;
   project: ProjectDto;
   canWrite: boolean;
-  permissionsSnapshot: EffectivePermissionLike[];
 };
 
 export function ProjectPhaseAdvanceDialog({
@@ -25,7 +23,6 @@ export function ProjectPhaseAdvanceDialog({
   onOpenChange,
   project,
   canWrite,
-  permissionsSnapshot,
 }: ProjectPhaseAdvanceDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -42,7 +39,6 @@ export function ProjectPhaseAdvanceDialog({
           projectId={project.id}
           phase={project.phase}
           canWrite={canWrite}
-          permissionsSnapshot={permissionsSnapshot}
           initialStep="next"
         />
       </DialogContent>

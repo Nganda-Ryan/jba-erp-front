@@ -15,18 +15,13 @@ import {
   taskStatusLabel,
 } from "@/lib/projects/task-format";
 import { formatShortDate } from "@/lib/utils";
-import type { EffectivePermissionLike } from "@/lib/permissions/effective-permission";
 import {
   TASK_STATUSES,
   type TaskDto,
   type TaskStatusDto,
 } from "@/types/dto/projects/tasks.dto";
 
-type MyTasksClientProps = {
-  permissionsSnapshot: EffectivePermissionLike[];
-};
-
-export function MyTasksClient({ permissionsSnapshot }: MyTasksClientProps) {
+export function MyTasksClient() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [statusFilter, setStatusFilter] = useState("");
@@ -137,7 +132,6 @@ export function MyTasksClient({ permissionsSnapshot }: MyTasksClientProps) {
         onOpenChange={(next) => {
           if (!next) setDetailTaskId(null);
         }}
-        permissionsSnapshot={permissionsSnapshot}
       />
     </>
   );

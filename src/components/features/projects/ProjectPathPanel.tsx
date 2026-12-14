@@ -6,8 +6,6 @@ import { useCanManageProject } from "@/hooks/useCanManageProject";
 import { useProject } from "@/hooks/useProjects";
 import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
-import type { EffectivePermissionLike } from "@/lib/permissions/effective-permission";
-
 function ProjectPathPanelSkeleton() {
   return (
     <div className="space-y-3" role="status" aria-label={t("projects.phasePath.loading")}>
@@ -21,16 +19,10 @@ function ProjectPathPanelSkeleton() {
   );
 }
 
-export function ProjectPathPanel({
-  projectId,
-  permissionsSnapshot,
-}: {
-  projectId: string;
-  permissionsSnapshot: EffectivePermissionLike[];
-}) {
+export function ProjectPathPanel({ projectId }: { projectId: string }) {
   const projectQuery = useProject(projectId);
   const project = projectQuery.data?.error ? null : projectQuery.data?.data;
-  const canWrite = useCanManageProject(project?.pmUserId, permissionsSnapshot);
+  const canWrite = useCanManageProject(project?.pmUserId);
   const error =
     projectQuery.data?.error === true
       ? getApiErrorMessage(projectQuery.data, t("projects.detail.loadError"))
@@ -55,7 +47,6 @@ export function ProjectPathPanel({
       projectId={project.id}
       phase={project.phase}
       canWrite={canWrite}
-      permissionsSnapshot={permissionsSnapshot}
       syncSearchParams
     />
   );

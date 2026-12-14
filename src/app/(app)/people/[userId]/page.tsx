@@ -1,5 +1,6 @@
 "use client";
 
+import { Suspense } from "react";
 import { useParams, useRouter } from "next/navigation";
 
 import PageBreadcrumb from "@/components/common/PageBreadcrumb";
@@ -26,6 +27,26 @@ function PeopleUserPageSkeleton() {
 }
 
 export default function PeopleUserPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex flex-col">
+          <PageBreadcrumb
+            pageTitle={t("people.user.pageTitle")}
+            pageDescription={t("people.user.pageDescription")}
+            trail={[{ label: t("people.title"), href: "/people" }]}
+            titleLoading
+          />
+          <PeopleUserPageSkeleton />
+        </div>
+      }
+    >
+      <PeopleUserPageBody />
+    </Suspense>
+  );
+}
+
+function PeopleUserPageBody() {
   const params = useParams();
   const router = useRouter();
   const userId = typeof params.userId === "string" ? params.userId : "";

@@ -18,20 +18,14 @@ export function useMyPermissions() {
   });
 }
 
-/** Live catalogue from the shared query, or the server snapshot until it resolves. */
-export function useEffectivePermissions(
-  snapshot?: readonly EffectivePermissionLike[],
-): readonly EffectivePermissionLike[] {
+export function useEffectivePermissions(): readonly EffectivePermissionLike[] {
   const query = useMyPermissions();
   if (query.data && !query.data.error && query.data.data) {
     return query.data.data.permissions;
   }
-  return snapshot ?? [];
+  return [];
 }
 
-export function useHasPermission(
-  code: string,
-  snapshot?: readonly EffectivePermissionLike[],
-): boolean {
-  return hasEffectivePermission(useEffectivePermissions(snapshot), code);
+export function useHasPermission(code: string): boolean {
+  return hasEffectivePermission(useEffectivePermissions(), code);
 }

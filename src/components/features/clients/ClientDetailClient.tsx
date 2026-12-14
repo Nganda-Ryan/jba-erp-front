@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { FolderKanban, Info, Pencil, Trash2 } from "lucide-react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { Suspense } from "react";
 import { toast } from "sonner";
 
 import { QueryTabNav } from "@/components/common/QueryTabNav";
@@ -20,11 +19,9 @@ import { useHasPermission } from "@/hooks/useMyPermissions";
 import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
 import { ErrorCode } from "@/lib/constants/error-codes.enum";
-import type { EffectivePermissionLike } from "@/lib/permissions/effective-permission";
 import type { ClientDto, ClientSummaryDto } from "@/types/dto/clients/clients.dto";
 
-const TAB_IDS = ["info", "projects"] as const;
-type ClientTabId = (typeof TAB_IDS)[number];
+type ClientTabId = "info" | "projects";
 
 function normalizeTab(value: string | null): ClientTabId {
   if (value === "projects") return value;
@@ -35,28 +32,26 @@ function isFullClient(client: ClientDto | ClientSummaryDto): client is ClientDto
   return "ownerId" in client;
 }
 
-function ClientDetailSkeleton() {
+export function ClientDetailSkeleton() {
   return (
-    <div className="space-y-3" role="status" aria-label={t("clients.detail.loading")}>
+    <div className="space-y-4" role="status" aria-label={t("clients.detail.loading")}>
+      <div className="space-y-2">
+        <Skeleton className="h-4 w-56" />
+        <Skeleton className="h-7 w-64" />
+      </div>
       <Skeleton className="h-10 w-full max-w-lg" />
       <Skeleton className="h-48 w-full" />
     </div>
   );
 }
 
-type ClientDetailBodyProps = {
-  clientId: string;
-  permissionsSnapshot: EffectivePermissionLike[];
-};
-
-function ClientDetailBody({
-  clientId,
-  permissionsSnapshot,
-}: ClientDetailBodyProps) {
+export function ClientDetailClient() {
+  const params = useParams<{ clientId: string }>();
+  const clientId = typeof params.clientId === "string" ? params.clientId : "";
   const router = useRouter();
   const searchParams = useSearchParams();
   const active = normalizeTab(searchParams.get("tab"));
-  const canWrite = useHasPermission("clients:write", permissionsSnapshot);
+  const canWrite = useHasPermission("clients:write");
   const clientQuery = useClient(clientId);
   const remove = useClientDelete();
   const [editOpen, setEditOpen] = useState(false);
@@ -65,15 +60,13 @@ function ClientDetailBody({
   const raw = clientQuery.data?.error ? null : clientQuery.data?.data;
   const client = raw ?? null;
   const fullClient = client && isFullClient(client) ? client : null;
-
   const error =
     clientQuery.data?.error === true
       ? getApiErrorMessage(clientQuery.data, t("clients.detail.loadError"))
       : clientQuery.isError
         ? t("clients.detail.loadError")
         : null;
-
-  const pageTitle = client?.name ?? t("clients.detail.pageTitle");
+  const missing = clientQuery.data?.code === ErrorCode.RESOURCE_NOT_FOUND;
 
   function goToList() {
     router.push("/projects/clients");
@@ -102,19 +95,6 @@ function ClientDetailBody({
     goToList();
   }
 
-  if (clientQuery.isPending) {
-    return <ClientDetailSkeleton />;
-  }
-
-  if (error || !client) {
-    const missing = clientQuery.data?.code === ErrorCode.RESOURCE_NOT_FOUND;
-    return (
-      <p className="text-sm text-destructive" role="alert">
-        {error ?? (missing ? t("clients.detail.notFound") : t("clients.detail.loadError"))}
-      </p>
-    );
-  }
-
   const tabs = [
     {
       id: "info" as const,
@@ -133,9 +113,10 @@ function ClientDetailBody({
   return (
     <div className="space-y-4">
       <PageBreadcrumb
-        pageTitle={pageTitle}
+        pageTitle={client?.name ?? t("clients.detail.pageTitle")}
+        titleLoading={clientQuery.isPending}
         pageDescription={
-          !isFullClient(client) ? t("clients.detail.restricted") : undefined
+          client && !isFullClient(client) ? t("clients.detail.restricted") : undefined
         }
         trailPlacement="top"
         trail={[
@@ -163,15 +144,25 @@ function ClientDetailBody({
         }
       />
 
-      <QueryTabNav
-        ariaLabel={t("clients.detail.tabs.aria")}
-        tabs={tabs}
-        activeId={active}
-        variant="detail"
-      />
-
-      {active === "info" ? <ClientInfoPanel client={client} /> : null}
-      {active === "projects" ? <ClientProjectsPanel clientId={clientId} /> : null}
+      {error || (!clientQuery.isPending && !client) ? (
+        <p className="text-sm text-destructive" role="alert">
+          {error ?? (missing ? t("clients.detail.notFound") : t("clients.detail.loadError"))}
+        </p>
+      ) : (
+        <>
+          <QueryTabNav
+            ariaLabel={t("clients.detail.tabs.aria")}
+            tabs={tabs}
+            activeId={active}
+            variant="detail"
+          />
+          {active === "info" && client ? <ClientInfoPanel client={client} /> : null}
+          {active === "info" && clientQuery.isPending ? (
+            <Skeleton className="h-48 w-full" />
+          ) : null}
+          {active === "projects" ? <ClientProjectsPanel clientId={clientId} /> : null}
+        </>
+      )}
 
       {fullClient && canWrite ? (
         <DrawerClientForm
@@ -192,33 +183,5 @@ function ClientDetailBody({
         onConfirm={confirmDelete}
       />
     </div>
-  );
-}
-
-type ClientDetailClientProps = {
-  clientId: string;
-  permissionsSnapshot: EffectivePermissionLike[];
-};
-
-export function ClientDetailRoute() {
-  const params = useParams<{ clientId: string }>();
-  const clientId = typeof params.clientId === "string" ? params.clientId : "";
-  if (!clientId) return null;
-  return (
-    <ClientDetailClient clientId={clientId} permissionsSnapshot={[]} />
-  );
-}
-
-export function ClientDetailClient({
-  clientId,
-  permissionsSnapshot,
-}: ClientDetailClientProps) {
-  return (
-    <Suspense fallback={<ClientDetailSkeleton />}>
-      <ClientDetailBody
-        clientId={clientId}
-        permissionsSnapshot={permissionsSnapshot}
-      />
-    </Suspense>
   );
 }

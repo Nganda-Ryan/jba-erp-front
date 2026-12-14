@@ -12,22 +12,13 @@ import { useCanManageProject } from "@/hooks/useCanManageProject";
 import { useProject, useProjectMembers } from "@/hooks/useProjects";
 import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
-import type { EffectivePermissionLike } from "@/lib/permissions/effective-permission";
 import { projectMemberRoleLabel } from "@/lib/projects/project-format";
 import type { ProjectMemberDto } from "@/types/dto/projects/projects.dto";
 
-type ProjectMembersPanelProps = {
-  projectId: string;
-  permissionsSnapshot: EffectivePermissionLike[];
-};
-
-export function ProjectMembersPanel({
-  projectId,
-  permissionsSnapshot,
-}: ProjectMembersPanelProps) {
+export function ProjectMembersPanel({ projectId }: { projectId: string }) {
   const projectQuery = useProject(projectId);
   const project = projectQuery.data?.error ? null : projectQuery.data?.data;
-  const canWrite = useCanManageProject(project?.pmUserId, permissionsSnapshot);
+  const canWrite = useCanManageProject(project?.pmUserId);
   const [createOpen, setCreateOpen] = useState(false);
   const membersQuery = useProjectMembers(projectId);
   const members = membersQuery.data?.error ? null : membersQuery.data?.data;

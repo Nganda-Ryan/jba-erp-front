@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { ChevronRight, Info, Milestone, MoreHorizontal, Pencil, Trash2, Users } from "lucide-react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { Suspense } from "react";
 import { toast } from "sonner";
 
 import PageBreadcrumb from "@/components/common/PageBreadcrumb";
@@ -29,11 +28,8 @@ import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
 import { ErrorCode } from "@/lib/constants/error-codes.enum";
 import { projectNextPhase } from "@/lib/projects/project-format";
-import type { EffectivePermissionLike } from "@/lib/permissions/effective-permission";
 
-const TAB_IDS = ["info", "path", "members"] as const;
-
-type ProjectTabId = (typeof TAB_IDS)[number];
+type ProjectTabId = "info" | "path" | "members";
 
 function normalizeTab(value: string | null): ProjectTabId {
   if (value === "path" || value === "members") return value;
@@ -41,21 +37,22 @@ function normalizeTab(value: string | null): ProjectTabId {
   return "info";
 }
 
-function ProjectDetailSkeleton() {
+export function ProjectDetailSkeleton() {
   return (
-    <div className="space-y-3" role="status" aria-label={t("projects.detail.loading")}>
+    <div className="space-y-4" role="status" aria-label={t("projects.detail.loading")}>
+      <div className="space-y-2">
+        <Skeleton className="h-4 w-56" />
+        <Skeleton className="h-7 w-64" />
+      </div>
       <Skeleton className="h-10 w-full max-w-lg" />
       <Skeleton className="h-48 w-full" />
     </div>
   );
 }
 
-type ProjectDetailBodyProps = {
-  projectId: string;
-  permissionsSnapshot: EffectivePermissionLike[];
-};
-
-function ProjectDetailBody({ projectId, permissionsSnapshot }: ProjectDetailBodyProps) {
+export function ProjectDetailClient() {
+  const params = useParams<{ projectId: string }>();
+  const projectId = typeof params.projectId === "string" ? params.projectId : "";
   const router = useRouter();
   const searchParams = useSearchParams();
   const active = normalizeTab(searchParams.get("tab"));
@@ -66,16 +63,14 @@ function ProjectDetailBody({ projectId, permissionsSnapshot }: ProjectDetailBody
   const [phaseAdvanceOpen, setPhaseAdvanceOpen] = useState(false);
 
   const project = projectQuery.data?.error ? null : projectQuery.data?.data;
-  const canManage = useCanManageProject(project?.pmUserId, permissionsSnapshot);
-
+  const canManage = useCanManageProject(project?.pmUserId);
   const error =
     projectQuery.data?.error === true
       ? getApiErrorMessage(projectQuery.data, t("projects.detail.loadError"))
       : projectQuery.isError
         ? t("projects.detail.loadError")
         : null;
-
-  const pageTitle = project?.name ?? t("projects.detail.pageTitle");
+  const missing = projectQuery.data?.code === ErrorCode.RESOURCE_NOT_FOUND;
 
   function goToList() {
     router.push("/projects");
@@ -104,19 +99,6 @@ function ProjectDetailBody({ projectId, permissionsSnapshot }: ProjectDetailBody
     goToList();
   }
 
-  if (projectQuery.isPending) {
-    return <ProjectDetailSkeleton />;
-  }
-
-  if (error || !project) {
-    const missing = projectQuery.data?.code === ErrorCode.RESOURCE_NOT_FOUND;
-    return (
-      <p className="text-sm text-destructive" role="alert">
-        {error ?? (missing ? t("projects.detail.notFound") : t("projects.detail.loadError"))}
-      </p>
-    );
-  }
-
   const tabs = [
     {
       id: "info" as const,
@@ -141,11 +123,12 @@ function ProjectDetailBody({ projectId, permissionsSnapshot }: ProjectDetailBody
   return (
     <div className="space-y-4">
       <PageBreadcrumb
-        pageTitle={pageTitle}
+        pageTitle={project?.name ?? t("projects.detail.pageTitle")}
+        titleLoading={projectQuery.isPending}
         trailPlacement="top"
         trail={[{ label: t("projects.breadcrumb.portfolio"), href: "/projects" }]}
         actions={
-          canManage ? (
+          canManage && project ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
@@ -179,35 +162,27 @@ function ProjectDetailBody({ projectId, permissionsSnapshot }: ProjectDetailBody
         }
       />
 
-      <QueryTabNav
-        ariaLabel={t("projects.detail.tabs.aria")}
-        tabs={tabs}
-        activeId={active}
-        variant="detail"
-      />
+      {error || (!projectQuery.isPending && !project) ? (
+        <p className="text-sm text-destructive" role="alert">
+          {error ?? (missing ? t("projects.detail.notFound") : t("projects.detail.loadError"))}
+        </p>
+      ) : (
+        <>
+          <QueryTabNav
+            ariaLabel={t("projects.detail.tabs.aria")}
+            tabs={tabs}
+            activeId={active}
+            variant="detail"
+          />
+          <div className="pt-5">
+            {active === "info" ? <ProjectInfoPanel projectId={projectId} /> : null}
+            {active === "path" ? <ProjectPathPanel projectId={projectId} /> : null}
+            {active === "members" ? <ProjectMembersPanel projectId={projectId} /> : null}
+          </div>
+        </>
+      )}
 
-      <div className="pt-5">
-        {active === "info" ? (
-          <ProjectInfoPanel
-            projectId={projectId}
-            permissionsSnapshot={permissionsSnapshot}
-          />
-        ) : null}
-        {active === "path" ? (
-          <ProjectPathPanel
-            projectId={projectId}
-            permissionsSnapshot={permissionsSnapshot}
-          />
-        ) : null}
-        {active === "members" ? (
-          <ProjectMembersPanel
-            projectId={projectId}
-            permissionsSnapshot={permissionsSnapshot}
-          />
-        ) : null}
-      </div>
-
-      {canManage ? (
+      {canManage && project ? (
         <DrawerProjectForm
           open={editOpen}
           project={project}
@@ -225,46 +200,14 @@ function ProjectDetailBody({ projectId, permissionsSnapshot }: ProjectDetailBody
         onConfirm={confirmDelete}
       />
 
-      {canManage && project.phase != null ? (
+      {canManage && project?.phase != null ? (
         <ProjectPhaseAdvanceDialog
           open={phaseAdvanceOpen}
           onOpenChange={setPhaseAdvanceOpen}
           project={project}
           canWrite={canManage}
-          permissionsSnapshot={permissionsSnapshot}
         />
       ) : null}
     </div>
-  );
-}
-
-type ProjectDetailClientProps = {
-  projectId: string;
-  permissionsSnapshot: EffectivePermissionLike[];
-};
-
-export function ProjectDetailRoute() {
-  const params = useParams<{ projectId: string }>();
-  const projectId = typeof params.projectId === "string" ? params.projectId : "";
-  if (!projectId) return null;
-  return (
-    <ProjectDetailClient
-      projectId={projectId}
-      permissionsSnapshot={[]}
-    />
-  );
-}
-
-export function ProjectDetailClient({
-  projectId,
-  permissionsSnapshot,
-}: ProjectDetailClientProps) {
-  return (
-    <Suspense fallback={<ProjectDetailSkeleton />}>
-      <ProjectDetailBody
-        projectId={projectId}
-        permissionsSnapshot={permissionsSnapshot}
-      />
-    </Suspense>
   );
 }
