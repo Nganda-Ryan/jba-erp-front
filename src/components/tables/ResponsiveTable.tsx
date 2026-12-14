@@ -46,8 +46,8 @@ export interface TableColumn<T> {
   filterKey?: string;
 }
 
-export function tableColumnFilterPlacement(
-  column: TableColumn<unknown>,
+export function tableColumnFilterPlacement<T>(
+  column: TableColumn<T>,
 ): TableColumnFilterPlacement {
   return column.filter?.placement ?? "column";
 }

@@ -87,20 +87,22 @@ export function RichTextEditor({
     );
   }
 
+  const activeEditor = editor;
+
   function toggleLink() {
-    if (editor.isActive("link")) {
-      editor.chain().focus().unsetLink().run();
+    if (activeEditor.isActive("link")) {
+      activeEditor.chain().focus().unsetLink().run();
       return;
     }
-    const previous = editor.getAttributes("link").href as string | undefined;
+    const previous = activeEditor.getAttributes("link").href as string | undefined;
     const url = window.prompt(t("richText.linkPrompt"), previous ?? "https://");
     if (url == null) return;
     const trimmed = url.trim();
     if (!trimmed) {
-      editor.chain().focus().unsetLink().run();
+      activeEditor.chain().focus().unsetLink().run();
       return;
     }
-    editor.chain().focus().extendMarkRange("link").setLink({ href: trimmed }).run();
+    activeEditor.chain().focus().extendMarkRange("link").setLink({ href: trimmed }).run();
   }
 
   return (
