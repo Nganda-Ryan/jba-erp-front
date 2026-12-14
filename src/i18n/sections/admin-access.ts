@@ -42,7 +42,7 @@ export const adminAccessMessages = {
   "admin.access.abac.editRule": "Modifier la règle",
   "admin.access.abac.history": "Historique",
   "admin.access.abac.deactivate": "Désactiver",
-  "admin.access.abac.activate": "Réactiver",
+  "admin.access.abac.activate": "Activer",
   "admin.access.abac.promote": "Appliquer",
   "admin.access.abac.loading": "Chargement des règles…",
   "admin.access.abac.loadError": "Impossible de charger les règles d’accès.",
@@ -128,7 +128,7 @@ export const adminAccessMessages = {
   "admin.access.toggle.deactivateTitle": "Désactiver cette règle ?",
   "admin.access.toggle.deactivateDescription":
     "Cette règle ne sera plus prise en compte. Les accès seront décidés sans elle.",
-  "admin.access.toggle.activateTitle": "Réactiver cette règle ?",
+  "admin.access.toggle.activateTitle": "Activer cette règle ?",
   "admin.access.toggle.activateDescription":
     "Cette règle sera de nouveau prise en compte dans son état actuel (observation ou en vigueur).",
   "admin.access.toggle.confirm": "Continuer",

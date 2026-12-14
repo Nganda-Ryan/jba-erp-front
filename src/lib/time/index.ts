@@ -2,7 +2,10 @@ export {
   addBusinessDays,
   compareBusinessDates,
   isBusinessDate,
+  isBusinessDateOnOrAfter,
+  isValidInclusiveBusinessDateRange,
   parseBusinessDateParts,
+  todayBusinessDateInTimeZone,
 } from "./business-date";
 export {
   formatBusinessDate,

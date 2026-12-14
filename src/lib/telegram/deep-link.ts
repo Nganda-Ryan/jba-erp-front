@@ -1,4 +1,4 @@
-const DEFAULT_BOT_USERNAME = "JbaDigitalBot";
+const DEFAULT_BOT_USERNAME = "jba_hermes_notifier_bot";
 
 /** Construit le deep link t.me à partir du jeton (jamais stocké hors mémoire locale). */
 export function buildTelegramDeepLink(token: string): string {

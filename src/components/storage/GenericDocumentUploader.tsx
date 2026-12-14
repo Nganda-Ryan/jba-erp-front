@@ -66,6 +66,8 @@ export type GenericDocumentUploaderProps = {
   replaceAttachmentId?: string | null;
   accept?: Accept;
   onUploaded?: (attachment: AttachmentDto) => void;
+  /** When several codes apply (ex. projet), the user picks the `entityType` in the dialog. */
+  entityTypeOptions?: Option[];
 };
 
 function fileNameForBatchItem(baseName: string, file: File, index: number, total: number): string {
@@ -95,10 +97,23 @@ export function GenericDocumentUploader({
   replaceAttachmentId,
   accept = DEFAULT_DOCUMENT_UPLOAD_ACCEPT,
   onUploaded,
+  entityTypeOptions,
 }: GenericDocumentUploaderProps) {
-  const hideDocumentType = entityTypesWithoutDocumentType.includes(entityType);
-  const showDocumentTypeField = !hideDocumentType;
-  const showFileNameField = hideDocumentType && allowCustomFileName;
+  const entityTypeOptionCount = entityTypeOptions?.length ?? 0;
+  const usingEntityTypeList = entityTypeOptionCount > 0;
+  const showAttachmentEntityTypePicker = entityTypeOptionCount >= 2;
+
+  const [attachmentEntityType, setAttachmentEntityType] = useState(
+    () => entityTypeOptions?.[0]?.value ?? entityType,
+  );
+  const activeEntityType = usingEntityTypeList
+    ? (attachmentEntityType || entityTypeOptions![0]!.value)
+    : entityType;
+
+  const hideDocumentType = entityTypesWithoutDocumentType.includes(activeEntityType);
+  const showDocumentTypeField = !hideDocumentType && !usingEntityTypeList;
+  const showFileNameField =
+    allowCustomFileName && (hideDocumentType || usingEntityTypeList);
   const isReplace = Boolean(replaceAttachmentId);
   const effectiveMaxFiles = isReplace ? 1 : Math.max(1, maxFileCount);
 
@@ -114,12 +129,14 @@ export function GenericDocumentUploader({
 
   if (open && !hydratedOpen) {
     setHydratedOpen(true);
+    setAttachmentEntityType(entityTypeOptions?.[0]?.value ?? entityType);
     if (showDocumentTypeField && initialTypeCode) {
       setTypeCode(initialTypeCode);
       setTypeLabel(initialTypeLabel ?? null);
     }
   } else if (!open && hydratedOpen) {
     setHydratedOpen(false);
+    setAttachmentEntityType(entityTypeOptions?.[0]?.value ?? entityType);
     setTypeCode("");
     setTypeLabel(null);
     setFileLogicalName("");
@@ -129,7 +146,7 @@ export function GenericDocumentUploader({
   const loadTypeOptions =
     open && showDocumentTypeField && typeMode === "options" && Boolean(fetchTypeOptions);
   const typeOptionsQuery = useQuery({
-    queryKey: ["attachments", "document-types", entityType] as const,
+    queryKey: ["attachments", "document-types", activeEntityType] as const,
     queryFn: async (): Promise<Option[]> => {
       const items = await fetchTypeOptions!("");
       return items.map((item) => ({
@@ -147,11 +164,11 @@ export function GenericDocumentUploader({
   const optionsLoading = loadTypeOptions && typeOptionsQuery.isPending;
 
   const { mutateAsync: upload, isPending: isUploading } = useAttachmentUpload(
-    entityType,
+    activeEntityType,
     entityId,
   );
   const { mutateAsync: replace, isPending: isReplacing } = useAttachmentReplace(
-    entityType,
+    activeEntityType,
     entityId,
   );
 
@@ -164,16 +181,22 @@ export function GenericDocumentUploader({
   const overrideFileName = fileNameOverride?.trim() ?? "";
 
   const resolvedBaseFileName = useMemo(() => {
+    if (usingEntityTypeList && allowCustomFileName) {
+      const typed = fileLogicalName.trim();
+      if (typed) return typed;
+      return overrideFileName;
+    }
     if (hideDocumentType) {
       if (allowCustomFileName) {
         const typed = fileLogicalName.trim();
         if (typed) return typed;
         return overrideFileName;
       }
-      return presetFileName;
+      return presetFileName || overrideFileName;
     }
     return typeCode.trim();
   }, [
+    usingEntityTypeList,
     hideDocumentType,
     allowCustomFileName,
     fileLogicalName,
@@ -182,19 +205,42 @@ export function GenericDocumentUploader({
     typeCode,
   ]);
 
+  const filePickerEnabled = useMemo(() => {
+    if (!entityId) return false;
+    if (showAttachmentEntityTypePicker && !activeEntityType) return false;
+    if (showDocumentTypeField && !lockType && !hasType) return false;
+    return true;
+  }, [
+    entityId,
+    showAttachmentEntityTypePicker,
+    activeEntityType,
+    showDocumentTypeField,
+    lockType,
+    hasType,
+  ]);
+
   const metadataReady = useMemo(() => {
+    if (showAttachmentEntityTypePicker && !activeEntityType) {
+      return false;
+    }
+    if (showFileNameField) {
+      return fileLogicalName.trim().length > 0 || overrideFileName.length > 0;
+    }
     if (hideDocumentType) {
       if (allowCustomFileName) {
         return fileLogicalName.trim().length > 0 || overrideFileName.length > 0;
       }
-      return presetFileName.length > 0;
+      return presetFileName.length > 0 || overrideFileName.length > 0;
     }
     return lockType || hasType;
   }, [
-    hideDocumentType,
-    allowCustomFileName,
+    showAttachmentEntityTypePicker,
+    activeEntityType,
+    showFileNameField,
     fileLogicalName,
     overrideFileName,
+    hideDocumentType,
+    allowCustomFileName,
     presetFileName,
     lockType,
     hasType,
@@ -204,11 +250,12 @@ export function GenericDocumentUploader({
   const slotsLeft = effectiveMaxFiles - files.length;
 
   const reset = useCallback(() => {
+    setAttachmentEntityType(entityTypeOptions?.[0]?.value ?? entityType);
     setTypeCode("");
     setTypeLabel(null);
     setFileLogicalName("");
     setFiles([]);
-  }, []);
+  }, [entityType, entityTypeOptions]);
 
   const handleClose = useCallback(
     (next: boolean) => {
@@ -263,7 +310,7 @@ export function GenericDocumentUploader({
     maxFiles: Math.max(slotsLeft, 0),
     maxSize: maxFileSizeBytes,
     multiple: effectiveMaxFiles > 1,
-    disabled: isBusy || !metadataReady || slotsLeft < 1,
+    disabled: isBusy || !filePickerEnabled || slotsLeft < 1,
     noClick: true,
     noKeyboard: true,
   });
@@ -345,11 +392,13 @@ export function GenericDocumentUploader({
     ? t("storage.documentUploader.titleReplace")
     : t("storage.documentUploader.titleLink");
 
-  const description = hideDocumentType
-    ? allowCustomFileName
-      ? t("storage.documentUploader.descriptionFileName")
-      : t("storage.documentUploader.descriptionFileOnly")
-    : t("storage.documentUploader.description");
+  const description = showAttachmentEntityTypePicker
+    ? t("storage.documentUploader.descriptionEntityTypeAndFileName")
+    : hideDocumentType
+      ? allowCustomFileName
+        ? t("storage.documentUploader.descriptionFileName")
+        : t("storage.documentUploader.descriptionFileOnly")
+      : t("storage.documentUploader.description");
 
   const sizeHint = t("storage.documentUploader.maxSizeHint", undefined, {
     max: formatUploadByteSize(maxFileSizeBytes),
@@ -364,6 +413,24 @@ export function GenericDocumentUploader({
         </DialogHeader>
 
         <div className="space-y-4 px-4 py-4">
+          {showAttachmentEntityTypePicker ? (
+            <div className="space-y-1.5">
+              <Label>{t("storage.documentUploader.entityTypeLabel")}</Label>
+              <Combobox
+                value={activeEntityType || null}
+                options={entityTypeOptions ?? []}
+                disabled={isBusy}
+                placeholder={t("storage.documentUploader.typePlaceholder")}
+                emptyMessage={t("storage.documentUploader.typeEmpty")}
+                popoverClassName="z-[100020]"
+                onChange={(value) => {
+                  setAttachmentEntityType(value);
+                  setFiles([]);
+                }}
+              />
+            </div>
+          ) : null}
+
           {showFileNameField ? (
             <div className="space-y-1.5">
               <Label htmlFor="document-logical-name">
@@ -421,9 +488,9 @@ export function GenericDocumentUploader({
               {...getRootProps()}
               className={cn(
                 "rounded-lg border border-dashed border-gray-400 px-4 py-5 text-center transition-colors",
-                isDragActive && metadataReady && slotsLeft > 0 && "border-primary bg-primary/5",
-                (!metadataReady || slotsLeft < 1) && "cursor-not-allowed opacity-60",
-                metadataReady &&
+                isDragActive && filePickerEnabled && slotsLeft > 0 && "border-primary bg-primary/5",
+                (!filePickerEnabled || slotsLeft < 1) && "cursor-not-allowed opacity-60",
+                filePickerEnabled &&
                   slotsLeft > 0 &&
                   !isDragActive &&
                   "border-border bg-muted/20 hover:border-primary/50",
@@ -444,7 +511,7 @@ export function GenericDocumentUploader({
                 <button
                   type="button"
                   className="text-primary underline-offset-2 hover:underline disabled:pointer-events-none disabled:opacity-50"
-                  disabled={!metadataReady || isBusy || slotsLeft < 1}
+                  disabled={!filePickerEnabled || isBusy || slotsLeft < 1}
                   onClick={(event) => {
                     event.stopPropagation();
                     openFilePicker();

@@ -3,9 +3,8 @@
 import { useState, type ReactNode } from "react";
 import { Send, UserRound } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { toast } from "sonner";
 
-import { DrawerCoupleTelegram } from "@/components/features/me/DrawerCoupleTelegram";
+import { MeTelegramSection } from "@/components/features/me/MeTelegramSection";
 import { MeHrConfidentialCard } from "@/components/features/me/MeHrConfidentialCard";
 import { OnboardingChecklist } from "@/components/features/people/OnboardingChecklist";
 import { DrawerScheduleProfile } from "@/components/features/people/DrawerScheduleProfile";
@@ -16,17 +15,14 @@ import {
   type SidenavItem,
 } from "@/components/layout/SidenavLayout";
 import { Button } from "@/components/ui/button";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDepartmentList } from "@/hooks/useDepartments";
 import { useCompetencyPoleList } from "@/hooks/useCompetencyPoles";
-import { useMe, useUnlinkTelegram } from "@/hooks/useMe";
+import { useMe } from "@/hooks/useMe";
 import { useScheduleProfile } from "@/hooks/useScheduleProfile";
-import { applyApiMutationError } from "@/hooks/useApiMutationError";
 import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
 import { ErrorCode } from "@/lib/constants/error-codes.enum";
-import { formatBusinessDateTime } from "@/lib/time";
 
 type MeTab = "info" | "telegram";
 
@@ -80,8 +76,6 @@ export function MeClient() {
 
   const [coupleOpen, setCoupleOpen] = useState(false);
   const [scheduleOpen, setScheduleOpen] = useState(false);
-  const [unlinkOpen, setUnlinkOpen] = useState(false);
-  const unlink = useUnlinkTelegram();
 
   const navItems: SidenavItem<MeTab>[] = [
     { id: "info", label: t("me.tab.info"), icon: UserRound },
@@ -96,21 +90,6 @@ export function MeClient() {
     router.replace(query ? `${pathname}?${query}` : pathname, {
       scroll: false,
     });
-  }
-
-  async function confirmUnlink() {
-    const toastId = toast.loading(t("me.telegram.unlinking"));
-    const res = await unlink.mutateAsync();
-    if (res.error) {
-      applyApiMutationError({
-        res,
-        fallbackMessage: t("me.telegram.unlinking"),
-        toastId,
-      });
-      return;
-    }
-    toast.success(t("me.telegram.unlinkedSuccess"), { id: toastId });
-    setUnlinkOpen(false);
   }
 
   if (meQuery.isPending) {
@@ -156,16 +135,6 @@ export function MeClient() {
     );
   }
 
-  const telegramLinked = Boolean(me.telegramLinkedAt);
-  const linkedLabel = me.telegramLinkedAt
-    ? t("me.telegram.linkedOn", undefined, {
-        date: formatBusinessDateTime(
-          me.telegramLinkedAt,
-          me.timezone ?? "UTC",
-        ),
-      })
-    : null;
-
   return (
     <>
       <SidenavLayout
@@ -182,20 +151,7 @@ export function MeClient() {
                 <RoleBadge key={role} roleCode={role} />
               ))}
             </div>
-          ) : telegramLinked ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setUnlinkOpen(true)}
-            >
-              {t("me.telegram.unlink")}
-            </Button>
-          ) : (
-            <Button type="button" size="sm" onClick={() => setCoupleOpen(true)}>
-              {t("me.telegram.couple")}
-            </Button>
-          )
+          ) : undefined
         }
       >
         {tab === "info" ? (
@@ -261,46 +217,18 @@ export function MeClient() {
             <MeHrConfidentialCard />
           </div>
         ) : (
-          <div className="max-w-xl space-y-3 text-sm">
-            {telegramLinked ? (
-              <>
-                <p>{linkedLabel}</p>
-                {me.telegramUsername ? (
-                  <p>
-                    <span className="text-muted-foreground">
-                      {t("me.telegram.username")} :{" "}
-                    </span>
-                    @{me.telegramUsername.replace(/^@/, "")}
-                  </p>
-                ) : null}
-              </>
-            ) : (
-              <>
-                <p className="font-medium">{t("me.telegram.unlinkedTitle")}</p>
-                <p className="text-muted-foreground">
-                  {t("me.telegram.unlinkedBody")}
-                </p>
-              </>
-            )}
-          </div>
+          <MeTelegramSection
+            me={me}
+            coupleOpen={coupleOpen}
+            onCoupleOpenChange={setCoupleOpen}
+          />
         )}
       </SidenavLayout>
 
-      <DrawerCoupleTelegram open={coupleOpen} onOpenChange={setCoupleOpen} />
       <DrawerScheduleProfile
         open={scheduleOpen}
         onOpenChange={setScheduleOpen}
         scheduleProfileId={me.org.scheduleProfileId}
-      />
-      <ConfirmDialog
-        open={unlinkOpen}
-        onOpenChange={setUnlinkOpen}
-        title={t("me.telegram.unlinkTitle")}
-        description={t("me.telegram.unlinkDescription")}
-        confirmLabel={t("me.telegram.unlinkConfirm")}
-        confirmVariant="destructive"
-        pending={unlink.isPending}
-        onConfirm={() => void confirmUnlink()}
       />
     </>
   );

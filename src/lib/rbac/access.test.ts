@@ -107,5 +107,6 @@ describe("ROUTE_ACCESS", () => {
     assert.ok(keys.includes("attendanceTeam"));
     assert.ok(keys.includes("timesheetsMonitoring"));
     assert.ok(keys.includes("adminSchedules"));
+    assert.ok(keys.includes("timePunchKiosk"));
   });
 });

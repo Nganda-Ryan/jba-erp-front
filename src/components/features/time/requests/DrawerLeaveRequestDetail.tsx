@@ -36,7 +36,7 @@ import {
 } from "@/lib/time";
 import { useSessionUser } from "@/store/sessionUserStore";
 
-type ConfirmKind = "approve" | "reject" | "cancel" | null;
+type ConfirmKind = "reject" | "cancel" | null;
 
 export function DrawerLeaveRequestDetail({
   open,
@@ -44,14 +44,23 @@ export function DrawerLeaveRequestDetail({
   requestId,
   canProxy,
   canDecideRole,
+  allowRequesterEdit = true,
   onEdit,
+  onApprove,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   requestId: string | null;
   canProxy: boolean;
   canDecideRole: boolean;
+  allowRequesterEdit?: boolean;
   onEdit?: (id: string) => void;
+  onApprove?: (request: {
+    id: string;
+    type: "LEAVE";
+    startDate: string;
+    endDate: string;
+  }) => void;
 }) {
   const session = useSessionUser();
   const detail = useLeaveRequest(requestId, open && Boolean(requestId));
@@ -68,37 +77,24 @@ export function DrawerLeaveRequestDetail({
   const canCancel = request
     ? canCancelLeaveRequest(request, currentUserId, canProxy)
     : false;
-  const canUpdate = request
-    ? canUpdateLeaveRequest(request, currentUserId, canProxy)
-    : false;
+  const canUpdate =
+    allowRequesterEdit && request
+      ? canUpdateLeaveRequest(request, currentUserId, canProxy)
+      : false;
 
-  async function runDecision(kind: "approve" | "reject") {
+  async function runReject() {
     if (!requestId) return;
-    const toastId = toast.loading(
-      kind === "approve"
-        ? t("leave.decision.approving")
-        : t("leave.decision.rejecting"),
-    );
-    const res = await decide.mutateAsync({
-      decision: kind === "approve" ? "APPROVED" : "REJECTED",
-    });
+    const toastId = toast.loading(t("leave.decision.rejecting"));
+    const res = await decide.mutateAsync({ decision: "REJECTED" });
     if (res.error) {
       applyApiMutationError({
         res,
-        fallbackMessage:
-          kind === "approve"
-            ? t("leave.decision.approving")
-            : t("leave.decision.rejecting"),
+        fallbackMessage: t("leave.decision.rejecting"),
         toastId,
       });
       return;
     }
-    toast.success(
-      kind === "approve"
-        ? t("leave.decision.approved")
-        : t("leave.decision.rejected"),
-      { id: toastId },
-    );
+    toast.success(t("leave.decision.rejected"), { id: toastId });
     setConfirm(null);
   }
 
@@ -242,7 +238,18 @@ export function DrawerLeaveRequestDetail({
                 >
                   {t("leave.requests.reject")}
                 </Button>
-                <Button type="button" onClick={() => setConfirm("approve")}>
+                <Button
+                  type="button"
+                  onClick={() => {
+                    if (!request || !onApprove) return;
+                    onApprove({
+                      id: request.id,
+                      type: "LEAVE",
+                      startDate: request.startDate,
+                      endDate: request.endDate,
+                    });
+                  }}
+                >
                   {t("leave.requests.approve")}
                 </Button>
               </>
@@ -252,15 +259,6 @@ export function DrawerLeaveRequestDetail({
       </Drawer>
 
       <ConfirmDialog
-        open={confirm === "approve"}
-        onOpenChange={(next) => !next && setConfirm(null)}
-        title={t("leave.decision.approveTitle")}
-        description={t("leave.decision.approveDescription")}
-        confirmLabel={t("leave.requests.approve")}
-        pending={decide.isPending}
-        onConfirm={() => void runDecision("approve")}
-      />
-      <ConfirmDialog
         open={confirm === "reject"}
         onOpenChange={(next) => !next && setConfirm(null)}
         title={t("leave.decision.rejectTitle")}
@@ -268,7 +266,7 @@ export function DrawerLeaveRequestDetail({
         confirmLabel={t("leave.requests.reject")}
         confirmVariant="destructive"
         pending={decide.isPending}
-        onConfirm={() => void runDecision("reject")}
+        onConfirm={() => void runReject()}
       />
       <ConfirmDialog
         open={confirm === "cancel"}

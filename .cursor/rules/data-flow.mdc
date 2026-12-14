@@ -11,9 +11,9 @@ Ordre obligatoire pour une nouvelle ressource API :
 2. **Service** `src/services/<domaine>/*.service.ts` : client Axios uniquement. Un fichier par ressource. **Pas** de `handleApi`.
 3. **Action** `src/actions/*.actions.ts` : Server Action, `handleApi(() => getX())`, retourne `ApiResponse<T>`. Pas de React Query ici.
 4. **Hook** `src/hooks/use*.ts` : TanStack Query, clés stables (`["departments", "list"]`). Invalide le domaine au `onSuccess` si `!res.error`. Ne pas `throw` une `ApiResponse` d’erreur.
-5. **Page** : lit le hook (`data?.data`, `data?.error`), rend l’UI.
+5. **Page / vue** : lit le hook (`data?.data`, `data?.error`), rend l’UI. **Jamais** d’import d’`*Action` dans un composant client.
 
-Le navigateur **ne** parle **pas** à Hono. Pas de `fetch` vers l’API dans un composant.
+Le navigateur **ne** parle **pas** à Hono. Pas de `fetch` vers l’API dans un composant. Pas de `useQueries` + `listXAction` dans le JSX : encapsuler dans `src/hooks/use*.ts`.
 
 ```
 page → hook → action → handleApi → service → API

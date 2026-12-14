@@ -19,6 +19,8 @@ export type RoleAssignmentListQueryDto = {
 
 export type CreateRoleAssignmentBodyDto = {
   roleId: string;
+  scopeType: RoleScopeType;
+  scopeId?: string | null;
   validFrom?: string;
   validTo?: string | null;
   replaceAssignmentId?: string;

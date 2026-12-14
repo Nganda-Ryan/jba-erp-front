@@ -16,10 +16,11 @@ export function buildSelectFilterOptions(
   filter: FilterOption,
   locale: "fr" | "en",
 ): { label: string; value: string }[] {
-  const allLabel = locale === "fr" ? "Tous" : "All";
+  const defaultAllLabel = locale === "fr" ? "Tous" : "All";
   if (isDateTableFilter(filter) || !filter.values?.length) {
-    return [{ value: "", label: allLabel }];
+    return [{ value: "", label: defaultAllLabel }];
   }
+  const allLabel = filter.allOptionLabel ?? defaultAllLabel;
   return [{ value: "", label: allLabel }, ...filter.values];
 }
 

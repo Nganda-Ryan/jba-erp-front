@@ -30,6 +30,7 @@ export const orgChartMessages: Record<string, string> = {
   "org.chart.searchEmpty": "Aucun résultat pour cette recherche.",
   "org.chart.loadError": "Impossible de charger l’organigramme.",
   "org.chart.errorRetry": "Réessayer",
+  "org.chart.mobile.openDepartment": "Fiche direction",
   "org.chart.unassigned": "Sans pôle",
   "org.chart.unassignedPeople": "Collaborateurs sans affectation",
   "org.chart.list.label": "Liste hiérarchique de l’organisation",

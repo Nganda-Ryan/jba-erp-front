@@ -4,7 +4,8 @@ import { handleApi } from "@/lib/api/handle-api";
 import {
   deleteCalendarHoliday,
   deleteWorkCalendar,
-  getCalendarHolidays,
+  getCalendarHolidaysAll,
+  getCalendarHolidaysPage,
   getWorkCalendar,
   getWorkCalendars,
   patchCalendarHoliday,
@@ -15,6 +16,8 @@ import {
 import type { ApiResponse } from "@/types/api-response";
 import type {
   CalendarHolidayDto,
+  CalendarHolidayListDto,
+  CalendarHolidayListQueryDto,
   CreateCalendarHolidayBodyDto,
   CreateWorkCalendarBodyDto,
   PatchCalendarHolidayBodyDto,
@@ -55,9 +58,16 @@ export async function deleteWorkCalendarAction(
 
 export async function findCalendarHolidaysAction(
   calendarId: string,
-  year: number,
+  query: CalendarHolidayListQueryDto,
 ): Promise<ApiResponse<CalendarHolidayDto[]>> {
-  return handleApi(() => getCalendarHolidays(calendarId, year));
+  return handleApi(() => getCalendarHolidaysAll(calendarId, query));
+}
+
+export async function findCalendarHolidaysPageAction(
+  calendarId: string,
+  query: CalendarHolidayListQueryDto,
+): Promise<ApiResponse<CalendarHolidayListDto>> {
+  return handleApi(() => getCalendarHolidaysPage(calendarId, query));
 }
 
 export async function createCalendarHolidayAction(

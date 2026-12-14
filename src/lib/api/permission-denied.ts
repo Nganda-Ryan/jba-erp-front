@@ -14,8 +14,14 @@ export function isPermissionDenied(
   );
 }
 
-/** Recharge les rôles session après un refus API (délégation récente, etc.). */
-export async function refreshAppSessionAfterDenied(refresh: () => void) {
+/** Recharge la session après un refus API (rôles, permissions catalogue). */
+export async function refreshAppSessionAfterDenied(
+  refresh: () => void,
+  onSessionRefreshed?: () => void,
+) {
   const result = await authRefreshSessionAction();
-  if (!result.error) refresh();
+  if (!result.error) {
+    onSessionRefreshed?.();
+    refresh();
+  }
 }

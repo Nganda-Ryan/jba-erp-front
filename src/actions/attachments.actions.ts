@@ -4,6 +4,7 @@ import { handleApi } from "@/lib/api/handle-api";
 import { ErrorCode } from "@/lib/constants/error-codes.enum";
 import {
   deleteAttachment,
+  getAttachmentEntityTypes,
   getAttachmentSignedUrl,
   getAttachments,
   patchAttachment,
@@ -13,9 +14,16 @@ import type { AttachmentListQueryDto } from "@/types/dto/attachments/attachments
 import type { ApiResponse } from "@/types/api-response";
 import type {
   AttachmentDto,
+  AttachmentEntityTypeDto,
   AttachmentListResponseDto,
   AttachmentSignedUrlDto,
 } from "@/types/dto/attachments/attachments.dto";
+
+export async function listAttachmentEntityTypesAction(): Promise<
+  ApiResponse<AttachmentEntityTypeDto[]>
+> {
+  return handleApi(() => getAttachmentEntityTypes());
+}
 
 export async function listAttachmentsAction(
   query: AttachmentListQueryDto,

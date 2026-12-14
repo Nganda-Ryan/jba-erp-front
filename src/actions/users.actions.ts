@@ -1,10 +1,14 @@
 "use server";
 
 import { handleApi } from "@/lib/api/handle-api";
+import { CATALOG_PERMISSION } from "@/lib/rbac/catalog-permission-codes";
+import { requireCatalogPermissionForAction } from "@/lib/rbac/require-catalog-permission-action";
 import { requireSomeRole } from "@/lib/rbac/require-role";
-import { USER_ACCOUNT_ADMIN_ROLES, USER_WRITE_ROLES } from "@/lib/rbac/roles";
+import { USER_ACCOUNT_ADMIN_ROLES } from "@/lib/rbac/roles";
 import {
+  getMyCompetencyPoleContext,
   getUser,
+  getUserCompetencyPoleContext,
   getUsers,
   getUsersMe,
   patchUser,
@@ -12,6 +16,7 @@ import {
   patchUserStatus,
   postUser,
 } from "@/services/users/users.service";
+import type { MyCompetencyPoleContextDto } from "@/types/dto/organization/competency-poles.dto";
 import type { ApiResponse } from "@/types/api-response";
 import type {
   CreateUserBodyDto,
@@ -25,8 +30,8 @@ import type {
   UserResponseDto,
 } from "@/types/dto/users/users.dto";
 
-async function assertUserWriteRole() {
-  await requireSomeRole(USER_WRITE_ROLES);
+async function assertUserWrite() {
+  await requireCatalogPermissionForAction(CATALOG_PERMISSION.usersWrite);
 }
 
 async function assertUserAccountAdminRole() {
@@ -49,6 +54,18 @@ export async function findMeAction(): Promise<ApiResponse<MeResponseDto>> {
   return handleApi(() => getUsersMe());
 }
 
+export async function findMyCompetencyPoleContextAction(): Promise<
+  ApiResponse<MyCompetencyPoleContextDto>
+> {
+  return handleApi(() => getMyCompetencyPoleContext());
+}
+
+export async function findUserCompetencyPoleContextAction(
+  userId: string,
+): Promise<ApiResponse<MyCompetencyPoleContextDto>> {
+  return handleApi(() => getUserCompetencyPoleContext(userId));
+}
+
 export async function createUserAction(
   body: CreateUserBodyDto,
 ): Promise<ApiResponse<UserResponseDto>> {
@@ -63,7 +80,7 @@ export async function updateUserAction(
   body: PatchUserBodyDto,
 ): Promise<ApiResponse<UserResponseDto>> {
   return handleApi(async () => {
-    await assertUserWriteRole();
+    await assertUserWrite();
     return patchUser(id, body);
   });
 }

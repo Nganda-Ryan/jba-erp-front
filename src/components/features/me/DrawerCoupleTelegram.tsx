@@ -17,7 +17,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { applyApiMutationError } from "@/hooks/useApiMutationError";
 import {
   invalidateMe,
-  useMe,
+  useTelegramLinkStatus,
   useTelegramLinkToken,
 } from "@/hooks/useMe";
 import { t } from "@/i18n/t";
@@ -79,15 +79,15 @@ export function DrawerCoupleTelegram({
     now > 0 &&
     now - memory.pollStartedAt < POLL_MAX_MS;
 
-  const meQuery = useMe({
+  const statusQuery = useTelegramLinkStatus({
     enabled: pollActive,
     refetchInterval: pollActive ? POLL_MS : false,
   });
 
   const linkedFromPoll = Boolean(
-    !meQuery.data?.error && meQuery.data?.data?.telegramLinkedAt,
+    !statusQuery.data?.error && statusQuery.data?.data?.linked,
   );
-  const showCoupled = memory.coupled || (pollActive && linkedFromPoll);
+  const showCoupled = memory.coupled || linkedFromPoll;
 
   const expiresMs = memory.link
     ? new Date(memory.link.expiresAt).getTime()
@@ -113,11 +113,12 @@ export function DrawerCoupleTelegram({
     if (res.error) {
       if (res.code === ErrorCode.TELEGRAM_ACCOUNT_ALREADY_LINKED) {
         setMemory({ ...emptyLinkMemory(), coupled: true });
-        invalidateMe(queryClient);
         if (!toastedCoupledRef.current) {
           toastedCoupledRef.current = true;
           toast.success(t("me.telegram.linkedSuccess"));
         }
+        await invalidateMe(queryClient);
+        onOpenChange(false);
         return;
       }
       if (res.code === ErrorCode.USER_INACTIVE) {
@@ -195,11 +196,16 @@ export function DrawerCoupleTelegram({
   }, [open, showCoupled, memory.link, isExpired]);
 
   useEffect(() => {
-    if (!pollActive || !linkedFromPoll || toastedCoupledRef.current) return;
+    if (!open || !linkedFromPoll || toastedCoupledRef.current) return;
     toastedCoupledRef.current = true;
-    invalidateMe(queryClient);
     toast.success(t("me.telegram.linkedSuccess"));
-  }, [pollActive, linkedFromPoll, queryClient]);
+    void invalidateMe(queryClient).then(() => {
+      generationIdRef.current += 1;
+      setMemory(emptyLinkMemory());
+      setNow(0);
+      onOpenChange(false);
+    });
+  }, [open, linkedFromPoll, queryClient, onOpenChange]);
 
   return (
     <Drawer open={open} onOpenChange={handleOpenChange}>
@@ -297,7 +303,7 @@ export function DrawerCoupleTelegram({
 
         <DrawerFooter className="flex-row justify-end gap-2">
           <Button type="button" variant="outline" onClick={closeDrawer}>
-            Fermer
+            {t("me.telegram.close")}
           </Button>
         </DrawerFooter>
       </DrawerContent>

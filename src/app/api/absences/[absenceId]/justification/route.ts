@@ -3,8 +3,6 @@ import { NextResponse } from "next/server";
 import { getAbsenceJustification } from "@/services/absence/absences.service";
 import { getServerUserEmail } from "@/lib/session";
 
-export const dynamic = "force-dynamic";
-
 type RouteContext = {
   params: Promise<{ absenceId: string }>;
 };

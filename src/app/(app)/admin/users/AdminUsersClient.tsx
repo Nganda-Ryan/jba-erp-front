@@ -9,13 +9,14 @@ import { DrawerCreateUser } from "./DrawerCreateUser";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { Can } from "@/components/auth/Can";
+import { CanCatalog } from "@/components/auth/CanCatalog";
 import { ResponsiveTable, type TableColumn } from "@/components/tables/ResponsiveTable";
 import { useUserList, useUserStatus } from "@/hooks/useUsers";
 import { t } from "@/i18n/t";
 import { applyApiMutationError } from "@/hooks/useApiMutationError";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
-import { roleLabel, USER_WRITE_ROLES } from "@/lib/rbac/roles";
+import { CATALOG_PERMISSION } from "@/lib/rbac/catalog-permission-codes";
+import { roleLabel } from "@/lib/rbac/roles";
 import type { UserResponseDto } from "@/types/dto/users/users.dto";
 
 function StatusToggle({
@@ -168,9 +169,9 @@ export function AdminUsersClient() {
             : "Création, consultation et activation."
       }
       actions={
-        <Can rolesAny={USER_WRITE_ROLES}>
+        <CanCatalog permission={CATALOG_PERMISSION.usersWrite}>
           <DrawerCreateUser />
-        </Can>
+        </CanCatalog>
       }
     >
       <ResponsiveTable

@@ -4,7 +4,6 @@ import { useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import { DrawerDepartmentDetail } from "@/components/features/organization/departments/DrawerDepartmentDetail";
-import { DrawerPoleDetail } from "@/components/features/organization/poles/DrawerPoleDetail";
 import { DrawerOrgMemberQuick } from "@/components/features/organization/chart/DrawerOrgMemberQuick";
 import { OrgChartFlow } from "@/components/features/organization/chart/OrgChartFlow";
 import { OrgChartListTree } from "@/components/features/organization/chart/OrgChartListTree";
@@ -41,7 +40,10 @@ export function OrganizationChartTab() {
   const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
   const [quickOpen, setQuickOpen] = useState(false);
   const [departmentDetailId, setDepartmentDetailId] = useState<string | null>(null);
-  const [poleDetailId, setPoleDetailId] = useState<string | null>(null);
+
+  function openPole(poleId: string) {
+    router.push(`/poles/${poleId}`);
+  }
 
   const index = useMemo(() => (source ? buildOrgIndex(source) : new Map()), [source]);
 
@@ -205,7 +207,7 @@ export function OrganizationChartTab() {
                 onToggleDepartment={toggleDepartment}
                 onTogglePole={togglePole}
                 onOpenDepartment={setDepartmentDetailId}
-                onOpenPole={setPoleDetailId}
+                onOpenPole={openPole}
                 onSelectMember={selectMember}
               />
             </div>
@@ -215,7 +217,6 @@ export function OrganizationChartTab() {
               highlightMemberIds={filtered?.highlightMemberIds ?? new Set()}
               selectedMemberId={selectedMemberId}
               onOpenDepartment={setDepartmentDetailId}
-              onOpenPole={setPoleDetailId}
               onSelectMember={selectMember}
             />
           </>
@@ -224,7 +225,7 @@ export function OrganizationChartTab() {
             tree={chartTree}
             index={index}
             onOpenDepartment={setDepartmentDetailId}
-            onOpenPole={setPoleDetailId}
+            onOpenPole={openPole}
             onSelectMember={selectMember}
           />
         ) : (
@@ -263,16 +264,6 @@ export function OrganizationChartTab() {
         onMissing={() => setDepartmentDetailId(null)}
       />
 
-      <DrawerPoleDetail
-        open={Boolean(poleDetailId)}
-        poleId={poleDetailId}
-        onOpenChange={(open) => {
-          if (!open) setPoleDetailId(null);
-        }}
-        onEdit={() => setPoleDetailId(null)}
-        onDeleted={() => setPoleDetailId(null)}
-        onMissing={() => setPoleDetailId(null)}
-      />
     </div>
   );
 }

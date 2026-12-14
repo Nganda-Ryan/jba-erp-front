@@ -62,7 +62,6 @@ export function Avatar({
 }: AvatarProps) {
   const imageUrl = src && isHttpUrl(src) ? src : null;
   const [failed, setFailed] = useState(false);
-  const showImage = Boolean(imageUrl) && !failed;
 
   const openPreview = (event: MouseEvent<HTMLButtonElement>) => {
     event.preventDefault();
@@ -73,7 +72,7 @@ export function Avatar({
 
   return (
     <div className={cn("relative shrink-0", SIZE_CLASS[size], className)}>
-      {showImage ? (
+      {imageUrl && !failed ? (
         <button
           type="button"
           onClick={openPreview}

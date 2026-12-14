@@ -2,6 +2,8 @@
 
 import type { UseFormSetError, FieldValues, Path } from "react-hook-form";
 import type { AppRouterInstance } from "next/dist/shared/lib/app-router-context.shared-runtime";
+import { useQueryClient } from "@tanstack/react-query";
+import { useCallback } from "react";
 import { toast } from "sonner";
 
 import {
@@ -24,6 +26,7 @@ type ApplyApiMutationErrorOptions<TFieldValues extends FieldValues> = {
   router?: Pick<AppRouterInstance, "push" | "refresh">;
   /** Retourne true si l’erreur est entièrement gérée (ex. messages métier RES_2003). */
   onDomainError?: (res: ApiResponse<unknown>) => boolean;
+  onSessionRefreshed?: () => void;
 };
 
 /**
@@ -37,6 +40,7 @@ export function applyApiMutationError<TFieldValues extends FieldValues>({
   setError,
   router,
   onDomainError,
+  onSessionRefreshed,
 }: ApplyApiMutationErrorOptions<TFieldValues>): boolean {
   if (!isApiError(res)) return false;
   if (onDomainError?.(res)) return true;
@@ -73,7 +77,7 @@ export function applyApiMutationError<TFieldValues extends FieldValues>({
       toast.error(message);
     }
     if (isPermissionDenied(res) && router) {
-      void refreshAppSessionAfterDenied(() => router.refresh());
+      void refreshAppSessionAfterDenied(() => router.refresh(), onSessionRefreshed);
     }
     return true;
   }
@@ -90,6 +94,23 @@ export function applyApiMutationError<TFieldValues extends FieldValues>({
     toast.error(message);
   }
   return true;
+}
+
+export function useApplyApiMutationError() {
+  const queryClient = useQueryClient();
+  return useCallback(
+    <TFieldValues extends FieldValues>(
+      options: ApplyApiMutationErrorOptions<TFieldValues>,
+    ) =>
+      applyApiMutationError({
+        ...options,
+        onSessionRefreshed: () => {
+          void queryClient.invalidateQueries({ queryKey: ["permissions", "me"] });
+          options.onSessionRefreshed?.();
+        },
+      }),
+    [queryClient],
+  );
 }
 
 export function applyApiMutationErrorOrBlockingMessage(

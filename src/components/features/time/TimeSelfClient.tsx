@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 
 import { ComingSoon } from "@/components/common/ComingSoon";
 import { QueryTabNav } from "@/components/common/QueryTabNav";
+import { PresenceSelfPanel } from "@/components/features/time/PresenceSelfPanel";
 import { LeaveRequestsPanel } from "@/components/features/time/requests/LeaveRequestsPanel";
 
 const TABS = [
@@ -15,12 +16,12 @@ const TABS = [
     icon: CalendarCheck,
     title: "Présence",
     description:
-      "Pointage du jour, historique, retards. Le « Bonjour » Telegram reste le canal ; le portail montre le détail.",
+      "Pointage du jour, historique, retards. Le détail se consulte ici après le scan au kiosque.",
   },
   {
     id: "requests",
     label: "Demandes",
-    href: "/time/me?tab=requests&type=leave",
+    href: "/time/me?tab=requests",
     icon: Inbox,
     title: "Congés, absences et télétravail",
     description:
@@ -54,6 +55,8 @@ export function TimeSelfClient() {
       <QueryTabNav ariaLabel="Personnel" tabs={TABS} activeId={active.id} />
       {active.id === "requests" ? (
         <LeaveRequestsPanel mode="self" />
+      ) : active.id === "presence" ? (
+        <PresenceSelfPanel />
       ) : (
         <ComingSoon title={active.title} description={active.description} />
       )}

@@ -19,7 +19,7 @@ import {
 } from "@/hooks/useAttachments";
 import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
-import { ATTACHMENT_ENTITY_TYPE_EMPLOYMENT_CONTRACT } from "@/lib/storage/attachment-entity-types";
+import { ATTACHMENT_ENTITY_TYPE_EMPLOYEE_CONTRACT } from "@/lib/storage/attachment-entity-types";
 import { openAttachmentFile } from "@/lib/storage/open-attachment-file";
 import { formatShortDate } from "@/lib/utils";
 
@@ -38,9 +38,9 @@ export function ContractFileSection({
   onAttach: () => void;
 }) {
   const [deleteTarget, setDeleteTarget] = useState<DeleteFileTarget | null>(null);
-  const files = useAttachmentList(ATTACHMENT_ENTITY_TYPE_EMPLOYMENT_CONTRACT, contractId, true);
+  const files = useAttachmentList(ATTACHMENT_ENTITY_TYPE_EMPLOYEE_CONTRACT, contractId, true);
   const deleteAttachment = useAttachmentDelete(
-    ATTACHMENT_ENTITY_TYPE_EMPLOYMENT_CONTRACT,
+    ATTACHMENT_ENTITY_TYPE_EMPLOYEE_CONTRACT,
     contractId,
   );
   const signedUrl = useAttachmentSignedUrl();

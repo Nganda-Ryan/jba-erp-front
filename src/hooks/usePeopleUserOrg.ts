@@ -8,6 +8,9 @@ import { useScheduleProfiles } from "@/hooks/useScheduleProfiles";
 import type { OrgMemberProfileDto } from "@/types/dto/organization/org-member-profile.dto";
 import type { UserResponseDto } from "@/types/dto/users/users.dto";
 
+/** Minimal user shape for org resolution (fiche people, onboarding, etc.). */
+export type PeopleUserOrgSource = Pick<UserResponseDto, "userId" | "org">;
+
 export type PeopleUserOrg = {
   profile: OrgMemberProfileDto | null;
   poleName: string | null;
@@ -18,7 +21,7 @@ export type PeopleUserOrg = {
   isForbidden: boolean;
 };
 
-export function usePeopleUserOrg(user: UserResponseDto): PeopleUserOrg {
+export function usePeopleUserOrg(user: PeopleUserOrgSource): PeopleUserOrg {
   const profileQuery = useOrgMemberProfile(user.userId);
   const polesQuery = useCompetencyPoleList();
   const departmentsQuery = useDepartmentList();

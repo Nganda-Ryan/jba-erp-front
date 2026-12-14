@@ -45,4 +45,6 @@ export type PatchLeaveRequestBodyDto = {
 
 export type LeaveDecisionBodyDto = {
   decision: "APPROVED" | "REJECTED";
+  startDate?: string;
+  endDate?: string;
 };

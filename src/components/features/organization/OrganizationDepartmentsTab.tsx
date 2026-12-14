@@ -5,12 +5,13 @@ import { Building2 } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 
-import { Can } from "@/components/auth/Can";
+import { CanCatalog } from "@/components/auth/CanCatalog";
 import {
   OrganizationDepartmentHeaderActions,
   OrganizationDepartmentHeaderTitle,
 } from "@/components/features/organization/departments/OrganizationDepartmentHeader";
 import { OrganizationDepartmentPanel } from "@/components/features/organization/departments/OrganizationDepartmentPanel";
+import { OrganizationDepartmentsTabSkeleton } from "@/components/features/organization/departments/OrganizationDepartmentsTabSkeleton";
 import { DrawerDepartmentForm } from "@/components/features/organization/departments/DrawerDepartmentForm";
 import { EmptyStatePanel } from "@/components/common/EmptyStatePanel";
 import { SidenavLayout, type SidenavItem } from "@/components/layout/SidenavLayout";
@@ -20,7 +21,7 @@ import { useDepartmentDelete, useDepartmentList } from "@/hooks/useDepartments";
 import { t } from "@/i18n/t";
 import { applyApiMutationError } from "@/hooks/useApiMutationError";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
-import { DEPARTMENT_WRITE_ROLES } from "@/lib/rbac/roles";
+import { CATALOG_PERMISSION } from "@/lib/rbac/catalog-permission-codes";
 import type { CompetencyPoleDto } from "@/types/dto/organization/competency-poles.dto";
 import type { DepartmentDto } from "@/types/dto/organization/departments.dto";
 
@@ -113,32 +114,17 @@ export function OrganizationDepartmentsTab() {
   }
 
   if (isPending) {
-    return (
-      <SidenavLayout
-        title={t("org.department.navTitle")}
-        items={[
-          {
-            id: "loading",
-            label: t("org.department.detail.loading"),
-            icon: Building2,
-          },
-        ]}
-        activeId="loading"
-        onActiveChange={() => undefined}
-      >
-        <p className="text-sm text-muted-foreground">{t("org.department.detail.loading")}</p>
-      </SidenavLayout>
-    );
+    return <OrganizationDepartmentsTabSkeleton />;
   }
 
   if (items.length === 0) {
     return (
       <EmptyStatePanel message={t("org.department.empty")}>
-        <Can rolesAny={DEPARTMENT_WRITE_ROLES}>
+        <CanCatalog permission={CATALOG_PERMISSION.departmentsWrite}>
           <Button type="button" onClick={openCreateDepartment}>
             {t("org.department.new")}
           </Button>
-        </Can>
+        </CanCatalog>
         {departmentFormOpen ? (
           <DrawerDepartmentForm
             key="create"
@@ -165,7 +151,9 @@ export function OrganizationDepartmentsTab() {
         activeId={selected?.id ?? items[0].id}
         onActiveChange={setSelectedDepartmentId}
         headerTitle={
-          selected ? <OrganizationDepartmentHeaderTitle department={selected} /> : undefined
+          selected ? (
+            <OrganizationDepartmentHeaderTitle departmentId={selected.id} />
+          ) : undefined
         }
         headerActions={
           selected ? (
@@ -187,16 +175,15 @@ export function OrganizationDepartmentsTab() {
           ) : null
         }
         sidebarHeader={
-          <Can rolesAny={DEPARTMENT_WRITE_ROLES}>
+          <CanCatalog permission={CATALOG_PERMISSION.departmentsWrite}>
             <Button type="button" size="sm" className="w-full" onClick={openCreateDepartment}>
               {t("org.department.new")}
             </Button>
-          </Can>
+          </CanCatalog>
         }
       >
         {selected ? (
           <OrganizationDepartmentPanel
-            key={selected.id}
             department={selected}
             formOpen={poleFormOpen}
             editingPole={editingPole}

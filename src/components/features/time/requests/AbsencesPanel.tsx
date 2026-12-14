@@ -52,7 +52,6 @@ export function AbsencesPanel({ mode }: { mode: Mode }) {
   const [detailId, setDetailId] = useState<string | null>(null);
 
   const canCreateForOthers = canProxyAbsenceCreate(assignments, roles);
-  const currentUserId = session?.userId ?? "";
   const timezone = session?.timezone ?? "UTC";
 
   const schedules = useScheduleProfiles();
@@ -231,8 +230,6 @@ export function AbsencesPanel({ mode }: { mode: Mode }) {
         key={formOpen ? "open" : "closed"}
         open={formOpen}
         onOpenChange={setFormOpen}
-        canCreateForOthers={canCreateForOthers}
-        currentUserId={currentUserId}
         presenceDeadline={presenceDeadline}
       />
 

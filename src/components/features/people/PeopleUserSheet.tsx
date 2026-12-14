@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { ClipboardCheck, Send, User, Wallet } from "lucide-react";
 
 import { QueryTabNav, type QueryTab } from "@/components/common/QueryTabNav";
-import { MeTelegramCard } from "@/components/features/me/MeTelegramCard";
+import { MeTelegramSection } from "@/components/features/me/MeTelegramSection";
 import { DrawerDesignateInterim } from "@/components/features/people/DrawerDesignateInterim";
 import { DrawerUserAccountForm } from "@/components/features/people/DrawerUserAccountForm";
 import { DrawerUserProfileForm } from "@/components/features/people/DrawerUserProfileForm";
@@ -14,9 +14,12 @@ import { PeopleInterimCard } from "@/components/features/people/PeopleInterimCar
 import { PeopleOnboardingTab } from "@/components/features/people/PeopleOnboardingTab";
 import { PeopleUserProfileTab } from "@/components/features/people/PeopleUserProfileTab";
 import { UserProfileHeader } from "@/components/features/people/UserProfileHeader";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useHasPermission } from "@/hooks/useMyPermissions";
+import { useMe } from "@/hooks/useMe";
 import { usePeopleUserOrg } from "@/hooks/usePeopleUserOrg";
 import { t } from "@/i18n/t";
+import { getApiErrorMessage } from "@/lib/api/api-error-message";
 import { cn } from "@/lib/utils";
 import { canPerform } from "@/lib/rbac/allowed-actions";
 import { parsePeopleUserTab } from "@/lib/people/people-user-tabs";
@@ -109,7 +112,7 @@ export function PeopleUserSheet({ user }: { user: UserResponseDto }) {
   const fillHeight = activeTab === "onboarding";
 
   return (
-    <div className={cn("flex flex-col gap-3 py-1", fillHeight && "min-h-0 flex-1")}>
+    <div className={cn("flex flex-col gap-2 py-1", fillHeight && "min-h-0 flex-1")}>
       <UserProfileHeader
         user={user}
         poleLabel={org.poleName}
@@ -122,12 +125,7 @@ export function PeopleUserSheet({ user }: { user: UserResponseDto }) {
         }
       />
 
-      <div
-        className={cn(
-          "rounded-lg border border-border bg-card p-4",
-          fillHeight && "flex min-h-0 flex-1 flex-col",
-        )}
-      >
+      <>
         <QueryTabNav
           variant="detail"
           ariaLabel={t("people.user.tabs.nav")}
@@ -159,21 +157,21 @@ export function PeopleUserSheet({ user }: { user: UserResponseDto }) {
           </>
         ) : null}
         {activeTab === "onboarding" ? (
-          <div className="mt-4 flex min-h-0 flex-1 flex-col">
+          <div className="flex min-h-0 flex-1 flex-col">
             <PeopleOnboardingTab user={user} className="min-h-0 flex-1" />
           </div>
         ) : null}
         {activeTab === "hr" ? (
-          <div className="mt-4">
+          <div className="">
             <PeopleContractsTab userId={user.userId} />
           </div>
         ) : null}
         {activeTab === "telegram" ? (
-          <div className="mt-4">
-            <MeTelegramCard />
+          <div className="">
+            <PeopleSelfTelegramTab />
           </div>
         ) : null}
-      </div>
+      </>
 
       <DrawerUserAccountForm
         key={user.userId}
@@ -200,4 +198,22 @@ export function PeopleUserSheet({ user }: { user: UserResponseDto }) {
       ) : null}
     </div>
   );
+}
+
+function PeopleSelfTelegramTab() {
+  const meQuery = useMe();
+  const me = meQuery.data?.error ? null : meQuery.data?.data;
+  if (meQuery.isPending) {
+    return <Skeleton className="h-32 w-full rounded-lg" />;
+  }
+  if (!me) {
+    return (
+      <p className="text-sm text-destructive" role="alert">
+        {meQuery.data?.error
+          ? getApiErrorMessage(meQuery.data, t("me.loadError"))
+          : t("me.loadError")}
+      </p>
+    );
+  }
+  return <MeTelegramSection me={me} />;
 }

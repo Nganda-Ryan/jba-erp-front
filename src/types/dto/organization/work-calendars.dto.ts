@@ -1,5 +1,7 @@
 /** Contrats alignés sur OpenAPI `work-calendars` / `holidays` (core-api). */
 
+import type { PaginationMetaDto } from "@/types/dto/users/users.dto";
+
 export type WeekdayCode =
   | "MON"
   | "TUE"
@@ -53,6 +55,22 @@ export type PatchCalendarHolidayBodyDto = {
   holidayDate?: string;
   label?: string;
   isWorkingOverride?: boolean;
+};
+
+export type CalendarHolidayListQueryDto = {
+  year?: number;
+  from?: string;
+  to?: string;
+  label?: string;
+  isWorkingOverride?: boolean;
+  page?: number;
+  limit?: number;
+  order?: "ASC" | "DESC";
+};
+
+export type CalendarHolidayListDto = {
+  items: CalendarHolidayDto[];
+  meta: PaginationMetaDto;
 };
 
 export const WEEKDAY_ORDER: readonly WeekdayCode[] = [

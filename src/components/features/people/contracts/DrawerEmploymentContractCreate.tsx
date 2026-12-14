@@ -25,7 +25,7 @@ import { useHasPermission } from "@/hooks/useMyPermissions";
 import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
 import { parseMoneyInput } from "@/lib/people/employment-contracts";
-import { ATTACHMENT_ENTITY_TYPE_EMPLOYMENT_CONTRACT } from "@/lib/storage/attachment-entity-types";
+import { ATTACHMENT_ENTITY_TYPE_EMPLOYEE_CONTRACT } from "@/lib/storage/attachment-entity-types";
 
 const DEFAULTS: EmploymentContractFormValues = {
   contractType: "CDI",
@@ -35,14 +35,12 @@ const DEFAULTS: EmploymentContractFormValues = {
   allowanceAmount: "",
 };
 
-export function DrawerEmploymentContractCreate({
-  open,
+function EmploymentContractCreateForm({
   userId,
-  onOpenChange,
+  onClose,
 }: {
-  open: boolean;
   userId: string;
-  onOpenChange: (open: boolean) => void;
+  onClose: () => void;
 }) {
   const create = useEmploymentContractCreate(userId);
   const canWriteSalary = useHasPermission("salary:write");
@@ -74,46 +72,64 @@ export function DrawerEmploymentContractCreate({
       const formData = new FormData();
       formData.append("file", file);
       const uploaded = await uploadAttachmentAction(
-        ATTACHMENT_ENTITY_TYPE_EMPLOYMENT_CONTRACT,
+        ATTACHMENT_ENTITY_TYPE_EMPLOYEE_CONTRACT,
         res.data.id,
         file.name,
         formData,
       );
       if (uploaded.error) {
         toast.error(getApiErrorMessage(uploaded, t("people.contracts.created")), { id: toastId });
-        onOpenChange(false);
+        onClose();
         return;
       }
     }
     toast.success(t("people.contracts.created"), { id: toastId });
-    onOpenChange(false);
+    onClose();
   });
+
+  return (
+    <form className="flex h-full min-h-0 flex-col" onSubmit={onSubmit}>
+      <DrawerHeader className="border-b border-border px-4">
+        <DrawerTitle>{t("people.contracts.new")}</DrawerTitle>
+      </DrawerHeader>
+      <ContractFormFields
+        control={control}
+        errors={errors}
+        contractType={contractType}
+        disabled={create.isPending}
+        canWriteSalary={canWriteSalary}
+      >
+        <ContractFilePicker file={file} onFileChange={setFile} disabled={create.isPending} />
+      </ContractFormFields>
+      <DrawerFooter className="flex-row justify-end gap-2 border-t border-border">
+        <Button type="button" variant="outline" onClick={onClose}>
+          {t("people.form.cancel")}
+        </Button>
+        <Button type="submit" disabled={create.isPending}>
+          {create.isPending ? t("people.form.saving") : t("people.contracts.save")}
+        </Button>
+      </DrawerFooter>
+    </form>
+  );
+}
+
+export function DrawerEmploymentContractCreate({
+  open,
+  userId,
+  onOpenChange,
+}: {
+  open: boolean;
+  userId: string;
+  onOpenChange: (open: boolean) => void;
+}) {
+  function close() {
+    onOpenChange(false);
+  }
 
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
       <DrawerContent className="data-[vaul-drawer-direction=right]:sm:max-w-md">
-        <form key={open ? "open" : "closed"} className="flex h-full min-h-0 flex-col" onSubmit={onSubmit}>
-          <DrawerHeader className="border-b border-border px-4">
-            <DrawerTitle>{t("people.contracts.new")}</DrawerTitle>
-          </DrawerHeader>
-          <ContractFormFields
-            control={control}
-            errors={errors}
-            contractType={contractType}
-            disabled={create.isPending}
-            canWriteSalary={canWriteSalary}
-          >
-            <ContractFilePicker file={file} onFileChange={setFile} disabled={create.isPending} />
-          </ContractFormFields>
-          <DrawerFooter className="flex-row justify-end gap-2 border-t border-border">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              {t("people.form.cancel")}
-            </Button>
-            <Button type="submit" disabled={create.isPending}>
-              {create.isPending ? t("people.form.saving") : t("people.contracts.save")}
-            </Button>
-          </DrawerFooter>
-        </form>
+        {open ? <EmploymentContractCreateForm userId={userId} onClose={close} /> : null}
       </DrawerContent>
     </Drawer>
   );

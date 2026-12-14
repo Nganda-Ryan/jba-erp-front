@@ -3,10 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Hash, Info, Layers, User, UserRound } from "lucide-react";
 import { toast } from "sonner";
 
 import { UserChip } from "@/components/features/organization/departments/UserChip";
-import { Can } from "@/components/auth/Can";
+import { CanCatalog } from "@/components/auth/CanCatalog";
+import { DetailCard, DetailFieldRow } from "@/components/cards/detail-ui";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -24,12 +26,11 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useDepartment, useDepartmentDelete } from "@/hooks/useDepartments";
-import { useCompetencyPoleList } from "@/hooks/useCompetencyPoles";
 import { t } from "@/i18n/t";
 import { applyApiMutationError } from "@/hooks/useApiMutationError";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
 import { ErrorCode } from "@/lib/constants/error-codes.enum";
-import { DEPARTMENT_WRITE_ROLES } from "@/lib/rbac/roles";
+import { CATALOG_PERMISSION } from "@/lib/rbac/catalog-permission-codes";
 import type { DepartmentDto } from "@/types/dto/organization/departments.dto";
 
 function polesDeleteBlockedHint(count: number): string {
@@ -54,11 +55,7 @@ export function DrawerDepartmentDetail({
 }) {
   const router = useRouter();
   const id = departmentId ?? "";
-  const departmentQuery = useDepartment(id);
-  const polesQuery = useCompetencyPoleList(
-    { departmentId: id },
-    id.length > 0,
-  );
+  const departmentQuery = useDepartment(id, open);
   const removeDepartment = useDepartmentDelete();
   const [confirmForId, setConfirmForId] = useState<string | null>(null);
   const reportedMissingFor = useRef<string | null>(null);
@@ -67,13 +64,10 @@ export function DrawerDepartmentDetail({
     departmentQuery.data?.error || !departmentQuery.data?.data
       ? null
       : departmentQuery.data.data;
-  const poles =
-    polesQuery.data?.error || !polesQuery.data?.data
-      ? []
-      : polesQuery.data.data;
+
+  const poles = department?.poles ?? [];
   const poleCount = poles.length;
-  const polesFailed = Boolean(polesQuery.data?.error) || polesQuery.isError;
-  const blocked = !polesQuery.isPending && !polesFailed && poleCount > 0;
+  const blocked = !departmentQuery.isPending && Boolean(department) && poleCount > 0;
   const confirmOpen = confirmForId === id && id.length > 0;
 
   useEffect(() => {
@@ -136,6 +130,9 @@ export function DrawerDepartmentDetail({
         ? t("errors.departments.unavailable")
         : null;
 
+  const deleteTargetName =
+    department?.name?.trim() || t("org.department.detail.selectedFallback");
+
   return (
     <>
       <Drawer
@@ -145,15 +142,17 @@ export function DrawerDepartmentDetail({
         }}
       >
         <DrawerContent className="data-[vaul-drawer-direction=right]:sm:max-w-md">
-          <DrawerHeader className="border-b border-border px-4">
-            <DrawerTitle>{t("org.department.detail.title")}</DrawerTitle>
-            <DrawerDescription>
+          <DrawerHeader className="gap-0 border-b border-border px-4 py-2.5">
+            <DrawerTitle className="truncate">
               {department?.name ?? t("org.department.detail.title")}
+            </DrawerTitle>
+            <DrawerDescription className="sr-only">
+              {t("org.department.detail.title")}
             </DrawerDescription>
           </DrawerHeader>
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
             {departmentQuery.isPending ? (
-              <p className="text-sm text-muted-foreground">
+              <p className="text-sm text-muted-foreground" role="status">
                 {t("org.department.detail.loading")}
               </p>
             ) : null}
@@ -164,46 +163,38 @@ export function DrawerDepartmentDetail({
               </p>
             ) : null}
             {department ? (
-              <dl className="grid gap-3 text-sm">
-                <div>
-                  <dt className="text-muted-foreground">Nom</dt>
-                  <dd>{department.name}</dd>
-                </div>
-                <div>
-                  <dt className="text-muted-foreground">Code</dt>
-                  <dd>
-                    <Badge variant="secondary">{department.code}</Badge>
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-muted-foreground">Chef de direction</dt>
-                  <dd>
-                    {department.headUserId ? (
-                      <UserChip userId={department.headUserId} />
+              <DetailCard title={t("org.department.detail.infoTitle")} icon={Info}>
+                <DetailFieldRow
+                  icon={UserRound}
+                  label={t("org.department.detail.field.name")}
+                  value={department.name}
+                />
+                <DetailFieldRow
+                  icon={Hash}
+                  label={t("org.department.detail.field.code")}
+                  value={<Badge variant="secondary">{department.code}</Badge>}
+                />
+                <DetailFieldRow
+                  icon={User}
+                  label={t("org.department.detail.field.head")}
+                  value={
+                    department.head ? (
+                      <UserChip user={{ fullName: department.head.fullName }} />
                     ) : (
-                      <span className="text-muted-foreground">
+                      <span className="text-sm text-muted-foreground">
                         {t("org.department.detail.headUnset")}
                       </span>
-                    )}
-                  </dd>
-                </div>
-              </dl>
+                    )
+                  }
+                />
+              </DetailCard>
             ) : null}
-            <section className="space-y-2">
-              <h3 className="text-sm font-medium">
-                {t("org.department.detail.polesTitle")}
-              </h3>
-              {polesQuery.isPending ? (
-                <p className="text-sm text-muted-foreground">
-                  {t("org.department.detail.polesLoading")}
-                </p>
-              ) : null}
-              {polesFailed ? (
-                <p className="text-sm text-destructive" role="alert">
-                  {t("org.department.detail.polesCheckFailed")}
-                </p>
-              ) : null}
-              {!polesQuery.isPending && !polesFailed && poles.length === 0 ? (
+            <DetailCard
+              title={t("org.department.detail.polesTitle")}
+              icon={Layers}
+              contentLayout="list"
+            >
+              {department && poles.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
                   {t("org.department.detail.polesEmpty")}
                 </p>
@@ -212,17 +203,19 @@ export function DrawerDepartmentDetail({
                 <ul className="divide-y divide-border">
                   {poles.map((pole) => (
                     <li key={pole.id} className="flex flex-col gap-1 py-2">
-                      <span className="inline-flex flex-wrap items-center gap-2">
-                        <span className="font-medium">{pole.name}</span>
+                      <Link
+                        href={`/poles/${pole.id}`}
+                        className="inline-flex flex-wrap items-center gap-2 font-medium hover:underline"
+                        onClick={close}
+                      >
+                        {pole.name}
                         <Badge variant="secondary">{pole.code}</Badge>
+                      </Link>
+                      <span className="text-sm text-muted-foreground">
+                        {pole.leadUserId
+                          ? t("org.department.detail.poleLeadAssigned")
+                          : t("org.department.detail.poleLeadUnset")}
                       </span>
-                      {pole.leadUserId ? (
-                        <UserChip userId={pole.leadUserId} />
-                      ) : (
-                        <span className="text-sm text-muted-foreground">
-                          {t("org.department.detail.poleLeadUnset")}
-                        </span>
-                      )}
                     </li>
                   ))}
                 </ul>
@@ -234,13 +227,13 @@ export function DrawerDepartmentDetail({
               >
                 {t("org.department.detail.polesTabLink")}
               </Link>
-            </section>
+            </DetailCard>
           </div>
           <DrawerFooter className="flex-row justify-end gap-2">
             <Button type="button" variant="outline" onClick={close}>
-              Fermer
+              {t("org.department.detail.close")}
             </Button>
-            <Can rolesAny={DEPARTMENT_WRITE_ROLES}>
+            <CanCatalog permission={CATALOG_PERMISSION.departmentsWrite}>
               <Button
                 type="button"
                 variant="outline"
@@ -249,14 +242,14 @@ export function DrawerDepartmentDetail({
                   if (department) onEdit(department);
                 }}
               >
-                Modifier
+                {t("org.department.detail.edit")}
               </Button>
               {blocked ? (
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <span className="inline-flex" tabIndex={0}>
                       <Button type="button" variant="destructive" disabled>
-                        Supprimer
+                        {t("org.department.detail.delete")}
                       </Button>
                     </span>
                   </TooltipTrigger>
@@ -268,13 +261,13 @@ export function DrawerDepartmentDetail({
                 <Button
                   type="button"
                   variant="destructive"
-                  disabled={polesQuery.isPending || removeDepartment.isPending}
+                  disabled={departmentQuery.isPending || removeDepartment.isPending}
                   onClick={() => setConfirmForId(id)}
                 >
-                  Supprimer
+                  {t("org.department.detail.delete")}
                 </Button>
               )}
-            </Can>
+            </CanCatalog>
           </DrawerFooter>
         </DrawerContent>
       </Drawer>
@@ -284,7 +277,9 @@ export function DrawerDepartmentDetail({
           if (!next) setConfirmForId(null);
         }}
         title={t("org.department.detail.deleteTitle")}
-        description={`La direction ${department?.name ?? "sélectionnée"} sera supprimée.`}
+        description={t("org.department.detail.deleteDescription", undefined, {
+          name: deleteTargetName,
+        })}
         confirmLabel={t("org.department.detail.deleteConfirm")}
         confirmVariant="destructive"
         pending={removeDepartment.isPending}

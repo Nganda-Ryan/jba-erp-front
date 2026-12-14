@@ -1,8 +1,8 @@
 "use server";
 
 import { handleApi } from "@/lib/api/handle-api";
-import { requireSomeRole } from "@/lib/rbac/require-role";
-import { ROLE } from "@/lib/rbac/roles";
+import { CATALOG_PERMISSION } from "@/lib/rbac/catalog-permission-codes";
+import { requireCatalogPermissionForAction } from "@/lib/rbac/require-catalog-permission-action";
 import {
   getAuthzActions,
   getAuthzPolicies,
@@ -29,10 +29,8 @@ import type {
   UpdatePolicyBodyDto,
 } from "@/types/dto/authz/authz-policies.dto";
 
-const POLICY_MANAGE_ROLES = [ROLE.SYS_ADMIN, ROLE.GERANT] as const;
-
 async function assertPolicyManage() {
-  await requireSomeRole(POLICY_MANAGE_ROLES);
+  await requireCatalogPermissionForAction(CATALOG_PERMISSION.policyManage);
 }
 
 export async function listAuthzActionsAction(): Promise<ApiResponse<AuthzActionDto[]>> {

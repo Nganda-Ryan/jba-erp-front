@@ -22,5 +22,11 @@ export interface MenuItem {
   requiredRolesAny?: readonly string[];
   /** Matrice ERP-38 (RESP_DIR scopé, délégations). */
   requiredAccess?: readonly RoleMatcher[];
+  /** Au moins une permission catalogue (OR), via `isSamePermissionCode`. */
+  requiredPermissionsAny?: readonly string[];
+  /** Avec `requiredPermissionsAny`, ouvre aussi aux N+1 (`ledUserIds`). */
+  allowWhenLead?: boolean;
+  /** Entrée `/time/team` : au moins un onglet présence / demandes / timesheets autorisé. */
+  requiredTimeTeamAccess?: boolean;
   children?: MenuItem[];
 }

@@ -13,15 +13,19 @@ import {
 } from "@/actions/users.actions";
 import {
   createTelegramLinkTokenAction,
+  getTelegramStatusAction,
   unlinkTelegramAction,
 } from "@/actions/telegram.actions";
 
 export const meQueryKey = ["me"] as const;
+export const telegramStatusQueryKey = ["telegram", "me"] as const;
 
-export function invalidateMe(queryClient: QueryClient) {
-  void queryClient.invalidateQueries({ queryKey: [...meQueryKey] });
-  void queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
-  void queryClient.invalidateQueries({ queryKey: ["telegram", "me"] });
+export async function invalidateMe(queryClient: QueryClient) {
+  await Promise.all([
+    queryClient.invalidateQueries({ queryKey: [...meQueryKey] }),
+    queryClient.invalidateQueries({ queryKey: ["auth", "me"] }),
+    queryClient.invalidateQueries({ queryKey: telegramStatusQueryKey }),
+  ]);
 }
 
 export function useMe(options?: {
@@ -39,6 +43,21 @@ export function useMe(options?: {
     },
     enabled: options?.enabled ?? true,
     refetchInterval: options?.refetchInterval,
+  });
+}
+
+export function useTelegramLinkStatus(options: {
+  enabled: boolean;
+  refetchInterval?: number | false;
+}) {
+  return useQuery({
+    queryKey: telegramStatusQueryKey,
+    queryFn: () => getTelegramStatusAction(),
+    enabled: options.enabled,
+    staleTime: 0,
+    refetchInterval: options.refetchInterval ?? false,
+    refetchIntervalInBackground: true,
+    refetchOnWindowFocus: "always",
   });
 }
 

@@ -75,11 +75,32 @@ export const workCalendarsMessages = {
 
   "schedules.detail.missing": "Calendrier introuvable.",
   "schedules.detail.edit": "Modifier",
+  "schedules.detail.actionsMenu": "Actions",
   "schedules.detail.year": "Année",
+  "schedules.detail.trailParent": "Horaires et Telegram",
+  "schedules.detail.tab.calendar": "Calendrier",
+  "schedules.detail.tab.exceptions": "Exceptions",
+  "schedules.detail.tabsAria": "Vues du calendrier de travail",
+  "schedules.detail.holidaysYearHint":
+    "Toutes les exceptions enregistrées pour cette année.",
+  "schedules.detail.exceptions.searchPlaceholder":
+    "Rechercher dans le libellé…",
+  "schedules.detail.exceptions.typeAll": "Tout",
+  "schedules.detail.exceptions.dateFrom": "Du",
+  "schedules.detail.exceptions.dateTo": "Au",
+  "schedules.detail.pageDescription":
+    "Jours travaillés, fériés et jours de rattrapage.",
+  "schedules.detail.holidaysRangeHint":
+    "Exceptions visibles sur la période filtrée",
+  "schedules.detail.calendar.today": "Aujourd'hui",
+  "schedules.detail.calendar.list": "Liste",
+  "schedules.detail.calendar.nonWorkingDay": "Jour non travaillé (modèle)",
   "schedules.detail.banner":
     "Une modification ne vaut que pour les calculs futurs. Les fériés se saisissent chaque année ; rien n’est préchargé.",
   "schedules.detail.holidaysTitle": "Jours fériés et rattrapages",
-  "schedules.detail.holidaysEmpty": "Aucune exception pour cette année.",
+  "schedules.detail.holidaysEmpty": "Aucune exception sur cette période.",
+  "schedules.detail.holidaysEmptyFeries": "Aucun férié",
+  "schedules.detail.holidaysEmptyCatchup": "Aucun rattrapage",
   "schedules.detail.holidaysLoadError":
     "Impossible de charger les exceptions.",
   "schedules.detail.col.date": "Date",
@@ -102,7 +123,12 @@ export const workCalendarsMessages = {
   "schedules.holiday.form.type": "Type",
   "schedules.holiday.form.typeHelp":
     "Férié : jour non travaillé. Rattrapage : jour normalement chômé qui devient travaillé.",
+  "schedules.holiday.form.kindHolidayHelp": "Jour non travaillé.",
+  "schedules.holiday.form.kindCatchupHelp":
+    "Jour normalement chômé qui devient travaillé.",
+  "schedules.holiday.form.calendarContext": "Calendrier concerné",
   "schedules.holiday.form.label": "Libellé",
+  "schedules.holiday.form.cancel": "Annuler",
   "schedules.holiday.form.labelRequired": "Le libellé est obligatoire.",
   "schedules.holiday.form.create": "Ajouter",
   "schedules.holiday.form.save": "Enregistrer",

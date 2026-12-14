@@ -1,8 +1,8 @@
 "use server";
 
 import { handleApi } from "@/lib/api/handle-api";
-import { requireSomeRole } from "@/lib/rbac/require-role";
-import { POLE_WRITE_ROLES } from "@/lib/rbac/roles";
+import { CATALOG_PERMISSION } from "@/lib/rbac/catalog-permission-codes";
+import { requireCatalogPermissionForAction } from "@/lib/rbac/require-catalog-permission-action";
 import {
   deleteCompetencyPole,
   getCompetencyPole,
@@ -12,14 +12,15 @@ import {
 } from "@/services/organization/competency-poles.service";
 import type { ApiResponse } from "@/types/api-response";
 import type {
+  CompetencyPoleDetailDto,
   CompetencyPoleDto,
   CompetencyPoleListQueryDto,
   CreateCompetencyPoleBodyDto,
   PatchCompetencyPoleBodyDto,
 } from "@/types/dto/organization/competency-poles.dto";
 
-async function assertPoleWriteRole() {
-  await requireSomeRole(POLE_WRITE_ROLES);
+async function assertPoleWrite() {
+  await requireCatalogPermissionForAction(CATALOG_PERMISSION.polesWrite);
 }
 
 export async function findAllCompetencyPolesAction(
@@ -30,7 +31,7 @@ export async function findAllCompetencyPolesAction(
 
 export async function findOneCompetencyPoleAction(
   id: string,
-): Promise<ApiResponse<CompetencyPoleDto>> {
+): Promise<ApiResponse<CompetencyPoleDetailDto>> {
   return handleApi(() => getCompetencyPole(id));
 }
 
@@ -38,7 +39,7 @@ export async function createCompetencyPoleAction(
   body: CreateCompetencyPoleBodyDto,
 ): Promise<ApiResponse<CompetencyPoleDto>> {
   return handleApi(async () => {
-    await assertPoleWriteRole();
+    await assertPoleWrite();
     return postCompetencyPole(body);
   });
 }
@@ -48,7 +49,7 @@ export async function updateCompetencyPoleAction(
   body: PatchCompetencyPoleBodyDto,
 ): Promise<ApiResponse<CompetencyPoleDto>> {
   return handleApi(async () => {
-    await assertPoleWriteRole();
+    await assertPoleWrite();
     return patchCompetencyPole(id, body);
   });
 }
@@ -57,7 +58,7 @@ export async function deleteCompetencyPoleAction(
   id: string,
 ): Promise<ApiResponse<{ id: string }>> {
   return handleApi(async () => {
-    await assertPoleWriteRole();
+    await assertPoleWrite();
     return deleteCompetencyPole(id);
   });
 }

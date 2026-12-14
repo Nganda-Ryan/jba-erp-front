@@ -1,14 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { CircleHelp } from "lucide-react";
 import { toast } from "sonner";
 
 import { applyAbsenceFormApiErrors } from "@/components/features/time/requests/absence-form-api-errors";
-import { PersonUserPicker } from "@/components/features/people/PersonUserPicker";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { DatePicker } from "@/components/ui/date-picker";
 import {
   Drawer,
   DrawerContent,
@@ -16,7 +16,6 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from "@/components/ui/drawer";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   Tooltip,
@@ -26,55 +25,57 @@ import {
 import { useAbsenceCreate } from "@/hooks/useAbsences";
 import { t } from "@/i18n/t";
 import { isRegieCollaborator } from "@/lib/absence/absence-actions";
-import { useSessionRoles } from "@/store/sessionUserStore";
+import {
+  isBusinessDateOnOrAfter,
+  isValidInclusiveBusinessDateRange,
+  todayBusinessDateInTimeZone,
+} from "@/lib/time";
+import { parseIsoDate } from "@/lib/utils";
+import { useSessionRoles, useSessionUser } from "@/store/sessionUserStore";
 
 type FormValues = {
   startDate: string;
   endDate: string;
-  userId: string | null;
 };
 
 export function DrawerAbsenceForm({
   open,
   onOpenChange,
-  canCreateForOthers,
-  currentUserId,
   presenceDeadline,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  canCreateForOthers: boolean;
-  currentUserId: string;
   presenceDeadline: string;
 }) {
+  const session = useSessionUser();
   const roles = useSessionRoles();
   const create = useAbsenceCreate();
   const [discardOpen, setDiscardOpen] = useState(false);
   const pending = create.isPending;
   const showRegieHelp = isRegieCollaborator(roles);
+  const todayYmd = todayBusinessDateInTimeZone(session?.timezone ?? "UTC");
+  const startMinDate = parseIsoDate(todayYmd);
 
   const {
-    register,
     control,
     handleSubmit,
     reset,
     setError,
+    getValues,
+    setValue,
     formState: { errors, isDirty },
   } = useForm<FormValues>({
     defaultValues: {
       startDate: "",
       endDate: "",
-      userId: canCreateForOthers ? currentUserId || null : null,
     },
   });
 
+  const startDate = useWatch({ control, name: "startDate" });
+
   function close() {
     onOpenChange(false);
-    reset({
-      startDate: "",
-      endDate: "",
-      userId: canCreateForOthers ? currentUserId || null : null,
-    });
+    reset({ startDate: "", endDate: "" });
   }
 
   function requestClose() {
@@ -87,18 +88,21 @@ export function DrawerAbsenceForm({
   }
 
   const onSubmit = handleSubmit(async (values) => {
-    const targetUserId = values.userId?.trim() || null;
-    const creatingForOther =
-      canCreateForOthers &&
-      Boolean(targetUserId) &&
-      Boolean(currentUserId) &&
-      targetUserId !== currentUserId;
+    if (!isBusinessDateOnOrAfter(values.startDate, todayYmd)) {
+      setError("startDate", { message: t("leave.form.startNotPast") });
+      return;
+    }
+    if (
+      !isValidInclusiveBusinessDateRange(values.startDate, values.endDate)
+    ) {
+      setError("endDate", { message: t("leave.form.endNotBeforeStart") });
+      return;
+    }
 
     const toastId = toast.loading(t("absence.form.creating"));
     const res = await create.mutateAsync({
       startDate: values.startDate,
       ...(values.endDate ? { endDate: values.endDate } : {}),
-      ...(creatingForOther && targetUserId ? { userId: targetUserId } : {}),
     });
 
     if (res.error) {
@@ -133,57 +137,75 @@ export function DrawerAbsenceForm({
             </DrawerHeader>
 
             <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4">
-              <p className="text-sm text-muted-foreground">
-                {t("absence.form.deadlineHelp", undefined, {
-                  deadline: presenceDeadline || "09:45",
-                })}
-              </p>
-              {showRegieHelp ? (
-                <p className="text-sm text-muted-foreground">
-                  {t("absence.form.regieHelp")}
-                </p>
-              ) : null}
-
-              {canCreateForOthers ? (
-                <div className="space-y-1.5">
-                  <div className="flex items-center gap-1.5">
-                    <Label>{t("absence.form.person")}</Label>
+              <div className="space-y-1.5">
+                <div className="flex items-center gap-1.5">
+                  <Label htmlFor="absence-start">
+                    <span className="text-destructive" aria-hidden>
+                      *
+                    </span>{" "}
+                    {t("absence.form.start")}
+                  </Label>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <button
+                        type="button"
+                        aria-label={t("absence.form.deadlineHelp", undefined, {
+                          deadline: presenceDeadline || "09:45",
+                        })}
+                      >
+                        <CircleHelp size={14} aria-hidden />
+                      </button>
+                    </TooltipTrigger>
+                    <TooltipContent className="z-[100010]">
+                      {t("absence.form.deadlineHelp", undefined, {
+                        deadline: presenceDeadline || "09:45",
+                      })}
+                    </TooltipContent>
+                  </Tooltip>
+                  {showRegieHelp ? (
                     <Tooltip>
                       <TooltipTrigger asChild>
                         <button
                           type="button"
-                          aria-label={t("absence.form.personHelp")}
+                          aria-label={t("absence.form.regieHelp")}
                         >
                           <CircleHelp size={14} aria-hidden />
                         </button>
                       </TooltipTrigger>
                       <TooltipContent className="z-[100010]">
-                        {t("absence.form.personHelp")}
+                        {t("absence.form.regieHelp")}
                       </TooltipContent>
                     </Tooltip>
-                  </div>
-                  <Controller
-                    name="userId"
-                    control={control}
-                    render={({ field }) => (
-                      <PersonUserPicker
-                        value={field.value}
-                        onChange={field.onChange}
-                      />
-                    )}
-                  />
+                  ) : null}
                 </div>
-              ) : null}
-
-              <div className="space-y-1.5">
-                <Label htmlFor="absence-start">{t("absence.form.start")}</Label>
-                <Input
-                  id="absence-start"
-                  type="date"
-                  aria-invalid={Boolean(errors.startDate)}
-                  {...register("startDate", {
+                <Controller
+                  name="startDate"
+                  control={control}
+                  rules={{
                     required: t("absence.form.startRequired"),
-                  })}
+                    validate: (value) =>
+                      isBusinessDateOnOrAfter(value, todayYmd) ||
+                      t("leave.form.startNotPast"),
+                  }}
+                  render={({ field }) => (
+                    <DatePicker
+                      id="absence-start"
+                      value={field.value}
+                      minDate={startMinDate}
+                      clearable={false}
+                      onChange={(value) => {
+                        field.onChange(value);
+                        const end = getValues("endDate");
+                        if (
+                          value &&
+                          end &&
+                          !isValidInclusiveBusinessDateRange(value, end)
+                        ) {
+                          setValue("endDate", "", { shouldValidate: true });
+                        }
+                      }}
+                    />
+                  )}
                 />
                 {errors.startDate ? (
                   <p className="text-sm text-destructive" role="alert">
@@ -209,7 +231,35 @@ export function DrawerAbsenceForm({
                     </TooltipContent>
                   </Tooltip>
                 </div>
-                <Input id="absence-end" type="date" {...register("endDate")} />
+                <Controller
+                  name="endDate"
+                  control={control}
+                  rules={{
+                    validate: (value, values) => {
+                      if (!value || !values.startDate) return true;
+                      return (
+                        isValidInclusiveBusinessDateRange(
+                          values.startDate,
+                          value,
+                        ) || t("leave.form.endNotBeforeStart")
+                      );
+                    },
+                  }}
+                  render={({ field }) => (
+                    <DatePicker
+                      id="absence-end"
+                      value={field.value}
+                      minDate={parseIsoDate(startDate) ?? startMinDate}
+                      onChange={field.onChange}
+                      clearable
+                    />
+                  )}
+                />
+                {errors.endDate ? (
+                  <p className="text-sm text-destructive" role="alert">
+                    {errors.endDate.message}
+                  </p>
+                ) : null}
               </div>
             </div>
 
@@ -220,7 +270,7 @@ export function DrawerAbsenceForm({
                 disabled={pending}
                 onClick={requestClose}
               >
-                Annuler
+                {t("leave.requests.cancel")}
               </Button>
               <Button type="submit" disabled={pending}>
                 {t("absence.form.create")}

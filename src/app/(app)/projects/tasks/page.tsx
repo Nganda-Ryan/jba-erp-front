@@ -1,17 +1,21 @@
-import { ComingSoon } from "@/components/common/ComingSoon";
-import PageBreadcrumb from "@/components/common/PageBreadcrumb";
+import { Suspense } from "react";
+
+import { RouteAccessFallback } from "@/components/auth/RouteAccessBoundary";
+import { MyTasksClient } from "@/components/features/projects/MyTasksClient";
+import { CATALOG_PERMISSION } from "@/lib/rbac/catalog-permission-codes";
+import { requireCatalogPermission } from "@/lib/rbac/require-catalog-permission";
+
+async function MyTasksContent() {
+  const permissionsSnapshot = await requireCatalogPermission(
+    CATALOG_PERMISSION.projectsRead,
+  );
+  return <MyTasksClient permissionsSnapshot={permissionsSnapshot} />;
+}
 
 export default function ProjectTasksPage() {
   return (
-    <>
-      <PageBreadcrumb
-        pageTitle="Mes tâches"
-        pageDescription="Rien ne se travaille hors de l’outil projet."
-      />
-      <ComingSoon
-        title="Mes tâches"
-        description="Tâches assignées, blocages > 2 h. API non disponible sur core-api."
-      />
-    </>
+    <Suspense fallback={<RouteAccessFallback />}>
+      <MyTasksContent />
+    </Suspense>
   );
 }

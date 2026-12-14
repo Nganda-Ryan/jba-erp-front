@@ -62,6 +62,7 @@ export function DrawerRoleAssignmentForm({
   function handleFormSubmit(values: FormValues) {
     const body: CreateRoleAssignmentBodyDto = {
       roleId: values.roleId,
+      scopeType: "GLOBAL",
     };
     void createMutation.mutateAsync(body).then((res) => {
       if (res.error) {

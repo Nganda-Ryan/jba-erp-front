@@ -1,6 +1,7 @@
 import "server-only";
 
 import { apiPrivate } from "@/lib/api/client";
+import type { MyCompetencyPoleContextDto } from "@/types/dto/organization/competency-poles.dto";
 import type {
   CreateUserBodyDto,
   MeResponseDto,
@@ -41,6 +42,22 @@ export async function getUser(id: string): Promise<UserResponseDto> {
 
 export async function getUsersMe(): Promise<MeResponseDto> {
   const { data } = await apiPrivate.get<MeResponseDto>("api/v1/users/me");
+  return data;
+}
+
+export async function getMyCompetencyPoleContext(): Promise<MyCompetencyPoleContextDto> {
+  const { data } = await apiPrivate.get<MyCompetencyPoleContextDto>(
+    "api/v1/users/me/competency-pole",
+  );
+  return data;
+}
+
+export async function getUserCompetencyPoleContext(
+  userId: string,
+): Promise<MyCompetencyPoleContextDto> {
+  const { data } = await apiPrivate.get<MyCompetencyPoleContextDto>(
+    `api/v1/users/${userId}/competency-pole`,
+  );
   return data;
 }
 

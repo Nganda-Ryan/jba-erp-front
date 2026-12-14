@@ -1,76 +1,113 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
-import { Info, Pencil, Plus } from "lucide-react";
+import { MoreHorizontal, Pencil, Plus } from "lucide-react";
+import { usePathname, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 
 import { Can } from "@/components/auth/Can";
 import PageBreadcrumb from "@/components/common/PageBreadcrumb";
+import { QueryTabNav, type QueryTab } from "@/components/common/QueryTabNav";
 import { DrawerHolidayForm } from "@/components/features/settings/schedules/DrawerHolidayForm";
 import { DrawerWorkCalendarForm } from "@/components/features/settings/schedules/DrawerWorkCalendarForm";
 import { HolidayExceptionCards } from "@/components/features/settings/schedules/HolidayExceptionCards";
-import {
-  todayBusinessDate,
-  WorkCalendarPeriodView,
-  type CalendarPeriodMode,
-} from "@/components/features/settings/schedules/WorkCalendarPeriodView";
+import { WorkCalendarExceptionsPanel } from "@/components/features/settings/schedules/WorkCalendarExceptionsPanel";
+import { WorkCalendarDetailSkeleton } from "@/components/features/settings/schedules/WorkCalendarDetailSkeleton";
 import { WorkingDaysPills } from "@/components/features/settings/schedules/WorkingDaysPills";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   useCalendarHolidayDelete,
-  useCalendarHolidays,
+  useCalendarHolidaysRange,
   useWorkCalendar,
+  type CalendarHolidayRange,
 } from "@/hooks/useWorkCalendars";
 import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
-import { ROLE } from "@/lib/rbac/roles";
-import {
-  addBusinessDays,
-  parseBusinessDateParts,
-} from "@/lib/time/business-date";
-import { weekStart } from "@/lib/time/week";
+import { hasSomeRole, ROLE } from "@/lib/rbac/roles";
+import { compareBusinessDates } from "@/lib/time/business-date";
+import { useSessionRoles } from "@/store/sessionUserStore";
+import type { ApiResponse } from "@/types/api-response";
 import type { CalendarHolidayDto } from "@/types/dto/organization/work-calendars.dto";
+
+import { todayBusinessDate } from "@/components/features/settings/schedules/WorkCalendarPeriodView";
+
+const WorkCalendarFullCalendar = dynamic(
+  () =>
+    import("@/components/features/settings/schedules/WorkCalendarFullCalendar").then(
+      (module) => module.WorkCalendarFullCalendar,
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div
+        className="min-h-28rem animate-pulse rounded-lg border border-border bg-muted/40"
+        role="status"
+        aria-label={t("layout.loading")}
+      />
+    ),
+  },
+);
 
 const SCHEDULE_WRITE_ROLES = [ROLE.SYS_ADMIN, ROLE.GERANT] as const;
 const EMPTY_HOLIDAYS: CalendarHolidayDto[] = [];
 
-function yearsForPeriod(mode: CalendarPeriodMode, anchor: string): number[] {
-  const parts = parseBusinessDateParts(anchor);
-  if (!parts) return [new Date().getFullYear()];
+type DetailTabId = "calendar" | "exceptions";
 
-  if (mode === "week") {
-    const start = weekStart(anchor);
-    const end = addBusinessDays(start, 6);
-    const startYear = parseBusinessDateParts(start)?.year ?? parts.year;
-    const endYear = parseBusinessDateParts(end)?.year ?? parts.year;
-    return startYear === endYear ? [startYear] : [startYear, endYear];
-  }
+function initialVisibleRange(): CalendarHolidayRange {
+  const anchor = todayBusinessDate();
+  const [year, month] = anchor.split("-").map(Number);
+  const lastDay = new Date(year, month, 0).getDate();
+  const monthStr = String(month).padStart(2, "0");
+  return {
+    from: `${year}-${monthStr}-01`,
+    to: `${year}-${monthStr}-${String(lastDay).padStart(2, "0")}`,
+  };
+}
 
-  if (mode === "quarter") {
-    const endMonth = parts.month + 2;
-    if (endMonth > 12) return [parts.year, parts.year + 1];
-    return [parts.year];
-  }
-
-  return [parts.year];
+function sortedHolidays(
+  data: ApiResponse<CalendarHolidayDto[]> | undefined,
+): CalendarHolidayDto[] {
+  if (!data || data.error || !data.data) return EMPTY_HOLIDAYS;
+  return [...data.data].sort((a, b) =>
+    compareBusinessDates(a.holidayDate, b.holidayDate),
+  );
 }
 
 export function WorkCalendarDetailClient({ calendarId }: { calendarId: string }) {
-  const [mode, setMode] = useState<CalendarPeriodMode>("month");
-  const [anchor, setAnchor] = useState(() => todayBusinessDate());
-  const years = yearsForPeriod(mode, anchor);
-  const primaryYear = years[0]!;
-  const secondaryYear = years[1] ?? null;
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const tabParam = searchParams.get("tab");
+  const activeTab: DetailTabId =
+    tabParam === "exceptions" ? "exceptions" : "calendar";
+
+  const roles = useSessionRoles();
+  const canWrite = hasSomeRole(roles, SCHEDULE_WRITE_ROLES);
+
+  const [visibleRange, setVisibleRange] =
+    useState<CalendarHolidayRange>(initialVisibleRange);
+
+  const listYear = Number.parseInt(visibleRange.from.slice(0, 4), 10);
 
   const calendarQuery = useWorkCalendar(calendarId);
-  const holidaysQuery = useCalendarHolidays(calendarId, primaryYear);
-  const nextYearQuery = useCalendarHolidays(
-    calendarId,
-    secondaryYear ?? primaryYear,
-    secondaryYear != null,
+  const calendarReady = Boolean(
+    calendarQuery.data?.data && !calendarQuery.data.error,
   );
+
+  const rangeHolidaysQuery = useCalendarHolidaysRange(
+    calendarId,
+    visibleRange,
+    calendarReady && activeTab === "calendar",
+  );
+
   const removeHoliday = useCalendarHolidayDelete();
 
   const calendar =
@@ -78,30 +115,25 @@ export function WorkCalendarDetailClient({ calendarId }: { calendarId: string })
       ? null
       : calendarQuery.data.data;
 
-  const holidays = useMemo(() => {
-    const map = new Map<string, CalendarHolidayDto>();
-    const primary =
-      holidaysQuery.data?.error || !holidaysQuery.data?.data
-        ? EMPTY_HOLIDAYS
-        : holidaysQuery.data.data;
-    for (const item of primary) map.set(item.id, item);
-    if (secondaryYear != null) {
-      const secondary =
-        nextYearQuery.data?.error || !nextYearQuery.data?.data
-          ? EMPTY_HOLIDAYS
-          : nextYearQuery.data.data;
-      for (const item of secondary) map.set(item.id, item);
-    }
-    return [...map.values()];
-  }, [
-    holidaysQuery.data,
-    nextYearQuery.data,
-    secondaryYear,
-  ]);
+  const rangeHolidays = useMemo(
+    () => sortedHolidays(rangeHolidaysQuery.data),
+    [rangeHolidaysQuery.data],
+  );
 
-  const holidaysForCards = useMemo(
-    () => holidays.filter((item) => item.holidayDate.startsWith(`${primaryYear}-`)),
-    [holidays, primaryYear],
+  const detailTabs = useMemo<readonly QueryTab[]>(
+    () => [
+      {
+        id: "calendar",
+        label: t("schedules.detail.tab.calendar"),
+        href: `${pathname}?tab=calendar`,
+      },
+      {
+        id: "exceptions",
+        label: t("schedules.detail.tab.exceptions"),
+        href: `${pathname}?tab=exceptions`,
+      },
+    ],
+    [pathname],
   );
 
   const [calendarFormOpen, setCalendarFormOpen] = useState(false);
@@ -121,13 +153,13 @@ export function WorkCalendarDetailClient({ calendarId }: { calendarId: string })
         ? t("schedules.detail.missing")
         : null;
 
-  const holidaysError =
-    holidaysQuery.data?.error === true
+  const rangeHolidaysError =
+    rangeHolidaysQuery.data?.error === true
       ? getApiErrorMessage(
-          holidaysQuery.data,
+          rangeHolidaysQuery.data,
           t("schedules.detail.holidaysLoadError"),
         )
-      : holidaysQuery.isError
+      : rangeHolidaysQuery.isError
         ? t("schedules.detail.holidaysLoadError")
         : null;
 
@@ -135,6 +167,24 @@ export function WorkCalendarDetailClient({ calendarId }: { calendarId: string })
     setEditingHoliday(null);
     setDefaultHolidayDate(ymd ?? null);
     setHolidayFormOpen(true);
+  }
+
+  function openEditHoliday(holiday: CalendarHolidayDto) {
+    setEditingHoliday(holiday);
+    setDefaultHolidayDate(null);
+    setHolidayFormOpen(true);
+  }
+
+  function handleDayPress(
+    ymd: string,
+    existing: CalendarHolidayDto | null,
+  ) {
+    if (!canWrite) return;
+    if (existing) {
+      openEditHoliday(existing);
+      return;
+    }
+    openCreateHoliday(ymd);
   }
 
   async function confirmDeleteHoliday() {
@@ -152,141 +202,157 @@ export function WorkCalendarDetailClient({ calendarId }: { calendarId: string })
     setDeleteHoliday(null);
   }
 
+  if (calendarQuery.isPending && !calendar) {
+    return <WorkCalendarDetailSkeleton />;
+  }
+
   const pageTitle = calendar?.code ?? t("schedules.calendars.title");
 
   return (
     <>
       <PageBreadcrumb
         pageTitle={pageTitle}
+        titleLoading={calendarQuery.isPending}
         pageDescription={
-          calendar?.name ?? "Jours travaillés, fériés et rattrapages."
+          calendar?.name ?? t("schedules.detail.pageDescription")
         }
+        descriptionLoading={calendarQuery.isPending}
         trail={[
           {
-            label: "Horaires & Telegram",
+            label: t("schedules.detail.trailParent"),
             href: "/admin/schedules?tab=calendars",
           },
         ]}
       />
 
       {loadError ? (
-        <p className="rounded-xl border border-border bg-card px-4 py-6 text-sm text-destructive">
+        <p
+          className="rounded-xl border border-border bg-card px-4 py-6 text-sm text-destructive"
+          role="alert"
+        >
           {loadError}
         </p>
       ) : null}
 
-      {!loadError && (calendarQuery.isPending || !calendar) ? (
-        <p className="text-sm text-muted-foreground">Chargement…</p>
-      ) : null}
-
       {!loadError && calendar ? (
         <div className="flex flex-col gap-3">
-          <div
-            role="status"
-            className="flex items-start gap-2 rounded-md border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-950 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-100 sm:text-sm"
-          >
-            <Info size={14} className="mt-0.5 shrink-0" aria-hidden />
-            <p>{t("schedules.detail.banner")}</p>
-          </div>
-
-          <Card size="sm" className="gap-0 py-0">
-            <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 border-b border-border px-3 py-2.5">
-              <div className="min-w-0 space-y-1.5">
-                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                  <CardTitle className="text-base font-bold tracking-tight">
-                    {calendar.code}
-                  </CardTitle>
-                  {calendar.name ? (
-                    <span className="text-sm text-muted-foreground">
-                      {calendar.name}
-                    </span>
-                  ) : null}
-                </div>
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">
-                  <span className="text-muted-foreground">
-                    {calendar.timezone}
-                  </span>
-                  <WorkingDaysPills days={calendar.workingDays} />
-                </div>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <Can rolesAny={SCHEDULE_WRITE_ROLES}>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">
+              <span className="text-muted-foreground">{calendar.timezone}</span>
+              <WorkingDaysPills days={calendar.workingDays} />
+            </div>
+            <Can rolesAny={SCHEDULE_WRITE_ROLES}>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
                   <Button
                     type="button"
+                    size="sm"
                     variant="outline"
-                    size="sm"
-                    onClick={() => setCalendarFormOpen(true)}
+                    className="shrink-0"
+                    aria-label={t("schedules.detail.actionsMenu")}
                   >
-                    <Pencil size={14} aria-hidden />
+                    <MoreHorizontal data-icon="inline-start" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="min-w-48">
+                  <DropdownMenuItem onSelect={() => setCalendarFormOpen(true)}>
+                    <Pencil aria-hidden />
                     {t("schedules.detail.edit")}
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    onClick={() => openCreateHoliday()}
-                  >
-                    <Plus size={14} aria-hidden />
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => openCreateHoliday()}>
+                    <Plus aria-hidden />
                     {t("schedules.detail.addHoliday")}
-                  </Button>
-                </Can>
-              </div>
-            </CardHeader>
-          </Card>
-
-          <div className="grid gap-3 lg:grid-cols-[minmax(14rem,20rem)_minmax(0,1fr)]">
-            <Card size="sm" className="min-w-0 gap-0 py-0">
-              <CardHeader className="border-b border-border px-3 py-2">
-                <CardTitle className="text-sm font-semibold">
-                  {t("schedules.detail.holidaysTitle")}
-                  <span className="ml-1 font-normal text-muted-foreground">
-                    {primaryYear}
-                  </span>
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="max-h-[34rem] overflow-y-auto p-2.5">
-                <HolidayExceptionCards
-                  holidays={holidaysForCards}
-                  isLoading={holidaysQuery.isPending}
-                  error={holidaysError}
-                  onEdit={(holiday) => {
-                    setEditingHoliday(holiday);
-                    setDefaultHolidayDate(null);
-                    setHolidayFormOpen(true);
-                  }}
-                  onDelete={setDeleteHoliday}
-                />
-              </CardContent>
-            </Card>
-
-            <Card size="sm" className="min-w-0 gap-0 py-0">
-              <CardHeader className="border-b border-border px-3 py-2">
-                <CardTitle className="text-sm font-semibold">
-                  {t("schedules.detail.yearView")}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="p-3">
-                <WorkCalendarPeriodView
-                  mode={mode}
-                  onModeChange={setMode}
-                  anchor={anchor}
-                  onAnchorChange={setAnchor}
-                  holidays={holidays}
-                  onDayClick={(ymd) => {
-                    const existing = holidays.find(
-                      (holiday) => holiday.holidayDate === ymd,
-                    );
-                    if (existing) {
-                      setEditingHoliday(existing);
-                      setDefaultHolidayDate(null);
-                      setHolidayFormOpen(true);
-                      return;
-                    }
-                    openCreateHoliday(ymd);
-                  }}
-                />
-              </CardContent>
-            </Card>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </Can>
           </div>
+
+          <QueryTabNav
+            ariaLabel={t("schedules.detail.tabsAria")}
+            tabs={detailTabs}
+            activeId={activeTab}
+            variant="detail"
+          />
+
+          {activeTab === "calendar" ? (
+            <>
+              <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(14rem,20rem)]">
+                <WorkCalendarFullCalendar
+                  calendar={calendar}
+                  holidays={rangeHolidays}
+                  holidaysLoading={rangeHolidaysQuery.isFetching}
+                  canWrite={canWrite}
+                  onVisibleRangeChange={(range) => {
+                    setVisibleRange((prev) =>
+                      prev.from === range.from && prev.to === range.to
+                        ? prev
+                        : range,
+                    );
+                  }}
+                  onDayPress={handleDayPress}
+                />
+
+                <Card
+                  size="sm"
+                  className="min-w-0 gap-0 border border-border py-0 shadow-none ring-0 lg:max-h-[40rem]"
+                >
+                  <CardHeader className="border-b border-border px-3 py-2">
+                    <CardTitle className="text-sm font-semibold">
+                      {t("schedules.detail.holidaysTitle")}
+                    </CardTitle>
+                    <p className="text-xs font-normal text-muted-foreground">
+                      {t("schedules.detail.holidaysRangeHint")}
+                    </p>
+                  </CardHeader>
+                  <CardContent className="max-h-[32rem] overflow-y-auto p-2.5">
+                    <HolidayExceptionCards
+                      holidays={rangeHolidays}
+                      isLoading={rangeHolidaysQuery.isPending}
+                      error={rangeHolidaysError}
+                      onEdit={openEditHoliday}
+                      onDelete={setDeleteHoliday}
+                    />
+                  </CardContent>
+                </Card>
+              </div>
+
+              <p className="inline-flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+                <span className="inline-flex items-center gap-1.5">
+                  <span
+                    className="size-2.5 rounded-sm bg-[var(--color-jba-orange)] ring-1 ring-[var(--color-warning-700)]"
+                    aria-hidden
+                  />
+                  {t("schedules.detail.type.holiday")}
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span
+                    className="size-2.5 rounded-sm bg-violet-600 ring-1 ring-violet-800 dark:bg-violet-700 dark:ring-violet-400"
+                    aria-hidden
+                  />
+                  {t("schedules.detail.type.catchup")}
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span
+                    className="size-2.5 rounded-sm bg-muted ring-1 ring-border"
+                    aria-hidden
+                  />
+                  {t("schedules.detail.calendar.nonWorkingDay")}
+                </span>
+              </p>
+            </>
+          ) : null}
+
+          {activeTab === "exceptions" ? (
+            <WorkCalendarExceptionsPanel
+              calendarId={calendarId}
+              defaultYear={listYear}
+              canWrite={canWrite}
+              onAdd={() => openCreateHoliday()}
+              onEdit={openEditHoliday}
+              onDelete={setDeleteHoliday}
+            />
+          ) : null}
         </div>
       ) : null}
 
@@ -300,11 +366,13 @@ export function WorkCalendarDetailClient({ calendarId }: { calendarId: string })
         />
       ) : null}
 
-      {holidayFormOpen ? (
+      {holidayFormOpen && calendar ? (
         <DrawerHolidayForm
           key={editingHoliday?.id ?? defaultHolidayDate ?? "create"}
           open
           calendarId={calendarId}
+          calendarCode={calendar.code}
+          calendarName={calendar.name}
           holiday={editingHoliday}
           defaultDate={defaultHolidayDate}
           onOpenChange={(open) => {

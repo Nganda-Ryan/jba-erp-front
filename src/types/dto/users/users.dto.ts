@@ -35,7 +35,8 @@ export type UserResponseDto = {
   gender: "F" | "M" | null;
   timezone: string | null;
   isActive: boolean;
-  isLead?: boolean;
+  isLead: boolean;
+  ledUserIds: string[];
   ledUsers?: LedUserDto[];
   roles: string[];
   roleAssignments: RoleAssignmentSummaryDto[];

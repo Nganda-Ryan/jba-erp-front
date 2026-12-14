@@ -1,8 +1,8 @@
 "use server";
 
 import { handleApi } from "@/lib/api/handle-api";
-import { requireSomeRole } from "@/lib/rbac/require-role";
-import { ROLE } from "@/lib/rbac/roles";
+import { CATALOG_PERMISSION } from "@/lib/rbac/catalog-permission-codes";
+import { requireCatalogPermissionForAction } from "@/lib/rbac/require-catalog-permission-action";
 import {
   deleteRoleAssignment,
   getUserRoleAssignments,
@@ -17,10 +17,8 @@ import type {
   RoleAssignmentListQueryDto,
 } from "@/types/dto/roles/role-assignments.dto";
 
-const WRITE_ROLES = [ROLE.SYS_ADMIN, ROLE.GERANT, ROLE.ASS_ADMIN] as const;
-
 async function assertRoleAssignmentWrite() {
-  await requireSomeRole(WRITE_ROLES);
+  await requireCatalogPermissionForAction(CATALOG_PERMISSION.rolesWrite);
 }
 
 export async function listUserRoleAssignmentsAction(

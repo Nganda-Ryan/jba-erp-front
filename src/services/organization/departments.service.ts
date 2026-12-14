@@ -3,6 +3,7 @@ import "server-only";
 import { apiPrivate } from "@/lib/api/client";
 import type {
   CreateDepartmentBodyDto,
+  DepartmentDetailDto,
   DepartmentDto,
   PatchDepartmentBodyDto,
 } from "@/types/dto/organization/departments.dto";
@@ -12,8 +13,10 @@ export async function getDepartments(): Promise<DepartmentDto[]> {
   return data;
 }
 
-export async function getDepartment(id: string): Promise<DepartmentDto> {
-  const { data } = await apiPrivate.get<DepartmentDto>(`api/v1/departments/${id}`);
+export async function getDepartment(id: string): Promise<DepartmentDetailDto> {
+  const { data } = await apiPrivate.get<DepartmentDetailDto>(
+    `api/v1/departments/${id}`,
+  );
   return data;
 }
 

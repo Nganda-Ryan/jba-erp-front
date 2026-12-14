@@ -24,6 +24,8 @@ function toMeFromSession(
     gender: user.gender ?? null,
     timezone: user.timezone,
     isActive: user.isActive,
+    isLead: user.isLead ?? false,
+    ledUserIds: user.ledUserIds ?? [],
     roles,
     roleAssignments,
     org: user.org,

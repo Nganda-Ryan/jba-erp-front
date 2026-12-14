@@ -17,7 +17,16 @@ const TREE: OrgTreeDto = {
           code: "BE",
           name: "Backend",
           leadUserId: null,
-          members: [{ userId: "u1", fullName: "Alice", email: "a@x", roles: [], isActive: true }],
+          members: [
+            {
+              userId: "u1",
+              fullName: "Alice",
+              email: "a@x",
+              roles: [],
+              isActive: true,
+              leadUserId: null,
+            },
+          ],
         },
       ],
     },

@@ -1,0 +1,59 @@
+---
+description: GenericDocumentUploader fields follow the upload API and entity catalogue
+alwaysApply: true
+---
+
+# Pièces jointes
+
+`POST /api/v1/attachments` (multipart) : **`entityType`**, **`entityId`**, **`fileName`**, **`file`**.
+
+- **`entityType`** = entité métier du catalogue (`PROJECT`, `ORG_PROFILE`, …).
+- **`entityId`** = id de la ligne (projet, `userId` du profil org, contrat RH, …).
+- **`fileName`** = **nom logique libre** choisi par l’utilisateur (pas une énumération produit). Chaque couple `(entityType, entityId, fileName)` unique = un emplacement ; plusieurs documents = plusieurs `fileName` différents.
+
+## Dialogue `GenericDocumentUploader`
+
+Pour onboarding, projet, contrat RH : `entityTypesWithoutDocumentType` + `allowCustomFileName` (champ « nom du document »).
+
+```tsx
+<GenericDocumentUploader
+  entityType={ATTACHMENT_ENTITY_TYPE_PROJECT}
+  entityId={projectId}
+  entityTypesWithoutDocumentType={ATTACHMENT_ENTITY_TYPES_WITHOUT_DOCUMENT_TYPE}
+  allowCustomFileName
+  maxFileCount={3}
+/>
+```
+
+- Montage : `{uploadOpen ? <GenericDocumentUploader open … /> : null}`.
+- Hooks : `useAttachmentList`, `useAttachmentUpload`, `useAttachmentDelete`.
+- Nouvelle **entité** catalogue : migration `attachment_entity_types` + `assertTarget` backend.
+
+## Projet (fiche détail)
+
+| Zone UI | `entityType` | `entityId` |
+| --- | --- | --- |
+| Carte **Documents** (hors jalons) | `PROJECT` | `projectId` |
+| Parcours de phase / jalon | `PROJECT_GATE.<GATE_TYPE>` | `project_gates.id` |
+
+Chaque étape du parcours a un jalon documentaire (même sans prérequis d’entrée) : voir `PHASE_DOCUMENT_GATE` dans `@jba/shared-contracts`. Types catalogue déjà en base (migration `0050`).
+
+Ne pas utiliser `CONTRACT` pour la carte Documents projet : `CONTRACT` = contrat commercial client (autre écran). Preuve de jalon (document requis) = gate + `fileName` imposé côté app ; documents additionnels du jalon = même gate, `fileName` libre.
+
+## Pôle de compétence (fiche détail)
+
+| Zone UI | `entityType` | `entityId` |
+| --- | --- | --- |
+| Carte **Documents** (`PoleEntityDocuments`) | `COMPETENCY_POLE` | `competency_poles.id` |
+
+Droits API : **lecture** = tout collaborateur avec profil org (`org_member_profiles`) si le pôle existe ; **écriture** = lead du pôle (`competency_poles.lead_user_id`) uniquement. Pas de permission `storage.*` globale.
+
+## Tâches projet (jalon + fiche tâche)
+
+Les tâches métier sont rattachées au **jalon** en base (`tasks.entity_type = GATE`, `tasks.entity_id = project_gates.id`). L’UI les affiche sous l’onglet **Parcours**, sous-onglet **Tâches** du jalon sélectionné (`GatePathTasksPanel`).
+
+| Zone UI | `entityType` | `entityId` |
+| --- | --- | --- |
+| Carte **Documents** (`TaskEntityDocuments`) | `TASK` | `tasks.id` |
+
+Droits API : **lecture** = membre du projet (projet via jointure gate) ; **écriture** PJ = responsable de la tâche ou gestionnaires du projet (`taskWorkAccess`). Pas de permission `storage.*` globale.

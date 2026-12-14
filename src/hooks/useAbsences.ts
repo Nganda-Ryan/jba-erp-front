@@ -15,6 +15,7 @@ import {
   findOneAbsenceAction,
   uploadAbsenceJustificationAction,
 } from "@/actions/absences.actions";
+import { invalidateRequests } from "@/hooks/useRequests";
 import type {
   AbsenceListQueryDto,
   CreateAbsenceBodyDto,
@@ -24,6 +25,7 @@ const absencesRootKey = ["absences"] as const;
 
 function invalidateAbsences(queryClient: QueryClient) {
   void queryClient.invalidateQueries({ queryKey: [...absencesRootKey] });
+  invalidateRequests(queryClient);
 }
 
 export function useAbsenceList(query: AbsenceListQueryDto, enabled = true) {

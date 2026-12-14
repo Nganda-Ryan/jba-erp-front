@@ -1,8 +1,9 @@
 import { redirect } from "next/navigation";
 
-import { requireRouteAccess } from "@/lib/rbac/require-route-access";
+import { CATALOG_PERMISSION } from "@/lib/rbac/catalog-permission-codes";
+import { requireCatalogPermission } from "@/lib/rbac/require-catalog-permission";
 
 export default async function AdminRolesPage() {
-  await requireRouteAccess("adminRoles");
+  await requireCatalogPermission(CATALOG_PERMISSION.rolesRead);
   redirect("/admin/access?tab=roles");
 }

@@ -1,8 +1,8 @@
 "use server";
 
 import { handleApi } from "@/lib/api/handle-api";
-import { requireSomeRole } from "@/lib/rbac/require-role";
-import { ROLE } from "@/lib/rbac/roles";
+import { CATALOG_PERMISSION } from "@/lib/rbac/catalog-permission-codes";
+import { requireCatalogPermissionForAction } from "@/lib/rbac/require-catalog-permission-action";
 import {
   closeAccessReviewCampaign,
   getAccessReviewItems,
@@ -15,20 +15,30 @@ import type {
   AccessReviewItemDto,
 } from "@/services/access/access-reviews.service";
 
-const ROLES = [ROLE.SYS_ADMIN, ROLE.GERANT, ROLE.ASS_ADMIN] as const;
+async function assertAccessReviewRead() {
+  await requireCatalogPermissionForAction(CATALOG_PERMISSION.accessReviewsRead);
+}
+
+async function assertAccessReviewWrite() {
+  await requireCatalogPermissionForAction(CATALOG_PERMISSION.accessReviewsWrite);
+}
 
 export async function getCurrentAccessReviewAction(): Promise<
   ApiResponse<AccessReviewCampaignDto | null>
 > {
-  await requireSomeRole(ROLES);
-  return handleApi(() => getCurrentAccessReview());
+  return handleApi(async () => {
+    await assertAccessReviewRead();
+    return getCurrentAccessReview();
+  });
 }
 
 export async function getAccessReviewItemsAction(
   campaignId: string,
 ): Promise<ApiResponse<AccessReviewItemDto[]>> {
-  await requireSomeRole(ROLES);
-  return handleApi(() => getAccessReviewItems(campaignId));
+  return handleApi(async () => {
+    await assertAccessReviewRead();
+    return getAccessReviewItems(campaignId);
+  });
 }
 
 export async function patchAccessReviewItemAction(
@@ -39,13 +49,17 @@ export async function patchAccessReviewItemAction(
     revokedAssignmentIds?: string[];
   },
 ): Promise<ApiResponse<AccessReviewItemDto>> {
-  await requireSomeRole(ROLES);
-  return handleApi(() => patchAccessReviewItem(id, body));
+  return handleApi(async () => {
+    await assertAccessReviewWrite();
+    return patchAccessReviewItem(id, body);
+  });
 }
 
 export async function closeAccessReviewCampaignAction(
   campaignId: string,
 ): Promise<ApiResponse<AccessReviewCampaignDto>> {
-  await requireSomeRole(ROLES);
-  return handleApi(() => closeAccessReviewCampaign(campaignId));
+  return handleApi(async () => {
+    await assertAccessReviewWrite();
+    return closeAccessReviewCampaign(campaignId);
+  });
 }

@@ -21,12 +21,14 @@ import type {
 } from "@/types/dto/organization/competency-poles.dto";
 
 const polesRootKey = ["org", "poles"] as const;
+const departmentsRootKey = ["departments"] as const;
 const ORG_STALE_MS = 30_000;
 
 export async function invalidatePolesDomain(queryClient: QueryClient) {
   await Promise.all([
     queryClient.invalidateQueries({ queryKey: [...polesRootKey] }),
     queryClient.invalidateQueries({ queryKey: ["competency-poles"] }),
+    queryClient.invalidateQueries({ queryKey: [...departmentsRootKey] }),
     queryClient.invalidateQueries({ queryKey: ["users"] }),
     queryClient.invalidateQueries({ queryKey: ["org-tree"] }),
   ]);
@@ -45,11 +47,11 @@ export function useCompetencyPoleList(
   });
 }
 
-export function useCompetencyPole(id: string) {
+export function useCompetencyPole(id: string, enabled = true) {
   return useQuery({
     queryKey: [...polesRootKey, "detail", id] as const,
     queryFn: () => findOneCompetencyPoleAction(id),
-    enabled: id.length > 0,
+    enabled: enabled && id.length > 0,
     staleTime: ORG_STALE_MS,
   });
 }

@@ -1,6 +1,12 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from "@tanstack/react-query";
 
 import {
   deleteAttachmentAction,
@@ -27,6 +33,26 @@ function invalidateAttachments(
 ) {
   void queryClient.invalidateQueries({
     queryKey: listQueryKey(entityType, entityId),
+  });
+}
+
+export function useAttachmentLists(
+  entityTypes: readonly string[],
+  entityId: string,
+) {
+  return useQueries({
+    queries: entityTypes.map((entityType) => ({
+      queryKey: listQueryKey(entityType, entityId),
+      queryFn: () =>
+        listAttachmentsAction({
+          entityType,
+          entityId,
+          page: 1,
+          limit: 100,
+        }),
+      enabled: Boolean(entityType && entityId),
+      staleTime: 30_000,
+    })),
   });
 }
 
@@ -90,7 +116,9 @@ export function useAttachmentDelete(entityType: string, entityId: string) {
   return useMutation({
     mutationFn: (attachmentId: string) => deleteAttachmentAction(attachmentId),
     onSuccess: async (res) => {
-      if (!res.error) invalidateAttachments(queryClient, entityType, entityId);
+      if (!res.error) {
+        await queryClient.invalidateQueries({ queryKey: attachmentsRootKey });
+      }
     },
   });
 }

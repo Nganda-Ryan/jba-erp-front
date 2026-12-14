@@ -69,9 +69,7 @@ export default function AppHeader() {
         >
           <Search className="size-4" />
         </Button>
-        <div className="hidden sm:block">
-          <PresenceChip />
-        </div>
+        <PresenceChip />
         <AlertsBell />
         <Button
           variant="ghost"
@@ -140,16 +138,21 @@ export default function AppHeader() {
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-        <ConfirmDialog
-          open={logoutOpen}
-          onOpenChange={setLogoutOpen}
-          title="Se déconnecter ?"
-          description="Vous devrez vous reconnecter pour accéder au portail."
-          confirmLabel="Se déconnecter"
-          confirmVariant="destructive"
-          pending={logout.isPending}
-          onConfirm={() => logout.mutate()}
-        />
+        {logoutOpen ? (
+          <ConfirmDialog
+            open
+            onOpenChange={setLogoutOpen}
+            title="Se déconnecter ?"
+            description="Vous devrez vous reconnecter pour accéder au portail."
+            confirmLabel="Se déconnecter"
+            confirmVariant="destructive"
+            pending={logout.isPending}
+            onConfirm={() => {
+              setLogoutOpen(false);
+              logout.mutate();
+            }}
+          />
+        ) : null}
       </div>
     </header>
   );

@@ -4,10 +4,11 @@ import PageBreadcrumb from "@/components/common/PageBreadcrumb";
 import { RouteAccessFallback } from "@/components/auth/RouteAccessBoundary";
 import { OrganizationDepartmentsTab } from "@/components/features/organization/OrganizationDepartmentsTab";
 import { t } from "@/i18n/t";
-import { requireRouteAccess } from "@/lib/rbac/require-route-access";
+import { ORG_STRUCTURE_VIEW_PERMISSIONS } from "@/lib/rbac/catalog-permission-codes";
+import { requireCatalogPermissionAny } from "@/lib/rbac/require-catalog-permission";
 
 async function DepartmentsSettingsContent() {
-  await requireRouteAccess("organizationWrite");
+  await requireCatalogPermissionAny([...ORG_STRUCTURE_VIEW_PERMISSIONS]);
   return <OrganizationDepartmentsTab />;
 }
 

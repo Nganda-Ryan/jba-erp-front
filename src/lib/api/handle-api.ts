@@ -3,6 +3,7 @@ import "server-only";
 import axios, { type AxiosError } from "axios";
 
 import { ErrorCode } from "@/lib/constants/error-codes.enum";
+import { CatalogPermissionDeniedError } from "@/lib/rbac/require-catalog-permission-action";
 import { RoleDeniedError } from "@/lib/rbac/require-role";
 import { AuthzAdminError } from "@/lib/abac/authz-admin-error";
 import type { ApiResponse } from "@/types/api-response";
@@ -16,7 +17,21 @@ export function apiFail(
   detail: string,
   details?: unknown,
 ): ApiResponse<never> {
-  return { error: true, code, detail, data: null, details };
+  const response: ApiResponse<never> = {
+    error: true,
+    code,
+    detail,
+    data: null,
+  };
+  if (details !== undefined) {
+    response.details = details;
+  }
+  return response;
+}
+
+/** Ensures server action responses are JSON-safe (no undefined, no circular refs). */
+export function toServerActionPayload<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value)) as T;
 }
 
 function resolveAxiosErrorCode(error: AxiosError): string | undefined {
@@ -47,29 +62,42 @@ export async function handleApi<T>(
   fn: () => Promise<T>,
 ): Promise<ApiResponse<T>> {
   try {
-    return apiOk(await fn());
+    return toServerActionPayload(apiOk(await fn()));
   } catch (e) {
-    if (e instanceof RoleDeniedError) {
-      return apiFail(ErrorCode.PERMISSION_DENIED, ErrorCode.PERMISSION_DENIED);
+    if (e instanceof RoleDeniedError || e instanceof CatalogPermissionDeniedError) {
+      return toServerActionPayload(
+        apiFail(ErrorCode.PERMISSION_DENIED, ErrorCode.PERMISSION_DENIED),
+      );
     }
     if (e instanceof AuthzAdminError) {
       if (e.status === 409) {
-        return apiFail(ErrorCode.RESOURCE_LOCKED, ErrorCode.RESOURCE_LOCKED);
+        return toServerActionPayload(
+          apiFail(ErrorCode.RESOURCE_LOCKED, ErrorCode.RESOURCE_LOCKED),
+        );
       }
       if (e.status === 404) {
-        return apiFail(ErrorCode.RESOURCE_NOT_FOUND, ErrorCode.RESOURCE_NOT_FOUND);
+        return toServerActionPayload(
+          apiFail(ErrorCode.RESOURCE_NOT_FOUND, ErrorCode.RESOURCE_NOT_FOUND),
+        );
       }
-      return apiFail(String(e.status), e.message);
+      return toServerActionPayload(apiFail(String(e.status), e.message));
     }
     if (axios.isAxiosError(e)) {
-      const body = e.response?.data as Record<string, unknown> | undefined;
+      const rawBody = e.response?.data;
+      const body =
+        rawBody !== null && typeof rawBody === "object" && !Array.isArray(rawBody)
+          ? (rawBody as Record<string, unknown>)
+          : undefined;
       const code = resolveApiErrorCode(
         body,
         e.response?.status,
         resolveAxiosErrorCode(e),
       );
-      return apiFail(code, code ?? "", body?.details);
+      const payload = apiFail(code, code ?? "", body?.details);
+      return toServerActionPayload(payload);
     }
-    return apiFail(ErrorCode.INTERNAL_SERVER_ERROR, ErrorCode.INTERNAL_SERVER_ERROR);
+    return toServerActionPayload(
+      apiFail(ErrorCode.INTERNAL_SERVER_ERROR, ErrorCode.INTERNAL_SERVER_ERROR),
+    );
   }
 }

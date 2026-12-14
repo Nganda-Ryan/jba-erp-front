@@ -11,9 +11,10 @@ import {
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
-import { Can } from "@/components/auth/Can";
+import { CanCatalog } from "@/components/auth/CanCatalog";
 import { AccountStatusBadge } from "@/components/common/AccountStatusBadge";
 import { DrawerCreateAccount } from "@/components/features/people/DrawerCreateAccount";
+import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { DrawerUserAccountForm } from "@/components/features/people/DrawerUserAccountForm";
 import { DrawerUserProfileForm } from "@/components/features/people/DrawerUserProfileForm";
@@ -38,7 +39,7 @@ import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
 import { USER_SHEET_ACTION } from "@/lib/people/user-actions";
 import { canPerform } from "@/lib/rbac/allowed-actions";
-import { USER_WRITE_ROLES } from "@/lib/rbac/roles";
+import { CATALOG_PERMISSION } from "@/lib/rbac/catalog-permission-codes";
 import { useSessionUser } from "@/store/sessionUserStore";
 import type { OrgMemberProfileDto } from "@/types/dto/organization/org-member-profile.dto";
 import type { UserResponseDto } from "@/types/dto/users/users.dto";
@@ -167,7 +168,8 @@ export function PeopleDirectoryClient({ onListMeta }: PeopleDirectoryClientProps
         priority: "high",
         render: (_value, row) => (
           <span className="inline-flex min-w-0 items-center gap-2">
-            <UserChip user={row} />
+            <Avatar name={row.fullName} size="sm" />
+            <UserChip user={row} variant="name" />
             {row.isLead ? (
               <Badge variant="info">{t("people.badge.lead")}</Badge>
             ) : null}
@@ -330,12 +332,12 @@ export function PeopleDirectoryClient({ onListMeta }: PeopleDirectoryClientProps
         }
         onRowClick={(row) => router.push(`/people/${row.userId}`)}
         headerActions={
-          <Can rolesAny={USER_WRITE_ROLES}>
+          <CanCatalog permission={CATALOG_PERMISSION.usersWrite}>
             <Button type="button" onClick={() => setCreateOpen(true)}>
               <Plus size={16} aria-hidden />
               {t("people.new")}
             </Button>
-          </Can>
+          </CanCatalog>
         }
         pagination={{
           totalItems: users?.meta.total ?? 0,

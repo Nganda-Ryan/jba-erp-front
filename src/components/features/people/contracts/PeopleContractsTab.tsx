@@ -28,9 +28,10 @@ import { usePeopleContractsTab } from "@/hooks/usePeopleContractsTab";
 import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
 import {
-  ATTACHMENT_ENTITY_TYPE_EMPLOYMENT_CONTRACT,
+  ATTACHMENT_ENTITY_TYPE_EMPLOYEE_CONTRACT,
   ATTACHMENT_ENTITY_TYPES_WITHOUT_DOCUMENT_TYPE,
 } from "@/lib/storage/attachment-entity-types";
+import type { ApiResponse } from "@/types/api-response";
 import type { EmploymentContractDto } from "@/types/dto/hr/employment-contracts.dto";
 
 export function PeopleContractsTab({ userId }: { userId: string }) {
@@ -51,7 +52,7 @@ export function PeopleContractsTab({ userId }: { userId: string }) {
   const [attachId, setAttachId] = useState<string | null>(null);
 
   function runLifecycle(
-    promise: Promise<{ error?: unknown; detail?: string }>,
+    promise: Promise<ApiResponse<EmploymentContractDto>>,
     loading: string,
     success: string,
   ) {
@@ -172,11 +173,13 @@ export function PeopleContractsTab({ userId }: { userId: string }) {
         {main}
       </ContractsSidenavShell>
 
-      <DrawerEmploymentContractCreate
-        open={createOpen}
-        userId={userId}
-        onOpenChange={setCreateOpen}
-      />
+      {createOpen ? (
+        <DrawerEmploymentContractCreate
+          open
+          userId={userId}
+          onOpenChange={setCreateOpen}
+        />
+      ) : null}
       {target && updateOpen ? (
         <DrawerEmploymentContractUpdate
           key={target.id}
@@ -219,7 +222,7 @@ export function PeopleContractsTab({ userId }: { userId: string }) {
         onOpenChange={(next) => {
           if (!next) setAttachId(null);
         }}
-        entityType={ATTACHMENT_ENTITY_TYPE_EMPLOYMENT_CONTRACT}
+        entityType={ATTACHMENT_ENTITY_TYPE_EMPLOYEE_CONTRACT}
         entityId={attachId ?? ""}
         entityTypesWithoutDocumentType={ATTACHMENT_ENTITY_TYPES_WITHOUT_DOCUMENT_TYPE}
         allowCustomFileName

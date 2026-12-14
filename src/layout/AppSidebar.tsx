@@ -19,9 +19,11 @@ import {
   isLeafActive,
   isMenuItemActive,
 } from "@/lib/layout/menu-groups";
+import { useMyPermissions } from "@/hooks/useMyPermissions";
 import { filterMenuByRoles } from "@/lib/rbac/filter-menu-by-roles";
 import { cn } from "@/lib/utils";
 import {
+  useSessionLedUserIds,
   useSessionRoleAssignments,
   useSessionRoles,
 } from "@/store/sessionUserStore";
@@ -49,7 +51,7 @@ function NavLink({
       aria-label={item.label}
       title={collapsed ? item.label : undefined}
       className={cn(
-        "relative flex h-9 items-center gap-2.5 rounded-md px-2.5 text-[13px] leading-none transition-colors duration-150 motion-reduce:transition-none",
+        "relative flex h-9 items-center gap-2.5 rounded-md px-2.5 text-sm leading-none transition-colors duration-150 motion-reduce:transition-none",
         "focus-visible:ring-2 focus-visible:ring-jba-orange focus-visible:ring-offset-2 focus-visible:ring-offset-jba-charcoal focus-visible:outline-none",
         collapsed && "lg:justify-center lg:px-0",
         active
@@ -98,7 +100,7 @@ function ChildLink({
       onClick={onNavigate}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "flex h-8 items-center gap-2 rounded-md px-2.5 text-[13px] leading-none",
+        "flex h-8 items-center gap-2 rounded-md px-2.5 text-sm leading-none",
         "focus-visible:ring-2 focus-visible:ring-jba-orange focus-visible:outline-none",
         active
           ? "bg-sidebar-accent text-white"
@@ -115,11 +117,29 @@ export default function AppSidebar() {
   const pathname = usePathname();
   const roles = useSessionRoles();
   const roleAssignments = useSessionRoleAssignments();
+  const ledUserIds = useSessionLedUserIds();
+  const permissionsQuery = useMyPermissions();
+  const permissions = useMemo(
+    () =>
+      permissionsQuery.data?.error
+        ? []
+        : (permissionsQuery.data?.data?.permissions ?? []),
+    [permissionsQuery.data],
+  );
+  const permissionCodes = useMemo(
+    () => permissions.map((item) => item.code),
+    [permissions],
+  );
   const { isExpanded, isMobileOpen, toggleSidebar, closeMobileSidebar } =
     useSidebar();
   const items = useMemo(
-    () => filterMenuByRoles(buildAppMenuConfig(), roles, roleAssignments),
-    [roles, roleAssignments],
+    () =>
+      filterMenuByRoles(buildAppMenuConfig(), roles, roleAssignments, {
+        permissionCodes,
+        permissions,
+        ledUserIds,
+      }),
+    [ledUserIds, permissionCodes, permissions, roleAssignments, roles],
   );
   const groups = useMemo(() => groupMenuItems(items), [items]);
   const leafHrefs = useMemo(
@@ -244,7 +264,7 @@ export default function AppSidebar() {
           {...collapseHover.triggerProps}
           onClick={toggleSidebar}
           className={cn(
-            "flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-[13px] text-white/80 hover:bg-white/10 hover:text-white",
+            "flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-sm text-white/80 hover:bg-white/10 hover:text-white",
             "focus-visible:ring-2 focus-visible:ring-jba-orange focus-visible:outline-none",
             collapsed && "lg:justify-center lg:px-0",
           )}

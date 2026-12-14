@@ -36,6 +36,43 @@ export function compareBusinessDates(left: string, right: string): number {
   return a.day - b.day;
 }
 
+/** True when `value` is on or after `minInclusive` (`YYYY-MM-DD`). */
+export function isBusinessDateOnOrAfter(
+  value: string,
+  minInclusive: string,
+): boolean {
+  return compareBusinessDates(value, minInclusive) >= 0;
+}
+
+/**
+ * Inclusive period: empty `end` is valid; otherwise `end` must not precede `start`.
+ */
+export function isValidInclusiveBusinessDateRange(
+  start: string,
+  end: string,
+): boolean {
+  const endTrimmed = end.trim();
+  if (!endTrimmed) return true;
+  return isBusinessDateOnOrAfter(endTrimmed, start.trim());
+}
+
+/** Civil "today" as `YYYY-MM-DD` in the given IANA time zone (for date pickers / forms). */
+export function todayBusinessDateInTimeZone(timeZone: string): string {
+  try {
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date());
+  } catch {
+    const now = new Date();
+    const m = String(now.getMonth() + 1).padStart(2, "0");
+    const d = String(now.getDate()).padStart(2, "0");
+    return `${now.getFullYear()}-${m}-${d}`;
+  }
+}
+
 export function addBusinessDays(ymd: string, deltaDays: number): string {
   const parts = parseBusinessDateParts(ymd);
   if (!parts) return ymd;

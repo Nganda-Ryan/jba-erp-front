@@ -1,0 +1,31 @@
+---
+description: Tables, detail cards, badges and CTA patterns for feature screens
+alwaysApply: true
+---
+
+# Listes, fiches et CTA
+
+## Tableaux
+
+- Listes métier paginées : `ResponsiveTable` (filtres / tri API). Pas de `<table>` HTML dupliqué.
+- Colonnes : `label` via `t()`. Statuts : `Badge` + helper de variante (`taskStatusBadgeVariant`), pas de texte brut.
+- Dates : `formatShortDate(value, t("…noDueDate"))`.
+- CTA d’en-tête (créer) : `Button` + icône Lucide `Plus` (16 px) + `t("…new")`. Orange = CTA uniquement.
+
+```tsx
+<Button type="button" onClick={() => setCreateOpen(true)}>
+  <Plus size={16} aria-hidden />
+  {t("projects.tasks.new")}
+</Button>
+```
+
+## Fiches détail
+
+- Champs lecture : `DetailCard` + `DetailFieldRow` (`src/components/cards/detail-ui.tsx`). Référence : onglet profil personne.
+- Onglets d’une fiche : `QueryTabNav` `variant="detail"`, libellés `t()`.
+- Un fetch par domaine via le hook existant (`useProject`, `useGateTasks`, `useTaskList`). Pas de second client Axios pour un libellé si le DTO l’a déjà.
+
+## Expérience
+
+- Chargement : squelette fidèle au composant (voir `loading-skeletons.mdc`) — pas de texte « Chargement… » à la place du layout. Erreur liste : `role="alert"` + `getApiErrorMessage`.
+- Vue = props + hook. Pas de logique API, pas de clés React Query, pas d’`useMemo` de colonnes « au cas où » si le coût n’est pas mesuré (colonnes de table OK).

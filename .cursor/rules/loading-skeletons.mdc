@@ -1,0 +1,22 @@
+---
+description: Chargement — squelettes fidèles, jamais de texte « Chargement… » pour la mise en page
+alwaysApply: true
+---
+
+# Loading skeletons
+
+- **Interdit** pour un état de chargement de page, liste, carte, fil d’Ariane ou tableau : paragraphe seul, `t("…loading")` visible, spinner isolé ou `role="status"` avec copy métier à la place du layout.
+- **Obligatoire** : squelette **calqué** sur le composant final (mêmes zones, hiérarchie, densité mobile / desktop).
+- **Tableaux** : `ResponsiveTable` / `CompactResponsiveTable` avec `isLoading` et `data` vide (ou page en cours) — le skeleton intégré suffit ; ne pas dupliquer un second skeleton autour.
+- **`PageBreadcrumb`** : si `pageTitle` et / ou `pageDescription` viennent d’un fetch, passer `titleLoading` / `descriptionLoading` (et `descriptionLoadingFallback` si la ligne de description a une forme métier précise).
+- **Onglets** : `QueryTabNavSkeleton` tant que les onglets ne sont pas connus.
+- **Accessibilité** : le conteneur skeleton porte `role="status"` + `aria-label` via `t("layout.loading")` (ou clé domaine en `sr-only` à l’intérieur du bloc skeleton, pas en remplacement du layout).
+
+```tsx
+// ❌
+if (query.isPending) return <p>{t("org.poles.detail.loading")}</p>;
+
+// ✅
+<PageBreadcrumb pageTitle={name ?? t("…title")} titleLoading={query.isPending} />
+<ResponsiveTable isLoading={query.isPending} data={[]} columns={columns} keyField="id" />
+```

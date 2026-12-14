@@ -16,6 +16,7 @@ import {
   findOneLeaveRequestAction,
   updateLeaveRequestAction,
 } from "@/actions/leave-requests.actions";
+import { invalidateRequests } from "@/hooks/useRequests";
 import type {
   CreateLeaveRequestBodyDto,
   LeaveDecisionBodyDto,
@@ -27,6 +28,7 @@ const leaveRootKey = ["leave-requests"] as const;
 
 function invalidateLeave(queryClient: QueryClient) {
   void queryClient.invalidateQueries({ queryKey: [...leaveRootKey] });
+  invalidateRequests(queryClient);
 }
 
 export function useLeaveRequestList(

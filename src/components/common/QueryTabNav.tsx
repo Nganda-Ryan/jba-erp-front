@@ -3,6 +3,8 @@
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 
+import { Skeleton } from "@/components/ui/skeleton";
+import { t } from "@/i18n/t";
 import { cn } from "@/lib/utils";
 
 export type QueryTab = {
@@ -74,5 +76,25 @@ export function QueryTabNav({
         );
       })}
     </nav>
+  );
+}
+
+/** Squelette `variant="detail"` (onglets soulignés). */
+export function QueryTabNavSkeleton({ tabCount = 1 }: { tabCount?: number }) {
+  const safeCount = Math.max(1, Math.min(tabCount, 4));
+  return (
+    <div
+      className="-mb-px flex gap-0 overflow-hidden border-b border-border"
+      role="status"
+      aria-label={t("layout.loading")}
+    >
+      {Array.from({ length: safeCount }, (_, index) => (
+        <Skeleton
+          key={index}
+          className="mb-2 ml-4 h-9 w-24 shrink-0 first:ml-0"
+          aria-hidden
+        />
+      ))}
+    </div>
   );
 }

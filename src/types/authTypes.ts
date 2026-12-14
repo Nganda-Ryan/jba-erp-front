@@ -9,6 +9,8 @@ export type SessionUser = {
   gender?: "F" | "M" | null;
   timezone: string | null;
   isActive: boolean;
+  isLead: boolean;
+  ledUserIds: string[];
   roles: string[];
   roleAssignments: RoleAssignmentSummaryDto[];
   org: {

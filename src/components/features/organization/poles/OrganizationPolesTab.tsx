@@ -3,10 +3,9 @@
 import { useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
-import { Can } from "@/components/auth/Can";
+import { CanCatalog } from "@/components/auth/CanCatalog";
 import ContentLayout from "@/components/cards/ContentLayout";
 import { UserChip } from "@/components/features/organization/departments/UserChip";
-import { DrawerPoleDetail } from "@/components/features/organization/poles/DrawerPoleDetail";
 import { DrawerPoleForm } from "@/components/features/organization/poles/DrawerPoleForm";
 import {
   ResponsiveTable,
@@ -22,7 +21,8 @@ import { useCompetencyPoleList } from "@/hooks/useCompetencyPoles";
 import { useUserList } from "@/hooks/useUsers";
 import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
-import { POLE_WRITE_ROLES } from "@/lib/rbac/roles";
+import { indexOrgUserList } from "@/lib/organization/org-user-list-index";
+import { CATALOG_PERMISSION } from "@/lib/rbac/catalog-permission-codes";
 import type { CompetencyPoleDto } from "@/types/dto/organization/competency-poles.dto";
 
 const EMPTY_POLES: CompetencyPoleDto[] = [];
@@ -40,6 +40,7 @@ function buildPoleColumns(options: {
   showDepartment: boolean;
   departmentNameById: Map<string, string>;
   memberCountByPoleId: Map<string, number>;
+  userChipByUserId: Map<string, { fullName: string }>;
   membersKnown: boolean;
 }): TableColumn<CompetencyPoleDto>[] {
   const columns: TableColumn<CompetencyPoleDto>[] = [
@@ -73,12 +74,25 @@ function buildPoleColumns(options: {
       key: "leadUserId",
       label: "Lead",
       priority: "medium",
-      render: (_value, row) =>
-        row.leadUserId ? (
-          <UserChip userId={row.leadUserId} />
-        ) : (
-          <span className="text-muted-foreground">{t("org.poles.leadUnset")}</span>
-        ),
+      render: (_value, row) => {
+        if (!row.leadUserId) {
+          return (
+            <span className="text-muted-foreground">{t("org.poles.leadUnset")}</span>
+          );
+        }
+        if (!options.membersKnown) {
+          return <span className="text-muted-foreground">…</span>;
+        }
+        const lead = options.userChipByUserId.get(row.leadUserId);
+        if (!lead) {
+          return (
+            <span className="text-muted-foreground">
+              {t("people.userChip.unavailable")}
+            </span>
+          );
+        }
+        return <UserChip user={lead} />;
+      },
     },
     {
       key: "id",
@@ -96,8 +110,6 @@ function buildPoleColumns(options: {
 
 type OrganizationPolesTabProps = {
   active: boolean;
-  detailId: string | null;
-  setDetailId: (id: string | null) => void;
   formOpen: boolean;
   setFormOpen: (open: boolean) => void;
   editing: CompetencyPoleDto | null;
@@ -106,8 +118,6 @@ type OrganizationPolesTabProps = {
 
 export function OrganizationPolesTab({
   active,
-  detailId,
-  setDetailId,
   formOpen,
   setFormOpen,
   editing,
@@ -139,16 +149,10 @@ export function OrganizationPolesTab({
     !usersForCounts.isError &&
     !usersForCounts.data?.error;
 
-  const memberCountByPoleId = useMemo(() => {
-    const map = new Map<string, number>();
-    const items = usersForCounts.data?.data?.items ?? [];
-    for (const user of items) {
-      const poleId = user.org.poleId;
-      if (!poleId) continue;
-      map.set(poleId, (map.get(poleId) ?? 0) + 1);
-    }
-    return map;
-  }, [usersForCounts.data?.data?.items]);
+  const { memberCountByPoleId, userChipByUserId } = useMemo(
+    () => indexOrgUserList(usersForCounts.data?.data?.items ?? []),
+    [usersForCounts.data?.data?.items],
+  );
 
   const departmentNameById = new Map(
     departments.map((department) => [department.id, department.name]),
@@ -178,6 +182,7 @@ export function OrganizationPolesTab({
     showDepartment: Boolean(departmentFilter),
     departmentNameById,
     memberCountByPoleId,
+    userChipByUserId,
     membersKnown: membersCountsReady,
   };
 
@@ -217,7 +222,7 @@ export function OrganizationPolesTab({
             : t("org.poles.description")
         }
         actions={
-          <Can rolesAny={POLE_WRITE_ROLES}>
+          <CanCatalog permission={CATALOG_PERMISSION.polesWrite}>
             <Button
               type="button"
               onClick={() => {
@@ -227,7 +232,7 @@ export function OrganizationPolesTab({
             >
               {t("org.poles.new")}
             </Button>
-          </Can>
+          </CanCatalog>
         }
       >
         <div className="mb-3 flex flex-col gap-3 px-3 sm:flex-row sm:items-end">
@@ -269,7 +274,7 @@ export function OrganizationPolesTab({
             isLoading={polesQuery.isPending}
             searchPlaceholder="Nom ou code"
             searchKey={["name", "code"]}
-            onRowClick={(row) => setDetailId(row.id)}
+            onRowClick={(row) => router.push(`/poles/${row.id}`)}
           />
         ) : (
           <div className="flex flex-col gap-6">
@@ -289,7 +294,7 @@ export function OrganizationPolesTab({
                   data={sectionPoles}
                   keyField="id"
                   isLoading={false}
-                  onRowClick={(row) => setDetailId(row.id)}
+                  onRowClick={(row) => router.push(`/poles/${row.id}`)}
                 />
               </section>
             ))}
@@ -310,20 +315,6 @@ export function OrganizationPolesTab({
         )}
       </ContentLayout>
 
-      <DrawerPoleDetail
-        open={Boolean(detailId) && !formOpen}
-        poleId={detailId}
-        onOpenChange={(open) => {
-          if (!open) setDetailId(null);
-        }}
-        onEdit={(pole) => {
-          setEditing(pole);
-          setFormOpen(true);
-        }}
-        onDeleted={() => setDetailId(null)}
-        onMissing={() => setDetailId(null)}
-      />
-
       {formOpen ? (
         <DrawerPoleForm
           key={editing?.id ?? "create"}
@@ -334,10 +325,8 @@ export function OrganizationPolesTab({
             setFormOpen(open);
             if (!open) setEditing(null);
           }}
-          onSaved={() => {
-            if (editing) setDetailId(editing.id);
-          }}
-          onMissing={() => setDetailId(null)}
+          onSaved={() => undefined}
+          onMissing={() => undefined}
         />
       ) : null}
     </>

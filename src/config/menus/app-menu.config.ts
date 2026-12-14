@@ -12,6 +12,11 @@ import {
 } from "@animateicons/react/lucide";
 
 import type { MenuItem } from "@/config/menus/types";
+import { t } from "@/i18n/t";
+import {
+  CATALOG_PERMISSION,
+  ORG_STRUCTURE_VIEW_PERMISSIONS,
+} from "@/lib/rbac/catalog-permission-codes";
 import { ROUTE_ACCESS } from "@/lib/rbac/route-access";
 
 export function buildAppMenuConfig(): MenuItem[] {
@@ -41,9 +46,14 @@ export function buildAppMenuConfig(): MenuItem[] {
           requiredAccess: ROUTE_ACCESS.attendanceSelf,
         },
         {
+          label: "Pointage",
+          href: "/time/punch",
+          requiredPermissionsAny: [CATALOG_PERMISSION.attendanceKiosk],
+        },
+        {
           label: "Équipe",
           href: "/time/team",
-          requiredAccess: ROUTE_ACCESS.timeTeam,
+          requiredTimeTeamAccess: true,
         },
       ],
     },
@@ -53,7 +63,16 @@ export function buildAppMenuConfig(): MenuItem[] {
       icon: KanbanIcon,
       group: "Projets",
       children: [
-        { label: "Portefeuille", href: "/projects" },
+        {
+          label: "Portefeuille",
+          href: "/projects",
+          requiredPermissionsAny: [CATALOG_PERMISSION.projectsRead],
+        },
+        {
+          label: t("clients.menu.label"),
+          href: "/projects/clients",
+          requiredPermissionsAny: [CATALOG_PERMISSION.clientsRead],
+        },
         { label: "Mes tâches", href: "/projects/tasks" },
       ],
     },
@@ -62,13 +81,23 @@ export function buildAppMenuConfig(): MenuItem[] {
       href: "/finance",
       icon: WalletIcon,
       group: "Finance",
-      requiredAccess: ROUTE_ACCESS.financeBilling,
+      requiredPermissionsAny: [CATALOG_PERMISSION.financeRead],
     },
     {
       label: "Équipe",
       href: "/people",
       icon: UsersIcon,
       group: "Équipe",
+      children: [
+        {
+          label: "Annuaire",
+          href: "/people",
+        },
+        {
+          label: t("onboarding.menu.label"),
+          href: "/onboarding",
+        },
+      ],
     },
     {
       label: "Réglages",
@@ -80,25 +109,32 @@ export function buildAppMenuConfig(): MenuItem[] {
           label: "Horaires & Telegram",
           href: "/admin/schedules",
           icon: CalendarClockIcon,
-          requiredAccess: ROUTE_ACCESS.adminSchedules,
+          requiredPermissionsAny: [
+            CATALOG_PERMISSION.scheduleProfilesRead,
+            CATALOG_PERMISSION.workCalendarsRead,
+          ],
         },
         {
           label: "Directions",
           href: "/admin/departments",
           icon: Building2Icon,
-          requiredAccess: ROUTE_ACCESS.organizationWrite,
+          requiredPermissionsAny: [...ORG_STRUCTURE_VIEW_PERMISSIONS],
         },
         {
           label: "Accès",
           href: "/admin/access",
           icon: UsersIcon,
-          requiredAccess: ROUTE_ACCESS.adminAccess,
+          requiredPermissionsAny: [
+            CATALOG_PERMISSION.rolesRead,
+            CATALOG_PERMISSION.accessReviewsRead,
+            CATALOG_PERMISSION.policyManage,
+          ],
         },
         {
           label: "Règles",
           href: "/admin/rules",
           icon: SlidersHorizontalIcon,
-          requiredAccess: ROUTE_ACCESS.settingsRules,
+          requiredPermissionsAny: [CATALOG_PERMISSION.policyManage],
         },
       ],
     },

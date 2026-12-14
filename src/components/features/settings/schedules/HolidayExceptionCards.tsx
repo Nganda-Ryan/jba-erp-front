@@ -61,16 +61,16 @@ function ExceptionChip({
           className={cn(
             "group relative flex items-center gap-2 rounded-lg border px-2 py-1.5 transition-colors",
             isCatchup
-              ? "border-sky-200 bg-sky-50/80 hover:bg-sky-100/80 dark:border-sky-900 dark:bg-sky-950/40 dark:hover:bg-sky-950/70"
-              : "border-red-200 bg-red-50/80 hover:bg-red-100/80 dark:border-red-900 dark:bg-red-950/40 dark:hover:bg-red-950/70",
+              ? "border-violet-200 bg-violet-50/80 hover:bg-violet-100/80 dark:border-violet-900 dark:bg-violet-950/40 dark:hover:bg-violet-950/70"
+              : "border-orange-200 bg-orange-50/80 hover:bg-orange-100/80 dark:border-orange-900/80 dark:bg-orange-950/40 dark:hover:bg-orange-950/70",
           )}
         >
           <span
             className={cn(
               "inline-flex min-w-11 shrink-0 flex-col items-center rounded-md px-1.5 py-0.5 text-center",
               isCatchup
-                ? "bg-sky-100 text-sky-900 dark:bg-sky-900 dark:text-sky-100"
-                : "bg-red-100 text-red-900 dark:bg-red-900 dark:text-red-100",
+                ? "bg-violet-100 text-violet-900 dark:bg-violet-900 dark:text-violet-100"
+                : "bg-orange-100 text-orange-900 dark:bg-orange-900 dark:text-orange-100",
             )}
           >
             <span className="text-sm font-semibold leading-none">
@@ -157,8 +157,8 @@ function TypeSection({
           className={cn(
             "rounded-full px-1.5 py-0.5 text-[10px] font-medium tabular-nums",
             isCatchup
-              ? "bg-sky-100 text-sky-800 dark:bg-sky-900 dark:text-sky-200"
-              : "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200",
+              ? "bg-violet-100 text-violet-800 dark:bg-violet-900 dark:text-violet-200"
+              : "bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200",
           )}
         >
           {items.length}
@@ -236,7 +236,7 @@ export function HolidayExceptionCards({
         title={t("schedules.detail.type.holiday")}
         kind="holiday"
         items={feries}
-        emptyLabel="Aucun férié"
+        emptyLabel={t("schedules.detail.holidaysEmptyFeries")}
         onEdit={onEdit}
         onDelete={onDelete}
       />
@@ -244,7 +244,7 @@ export function HolidayExceptionCards({
         title={t("schedules.detail.type.catchup")}
         kind="catchup"
         items={catchups}
-        emptyLabel="Aucun rattrapage"
+        emptyLabel={t("schedules.detail.holidaysEmptyCatchup")}
         onEdit={onEdit}
         onDelete={onDelete}
       />

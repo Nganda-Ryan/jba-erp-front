@@ -14,18 +14,26 @@ import {
   deleteWorkCalendarAction,
   findAllWorkCalendarsAction,
   findCalendarHolidaysAction,
+  findCalendarHolidaysPageAction,
   findOneWorkCalendarAction,
   updateCalendarHolidayAction,
   updateWorkCalendarAction,
 } from "@/actions/work-calendars.actions";
 import type {
+  CalendarHolidayListQueryDto,
   CreateCalendarHolidayBodyDto,
   CreateWorkCalendarBodyDto,
   PatchCalendarHolidayBodyDto,
   PatchWorkCalendarBodyDto,
 } from "@/types/dto/organization/work-calendars.dto";
 
+export type CalendarHolidayRange = {
+  from: string;
+  to: string;
+};
+
 const calendarsRootKey = ["work-calendars"] as const;
+const calendarStaleTime = 30_000;
 
 function invalidateCalendars(queryClient: QueryClient) {
   void queryClient.invalidateQueries({ queryKey: [...calendarsRootKey] });
@@ -36,6 +44,7 @@ export function useWorkCalendarList(enabled = true) {
     queryKey: [...calendarsRootKey, "list"] as const,
     queryFn: () => findAllWorkCalendarsAction(),
     enabled,
+    staleTime: calendarStaleTime,
   });
 }
 
@@ -44,18 +53,61 @@ export function useWorkCalendar(id: string, enabled = true) {
     queryKey: [...calendarsRootKey, "detail", id] as const,
     queryFn: () => findOneWorkCalendarAction(id),
     enabled: enabled && id.length > 0,
+    staleTime: calendarStaleTime,
   });
 }
 
 export function useCalendarHolidays(
   calendarId: string,
-  year: number,
+  query: CalendarHolidayListQueryDto,
   enabled = true,
 ) {
+  const hasScope =
+    query.year !== undefined ||
+    (query.from !== undefined && query.to !== undefined);
   return useQuery({
-    queryKey: [...calendarsRootKey, "holidays", calendarId, year] as const,
-    queryFn: () => findCalendarHolidaysAction(calendarId, year),
-    enabled: enabled && calendarId.length > 0 && year >= 1900,
+    queryKey: [
+      ...calendarsRootKey,
+      "holidays",
+      calendarId,
+      query,
+    ] as const,
+    queryFn: () => findCalendarHolidaysAction(calendarId, query),
+    enabled: enabled && calendarId.length > 0 && hasScope,
+    staleTime: calendarStaleTime,
+  });
+}
+
+export function useCalendarHolidaysRange(
+  calendarId: string,
+  range: CalendarHolidayRange | null,
+  enabled = true,
+) {
+  return useCalendarHolidays(
+    calendarId,
+    range ? { from: range.from, to: range.to, order: "ASC" } : {},
+    enabled && range != null,
+  );
+}
+
+export function useCalendarHolidaysPage(
+  calendarId: string,
+  query: CalendarHolidayListQueryDto,
+  enabled = true,
+) {
+  const hasScope =
+    query.year !== undefined ||
+    (query.from !== undefined && query.to !== undefined);
+  return useQuery({
+    queryKey: [
+      ...calendarsRootKey,
+      "holidays-page",
+      calendarId,
+      query,
+    ] as const,
+    queryFn: () => findCalendarHolidaysPageAction(calendarId, query),
+    enabled: enabled && calendarId.length > 0 && hasScope,
+    staleTime: calendarStaleTime,
   });
 }
 

@@ -10,10 +10,15 @@ import type { ApiResponse } from "@/types/api-response";
 type LeaveFormValues = {
   startDate: string;
   endDate: string;
-  userId: string | null;
-  noticeOverride: boolean;
-  noticeOverrideReason: string;
 };
+
+function validationReason(details: unknown): string | null {
+  if (!details || typeof details !== "object" || !("reason" in details)) {
+    return null;
+  }
+  const reason = (details as { reason?: unknown }).reason;
+  return typeof reason === "string" ? reason : null;
+}
 
 function overlapMessage(details: unknown): string | null {
   if (!details || typeof details !== "object") return null;
@@ -44,6 +49,12 @@ export function applyLeaveFormApiErrors(
   if (!res.error) return false;
 
   if (res.code === ErrorCode.VALIDATION_ERROR) {
+    const reason = validationReason(res.details);
+    if (reason === "PAST_DATE") {
+      setError("startDate", { message: t("leave.form.startNotPast") });
+      if (toastId !== undefined) toast.dismiss(toastId);
+      return true;
+    }
     const message = t("errors.leave.noWorkingDay");
     setError("startDate", { message });
     setError("endDate", { message });
@@ -52,13 +63,7 @@ export function applyLeaveFormApiErrors(
   }
 
   if (res.code === ErrorCode.DATE_ORDER_INVALID) {
-    setError("endDate", { message: t("errors.VAL_1302") });
-    if (toastId !== undefined) toast.dismiss(toastId);
-    return true;
-  }
-
-  if (res.code === ErrorCode.LEAVE_NOTICE_INSUFFICIENT) {
-    setError("startDate", { message: t("errors.VAL_1311") });
+    setError("endDate", { message: t("leave.form.endNotBeforeStart") });
     if (toastId !== undefined) toast.dismiss(toastId);
     return true;
   }
@@ -81,7 +86,6 @@ export function applyLeaveFormApiErrors(
       "FILE_FOR_OTHER_NOT_ALLOWED"
   ) {
     const message = t("errors.leave.fileForOtherNotAllowed");
-    setError("userId", { message });
     toast.error(message, { id: toastId });
     return true;
   }

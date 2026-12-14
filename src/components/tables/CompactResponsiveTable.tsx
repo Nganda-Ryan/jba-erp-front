@@ -24,6 +24,7 @@ import type {
 } from "@/components/tables/ResponsiveTable";
 import {
   resolveTableRowKey,
+  tableColumnFilterPlacement,
   TableSelectCheckbox,
 } from "@/components/tables/ResponsiveTable";
 import { useClientTableView } from "@/components/tables/use-client-table";
@@ -896,6 +897,10 @@ export const CompactResponsiveTable = <T extends object>({
                 const sortKey = col.sortKey ?? col.key;
                 const filterKey = col.filterKey ?? col.key;
                 const sortable = Boolean(col.sortable && onSortChange);
+                const filterPlacement = tableColumnFilterPlacement(col);
+                const showColumnFilter =
+                  col.filter != null &&
+                  (filterPlacement === "column" || filterPlacement === "both");
                 return (
                   <th
                     key={col.key}
@@ -925,10 +930,10 @@ export const CompactResponsiveTable = <T extends object>({
                               )
                           : undefined
                       }
-                      filterValues={col.filter?.values}
+                      filterValues={showColumnFilter ? col.filter?.values : undefined}
                       filterValue={selectedFilters[filterKey] ?? ""}
                       onFilterChange={
-                        col.filter
+                        showColumnFilter
                           ? (value) => handleFilterChange(filterKey, value)
                           : undefined
                       }

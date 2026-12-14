@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import {
   Accordion,
   AccordionContent,
@@ -16,7 +18,6 @@ export function OrgChartMobileAccordion({
   highlightMemberIds,
   selectedMemberId,
   onOpenDepartment,
-  onOpenPole,
   onSelectMember,
 }: {
   tree: OrgTreeDto;
@@ -25,7 +26,6 @@ export function OrgChartMobileAccordion({
   highlightMemberIds: Set<string>;
   selectedMemberId: string | null;
   onOpenDepartment: (id: string) => void;
-  onOpenPole: (id: string) => void;
   onSelectMember: (userId: string) => void;
 }) {
   return (
@@ -33,23 +33,40 @@ export function OrgChartMobileAccordion({
       <Accordion type="multiple" className="w-full">
         {tree.departments.map((department) => (
           <AccordionItem key={department.id} value={department.id}>
-            <AccordionTrigger
-              className="min-h-11 text-left"
-              onClick={() => onOpenDepartment(department.id)}
-            >
-              <span className="font-semibold text-primary">{department.name}</span>
+            <AccordionTrigger className="min-h-11 text-left">
+              <span className="flex min-w-0 flex-1 items-center gap-2">
+                <span className="truncate font-semibold">{department.name}</span>
+                <span
+                  role="button"
+                  tabIndex={0}
+                  className="shrink-0 text-xs font-medium text-primary underline-offset-2 hover:underline"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onOpenDepartment(department.id);
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key !== "Enter" && event.key !== " ") return;
+                    event.preventDefault();
+                    event.stopPropagation();
+                    onOpenDepartment(department.id);
+                  }}
+                >
+                  {t("org.chart.mobile.openDepartment")}
+                </span>
+              </span>
             </AccordionTrigger>
             <AccordionContent>
               <Accordion type="multiple">
                 {department.poles.map((pole) => (
                   <AccordionItem key={pole.id} value={pole.id}>
-                    <AccordionTrigger
-                      className="min-h-11 pl-2 text-left"
-                      onClick={() => onOpenPole(pole.id)}
-                    >
-                      <span className="text-sm font-medium text-primary">
+                    <AccordionTrigger className="min-h-11 pl-2 text-left">
+                      <Link
+                        href={`/poles/${pole.id}`}
+                        className="text-sm font-medium text-primary underline-offset-2 hover:underline"
+                        onClick={(event) => event.stopPropagation()}
+                      >
                         {pole.name}
-                      </span>
+                      </Link>
                     </AccordionTrigger>
                     <AccordionContent className="space-y-2 pl-2">
                       {pole.members.map((member) => (

@@ -2,17 +2,17 @@
 
 import { Pencil, Trash2 } from "lucide-react";
 
-import { Can } from "@/components/auth/Can";
-import { UserChip } from "@/components/features/organization/departments/UserChip";
+import { CanCatalog } from "@/components/auth/CanCatalog";
 import { Button } from "@/components/ui/button";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { useCompetencyPoleList } from "@/hooks/useCompetencyPoles";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useDepartment } from "@/hooks/useDepartments";
 import { t } from "@/i18n/t";
-import { DEPARTMENT_WRITE_ROLES, POLE_WRITE_ROLES } from "@/lib/rbac/roles";
+import { CATALOG_PERMISSION } from "@/lib/rbac/catalog-permission-codes";
 import type { DepartmentDto } from "@/types/dto/organization/departments.dto";
 
 function polesDeleteBlockedHint(count: number): string {
@@ -21,15 +21,27 @@ function polesDeleteBlockedHint(count: number): string {
 }
 
 export function OrganizationDepartmentHeaderTitle({
-  department,
+  departmentId,
 }: {
-  department: DepartmentDto;
+  departmentId: string;
 }) {
+  const departmentQuery = useDepartment(departmentId);
+  const detail = departmentQuery.data?.data;
+
+  if (departmentQuery.isPending) {
+    return (
+      <span className="inline-flex flex-wrap items-center gap-2">
+        <Skeleton className="h-5 w-40" />
+        <Skeleton className="h-5 w-28" />
+      </span>
+    );
+  }
+
   return (
     <>
-      {department.name}{" "}
+      {detail?.name ?? t("org.department.detail.selectedFallback")}{" "}
       <span className="font-normal text-muted-foreground">
-        ({department.headUserId ? <UserChip userId={department.headUserId} variant="name" /> : t("org.department.detail.headUnset")})
+        ({detail?.head?.fullName ?? t("org.department.detail.headUnset")})
       </span>
     </>
   );
@@ -46,16 +58,16 @@ export function OrganizationDepartmentHeaderActions({
   onDelete: (department: DepartmentDto) => void;
   onCreatePole: () => void;
 }) {
-  const polesQuery = useCompetencyPoleList({ departmentId: department.id });
-  const polesFailed = Boolean(polesQuery.data?.error) || polesQuery.isError;
+  const departmentQuery = useDepartment(department.id);
+  const detailFailed = Boolean(departmentQuery.data?.error) || departmentQuery.isError;
   const poleCount =
-    polesFailed || !polesQuery.data?.data ? 0 : polesQuery.data.data.length;
-  const polesReady = !polesQuery.isPending && !polesFailed;
+    detailFailed || !departmentQuery.data?.data ? 0 : departmentQuery.data.data.poles.length;
+  const polesReady = !departmentQuery.isPending && !detailFailed;
   const deleteBlocked = polesReady && poleCount > 0;
 
   return (
     <div className="flex items-center gap-1">
-      <Can rolesAny={DEPARTMENT_WRITE_ROLES}>
+      <CanCatalog permission={CATALOG_PERMISSION.departmentsWrite}>
         <Button
           type="button"
           variant="ghost"
@@ -97,12 +109,12 @@ export function OrganizationDepartmentHeaderActions({
             <Trash2 size={16} aria-hidden />
           </Button>
         )}
-      </Can>
-      <Can rolesAny={POLE_WRITE_ROLES}>
+      </CanCatalog>
+      <CanCatalog permission={CATALOG_PERMISSION.polesWrite}>
         <Button type="button" size="sm" onClick={onCreatePole}>
           {t("org.poles.new")}
         </Button>
-      </Can>
+      </CanCatalog>
     </div>
   );
 }

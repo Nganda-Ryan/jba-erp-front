@@ -49,12 +49,13 @@ export function resolveApiErrorBehavior(
       return { channel: "refresh_session" };
     case ErrorCode.PERMISSION_DENIED:
       return { channel: "refresh_session" };
+    case ErrorCode.TASK_ASSIGNEE_NOT_PROJECT_MEMBER:
+      return { channel: "field", field: "assigneeId" };
     case ErrorCode.VALIDATION_ERROR: {
       const field = resolveDetailsField(details);
       return field ? { channel: "field", field } : { channel: "toast" };
     }
     case ErrorCode.DATE_ORDER_INVALID:
-    case ErrorCode.LEAVE_NOTICE_INSUFFICIENT:
     case ErrorCode.RESOURCE_ALREADY_EXISTS:
     case ErrorCode.INVALID_TIMEZONE:
     case ErrorCode.SUSPENSION_LIFT_REASON_REQUIRED:

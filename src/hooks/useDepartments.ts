@@ -39,11 +39,11 @@ export function useDepartmentList(enabled = true) {
   });
 }
 
-export function useDepartment(id: string) {
+export function useDepartment(id: string, enabled = true) {
   return useQuery({
     queryKey: [...departmentsRootKey, "detail", id] as const,
     queryFn: () => findOneDepartmentAction(id),
-    enabled: id.length > 0,
+    enabled: enabled && id.length > 0,
     staleTime: ORG_STALE_MS,
   });
 }

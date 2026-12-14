@@ -22,10 +22,12 @@ import { USER_SHEET_ACTION } from "@/lib/people/user-actions";
 import { isDelegatableLeadRoleAssignment } from "@/lib/people/lead-delegation";
 import { roleLabel } from "@/lib/rbac/roles";
 import { ROLE } from "@/lib/rbac/roles";
+import { cn } from "@/lib/utils";
 import type { RoleAssignmentDto } from "@/types/dto/roles/role-assignments.dto";
 
 const ROLE_CATALOG_ROLES = [ROLE.SYS_ADMIN, ROLE.GERANT] as const;
 const ACCESS_ADMIN_ROLES = [ROLE.SYS_ADMIN, ROLE.GERANT, ROLE.ASS_ADMIN] as const;
+const EMPTY_ROLE_ASSIGNMENT_ROWS: RoleAssignmentDto[] = [];
 
 function scopeLabel(row: RoleAssignmentDto) {
   if (row.scopeType === "GLOBAL") return "Global";
@@ -36,13 +38,13 @@ function scopeLabel(row: RoleAssignmentDto) {
 export function UserRoleAssignmentsCard({
   userId,
   allowedActions,
-  embed = false,
+  className,
   onDesignateInterim,
 }: {
   userId: string;
   allowedActions: string[];
-  embed?: boolean;
-  onDesignateInterim?: (roleAssignmentId: string) => void;
+  className?: string;
+  onDesignateInterim?: (roleAssignmentId: string | undefined) => void;
 }) {
   const listQuery = useUserRoleAssignments(userId, { active: true });
   const rolesQuery = useRoleList();
@@ -58,7 +60,10 @@ export function UserRoleAssignmentsCard({
     return map;
   }, [rolesQuery.data?.data]);
 
-  const rows = listQuery.data?.error ? [] : listQuery.data?.data ?? [];
+  const rows = useMemo(() => {
+    if (listQuery.data?.error) return EMPTY_ROLE_ASSIGNMENT_ROWS;
+    return listQuery.data?.data ?? EMPTY_ROLE_ASSIGNMENT_ROWS;
+  }, [listQuery.data?.data, listQuery.data?.error]);
   const canAssign = canPerform(USER_SHEET_ACTION.rolesAssign, allowedActions);
   const canDesignateInterim = canPerform(
     USER_SHEET_ACTION.delegationCreate,
@@ -152,36 +157,36 @@ export function UserRoleAssignmentsCard({
     [canAssign, canDesignateInterim, onDesignateInterim, roleCodeById],
   );
 
-  const body = (
-    <>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        {embed ? (
-          <p className="text-xs text-muted-foreground">{t("people.roleAssignments.hint")}</p>
-        ) : (
-          <div>
-            <h2 className="text-sm font-semibold">{t("people.roleAssignments.title")}</h2>
-            <p className="text-xs text-muted-foreground">{t("people.roleAssignments.hint")}</p>
-          </div>
-        )}
-        <div className="flex flex-wrap items-center gap-2">
+  const addRoleAction = canAssign ? (
+    <Button type="button" size="sm" onClick={() => setFormOpen(true)}>
+      <Plus size={16} aria-hidden />
+      {t("people.roleAssignments.add")}
+    </Button>
+  ) : null;
+
+  return (
+    <section className={cn("space-y-2", className)}>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-sm font-semibold text-foreground">
+            {t("people.roleAssignments.title")}
+          </h2>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            {t("people.roleAssignments.hint")}
+          </p>
+        </div>
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
           {canDesignateInterim && onDesignateInterim ? (
             <Button
               type="button"
               size="sm"
               variant="outline"
-              onClick={() =>
-                onDesignateInterim(defaultDelegatableRowId ?? undefined)
-              }
+              onClick={() => onDesignateInterim(defaultDelegatableRowId ?? undefined)}
             >
               {t("people.interim.designate")}
             </Button>
           ) : null}
-          {canAssign ? (
-            <Button type="button" size="sm" onClick={() => setFormOpen(true)}>
-              <Plus size={16} aria-hidden />
-              {t("people.roleAssignments.add")}
-            </Button>
-          ) : null}
+          {addRoleAction}
         </div>
       </div>
       {listQuery.data?.error ? (
@@ -189,7 +194,7 @@ export function UserRoleAssignmentsCard({
           {getApiErrorMessage(listQuery.data, t("errors.users.profile"))}
         </p>
       ) : (
-        <ResponsiveTable columns={columns} data={rows} keyField="id" />
+        <ResponsiveTable columns={columns} data={rows} keyField="id" showSearch={false} />
       )}
 
       <div className="mt-3 flex flex-wrap gap-3 text-xs">
@@ -240,12 +245,6 @@ export function UserRoleAssignmentsCard({
           });
         }}
       />
-    </>
-  );
-
-  if (embed) return body;
-
-  return (
-    <section className="rounded-xl border border-border bg-card p-4">{body}</section>
+    </section>
   );
 }

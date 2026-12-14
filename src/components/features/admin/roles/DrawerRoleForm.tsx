@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { forwardRef, useImperativeHandle, useRef, useState } from "react";
 import { CircleHelp } from "lucide-react";
 import { Controller, useForm } from "react-hook-form";
 import { useRouter } from "next/navigation";
@@ -28,7 +28,12 @@ import {
 import { usePermissionCatalog } from "@/hooks/usePermissionCatalog";
 import { useRole, useRoleCreate, useRoleUpdate } from "@/hooks/useRoles";
 import { t } from "@/i18n/t";
+import type { PermissionCatalogResponseDto } from "@/types/dto/permissions/permission-catalog.dto";
 import type { RoleDto } from "@/types/dto/roles/roles.dto";
+
+export type RoleFormFieldsHandle = {
+  requestClose: () => void;
+};
 
 const CODE_PATTERN = /^[A-Z][A-Z0-9_]{1,49}$/;
 
@@ -46,24 +51,32 @@ type FormValues = {
   permissions: string[];
 };
 
-export function DrawerRoleForm({
-  open,
-  role,
-  onOpenChange,
-  onSaved,
-}: DrawerRoleFormProps) {
+type RoleFormFieldsProps = {
+  sourceRole: RoleDto | null | undefined;
+  catalog: PermissionCatalogResponseDto | null;
+  catalogPending: boolean;
+  formLoading: boolean;
+  isEdit: boolean;
+  onClose: () => void;
+  onSaved: () => void;
+};
+
+const RoleFormFields = forwardRef<RoleFormFieldsHandle, RoleFormFieldsProps>(
+  function RoleFormFields(
+    {
+      sourceRole,
+      catalog,
+      catalogPending,
+      formLoading,
+      isEdit,
+      onClose,
+      onSaved,
+    },
+    ref,
+  ) {
   const router = useRouter();
   const createRole = useRoleCreate();
   const updateRole = useRoleUpdate();
-  const catalogQuery = usePermissionCatalog(open);
-  const catalog = catalogQuery.data?.error ? null : catalogQuery.data?.data;
-  const isEdit = Boolean(role);
-  const editId = isEdit ? (role?.id ?? "") : "";
-  const detailQuery = useRole(editId);
-  const sourceRole =
-    isEdit && detailQuery.data?.data && !detailQuery.data.error
-      ? detailQuery.data.data
-      : role;
   const [discardOpen, setDiscardOpen] = useState(false);
 
   const {
@@ -86,17 +99,15 @@ export function DrawerRoleForm({
   const pending = createRole.isPending || updateRole.isPending;
   const isSystemRole = Boolean(sourceRole?.isSystem);
 
-  function close() {
-    onOpenChange(false);
-  }
-
   function requestClose() {
     if (isDirty) {
       setDiscardOpen(true);
       return;
     }
-    close();
+    onClose();
   }
+
+  useImperativeHandle(ref, () => ({ requestClose }), [isDirty]);
 
   async function onSubmit(values: FormValues) {
     if (isSystemRole) return;
@@ -142,170 +153,144 @@ export function DrawerRoleForm({
     }
 
     onSaved();
-    close();
+    onClose();
   }
-
-  const formKey = isEdit
-    ? `${editId}-${detailQuery.dataUpdatedAt ?? 0}`
-    : "create";
-  const formLoading = isEdit && detailQuery.isPending;
 
   return (
     <>
-      <Drawer
-        open={open}
-        onOpenChange={(next) => (next ? onOpenChange(true) : requestClose())}
+      <form
+        className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-2"
+        onSubmit={handleSubmit(onSubmit)}
       >
-        <DrawerContent className="data-[vaul-drawer-direction=right]:sm:max-w-[720px]">
-          <DrawerHeader>
-            <DrawerTitle>
-              {isEdit
-                ? t("admin.roles.form.editTitle")
-                : t("admin.roles.form.createTitle")}
-            </DrawerTitle>
-            <DrawerDescription>
-              {isEdit
-                ? t("admin.roles.form.editHint")
-                : t("admin.roles.form.createHint")}
-            </DrawerDescription>
-          </DrawerHeader>
+        {isSystemRole ? (
+          <div className="rounded-md border border-sky-200 bg-sky-50 p-3 text-sm text-sky-900 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-100">
+            {t("admin.roles.detail.systemBanner")}
+          </div>
+        ) : null}
 
-          <form
-            key={formKey}
-            className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-2"
-            onSubmit={handleSubmit(onSubmit)}
-          >
-            {isSystemRole ? (
-              <div className="rounded-md border border-sky-200 bg-sky-50 p-3 text-sm text-sky-900 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-100">
-                {t("admin.roles.detail.systemBanner")}
-              </div>
-            ) : null}
+        {!isEdit ? (
+          <div className="rounded-md border border-border bg-muted/40 p-3 text-sm text-muted-foreground">
+            {t("admin.roles.form.customInfo")}
+          </div>
+        ) : null}
 
-            {!isEdit ? (
-              <div className="rounded-md border border-border bg-muted/40 p-3 text-sm text-muted-foreground">
-                {t("admin.roles.form.customInfo")}
-              </div>
-            ) : null}
-
-            {!isEdit ? (
-              <div className="flex flex-col gap-1.5">
-                <div className="flex items-center gap-1.5">
-                  <Label htmlFor="role-code">{t("admin.roles.form.code")}</Label>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <button
-                        type="button"
-                        aria-label={t("admin.roles.form.codeHelp")}
-                      >
-                        <CircleHelp size={14} aria-hidden />
-                      </button>
-                    </TooltipTrigger>
-                    <TooltipContent className="z-[100010]">
-                      {t("admin.roles.form.codeHelp")}
-                    </TooltipContent>
-                  </Tooltip>
-                </div>
-                <Input
-                  id="role-code"
-                  {...register("code", {
-                    required: t("admin.roles.form.codeRequired"),
-                    pattern: {
-                      value: CODE_PATTERN,
-                      message: t("admin.roles.form.codeInvalid"),
-                    },
-                    setValueAs: (v: string) => v.trim().toUpperCase(),
-                  })}
-                  autoComplete="off"
-                  spellCheck={false}
-                />
-                {errors.code ? (
-                  <p className="text-sm text-destructive">{errors.code.message}</p>
-                ) : null}
-              </div>
-            ) : null}
-
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="role-name">{t("admin.roles.form.name")}</Label>
-              <Input
-                id="role-name"
-                disabled={isSystemRole}
-                {...register("name", {
-                  required: t("admin.roles.form.nameRequired"),
-                })}
-              />
-              {errors.name ? (
-                <p className="text-sm text-destructive">{errors.name.message}</p>
-              ) : null}
+        {!isEdit ? (
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-center gap-1.5">
+              <Label htmlFor="role-code">{t("admin.roles.form.code")}</Label>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    type="button"
+                    aria-label={t("admin.roles.form.codeHelp")}
+                  >
+                    <CircleHelp size={14} aria-hidden />
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent className="z-[100010]">
+                  {t("admin.roles.form.codeHelp")}
+                </TooltipContent>
+              </Tooltip>
             </div>
+            <Input
+              id="role-code"
+              {...register("code", {
+                required: t("admin.roles.form.codeRequired"),
+                pattern: {
+                  value: CODE_PATTERN,
+                  message: t("admin.roles.form.codeInvalid"),
+                },
+                setValueAs: (v: string) => v.trim().toUpperCase(),
+              })}
+              autoComplete="off"
+              spellCheck={false}
+            />
+            {errors.code ? (
+              <p className="text-sm text-destructive">{errors.code.message}</p>
+            ) : null}
+          </div>
+        ) : null}
 
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="role-description">
-                {t("admin.roles.form.description")}
-              </Label>
-              <Input
-                id="role-description"
-                disabled={isSystemRole}
-                {...register("description")}
-              />
-            </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="role-name">{t("admin.roles.form.name")}</Label>
+          <Input
+            id="role-name"
+            disabled={isSystemRole}
+            {...register("name", {
+              required: t("admin.roles.form.nameRequired"),
+            })}
+          />
+          {errors.name ? (
+            <p className="text-sm text-destructive">{errors.name.message}</p>
+          ) : null}
+        </div>
 
-            <div className="flex flex-col gap-1.5">
-              <Label>{t("admin.roles.form.permissions")}</Label>
-              {formLoading ? (
-                <p className="text-sm text-muted-foreground">
-                  {t("admin.roles.detail.loading")}
-                </p>
-              ) : catalog ? (
-                <Controller
-                  name="permissions"
-                  control={control}
-                  rules={{
-                    validate: (perms) =>
-                      perms.length > 0 || t("admin.roles.form.permissionsRequired"),
-                  }}
-                  render={({ field }) => (
-                    <PermissionChecklist
-                      items={catalog.items}
-                      domains={catalog.domains}
-                      modules={catalog.modules}
-                      value={field.value}
-                      onChange={field.onChange}
-                      roleCode={roleCodeForSalary}
-                      readOnly={isSystemRole}
-                      disabled={isSystemRole}
-                      errorMessage={errors.permissions?.message}
-                      layout="assign"
-                    />
-                  )}
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="role-description">
+            {t("admin.roles.form.description")}
+          </Label>
+          <Input
+            id="role-description"
+            disabled={isSystemRole}
+            {...register("description")}
+          />
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <Label>{t("admin.roles.form.permissions")}</Label>
+          {formLoading ? (
+            <p className="text-sm text-muted-foreground">
+              {t("admin.roles.detail.loading")}
+            </p>
+          ) : catalog ? (
+            <Controller
+              name="permissions"
+              control={control}
+              rules={{
+                validate: (perms) =>
+                  perms.length > 0 || t("admin.roles.form.permissionsRequired"),
+              }}
+              render={({ field }) => (
+                <PermissionChecklist
+                  items={catalog.items}
+                  domains={catalog.domains}
+                  modules={catalog.modules}
+                  value={field.value}
+                  onChange={field.onChange}
+                  roleCode={roleCodeForSalary}
+                  readOnly={isSystemRole}
+                  disabled={isSystemRole}
+                  errorMessage={errors.permissions?.message}
+                  layout="assign"
                 />
-              ) : (
-                <p className="text-sm text-muted-foreground">
-                  {catalogQuery.isPending
-                    ? t("admin.roles.permissions.loading")
-                    : t("admin.roles.permissions.loadError")}
-                </p>
               )}
-            </div>
-          </form>
+            />
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              {catalogPending
+                ? t("admin.roles.permissions.loading")
+                : t("admin.roles.permissions.loadError")}
+            </p>
+          )}
+        </div>
+      </form>
 
-          <DrawerFooter>
-            <Button type="button" variant="outline" onClick={requestClose}>
-              {t("admin.roles.form.cancel")}
-            </Button>
-            <Button
-              type="submit"
-              disabled={pending || !catalog || formLoading || isSystemRole}
-              onClick={handleSubmit(onSubmit)}
-            >
-              {pending
-                ? t("admin.roles.form.saving")
-                : isEdit
-                  ? t("admin.roles.form.save")
-                  : t("admin.roles.form.create")}
-            </Button>
-          </DrawerFooter>
-        </DrawerContent>
-      </Drawer>
+      <DrawerFooter>
+        <Button type="button" variant="outline" onClick={requestClose}>
+          {t("admin.roles.form.cancel")}
+        </Button>
+        <Button
+          type="submit"
+          disabled={pending || !catalog || formLoading || isSystemRole}
+          onClick={handleSubmit(onSubmit)}
+        >
+          {pending
+            ? t("admin.roles.form.saving")
+            : isEdit
+              ? t("admin.roles.form.save")
+              : t("admin.roles.form.create")}
+        </Button>
+      </DrawerFooter>
 
       <ConfirmDialog
         open={discardOpen}
@@ -316,9 +301,75 @@ export function DrawerRoleForm({
         confirmVariant="destructive"
         onConfirm={() => {
           setDiscardOpen(false);
-          close();
+          onClose();
         }}
       />
     </>
+  );
+  },
+);
+
+export function DrawerRoleForm({
+  open,
+  role,
+  onOpenChange,
+  onSaved,
+}: DrawerRoleFormProps) {
+  const catalogQuery = usePermissionCatalog(open);
+  const catalog = catalogQuery.data?.error ? null : catalogQuery.data?.data;
+  const isEdit = Boolean(role);
+  const editId = isEdit ? (role?.id ?? "") : "";
+  const detailQuery = useRole(open && isEdit ? editId : "");
+  const formFieldsRef = useRef<RoleFormFieldsHandle>(null);
+  const sourceRole =
+    isEdit && detailQuery.data?.data && !detailQuery.data.error
+      ? detailQuery.data.data
+      : role;
+
+  const formKey = isEdit
+    ? `${editId}-${detailQuery.dataUpdatedAt ?? 0}`
+    : "create";
+
+  function close() {
+    onOpenChange(false);
+  }
+
+  return (
+    <Drawer
+      open={open}
+      onOpenChange={(next) => {
+        if (next) onOpenChange(true);
+        else formFieldsRef.current?.requestClose();
+      }}
+    >
+      <DrawerContent className="data-[vaul-drawer-direction=right]:sm:max-w-[720px]">
+        <DrawerHeader>
+          <DrawerTitle>
+            {isEdit
+              ? t("admin.roles.form.editTitle")
+              : t("admin.roles.form.createTitle")}
+          </DrawerTitle>
+          <DrawerDescription>
+            {isEdit
+              ? t("admin.roles.form.editHint")
+              : t("admin.roles.form.createHint")}
+          </DrawerDescription>
+        </DrawerHeader>
+
+        {open ? (
+          <RoleFormFields
+            ref={formFieldsRef}
+            key={formKey}
+            sourceRole={sourceRole}
+            catalog={catalog ?? null}
+            catalogPending={catalogQuery.isPending}
+            formLoading={isEdit && detailQuery.isPending}
+            isEdit={isEdit}
+            onClose={close}
+            onSaved={onSaved}
+          />
+        ) : null}
+      </DrawerContent>
+    </Drawer>
   );
 }

@@ -75,7 +75,7 @@ export function PeopleUserProfileTab({
   org: PeopleUserOrg;
   onEditAccount: () => void;
   onEditProfile: () => void;
-  onDesignateInterim?: (roleAssignmentId: string) => void;
+  onDesignateInterim?: (roleAssignmentId: string | undefined) => void;
 }) {
   const sessionRoles = useSessionRoles();
   const showAdminHint =
@@ -114,13 +114,8 @@ export function PeopleUserProfileTab({
         >
           <DetailFieldRow
             icon={User}
-            label={t("people.profile.field.firstName")}
-            value={user.firstName || unset}
-          />
-          <DetailFieldRow
-            icon={User}
-            label={t("people.profile.field.lastName")}
-            value={user.lastName || unset}
+            label={t("people.profile.field.fullName")}
+            value={user.fullName.trim() ? user.fullName : unset}
           />
           <DetailFieldRow
             icon={User}
@@ -143,15 +138,6 @@ export function PeopleUserProfileTab({
             icon={CalendarClock}
             label={t("people.profile.field.timezone")}
             value={user.timezone ?? unset}
-          />
-          <DetailFieldRow
-            icon={UserCheck}
-            label={t("people.profile.field.status")}
-            value={
-              user.isActive
-                ? t("people.status.active")
-                : t("people.status.inactive")
-            }
           />
         </DetailCard>
 
@@ -218,19 +204,12 @@ export function PeopleUserProfileTab({
           </DetailCard>
         ) : null}
 
-        <DetailCard
-          title={t("people.roleAssignments.title")}
-          icon={UserCheck}
-          contentLayout="list"
+        <UserRoleAssignmentsCard
           className="md:col-span-2"
-        >
-          <UserRoleAssignmentsCard
-            embed
-            userId={user.userId}
-            allowedActions={user.allowedActions ?? []}
-            onDesignateInterim={onDesignateInterim}
-          />
-        </DetailCard>
+          userId={user.userId}
+          allowedActions={user.allowedActions ?? []}
+          onDesignateInterim={onDesignateInterim}
+        />
       </div>
     </section>
   );

@@ -10,7 +10,6 @@ import type { ApiResponse } from "@/types/api-response";
 type AbsenceFormValues = {
   startDate: string;
   endDate: string;
-  userId: string | null;
 };
 
 function overlapMessage(details: unknown): string | null {

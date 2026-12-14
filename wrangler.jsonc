@@ -1,0 +1,27 @@
+{
+    "$schema": "./node_modules/wrangler/config-schema.json",
+    "name": "jba-erp",
+    "main": ".open-next/worker.js",
+    "compatibility_date": "2026-12-08",
+    "compatibility_flags": ["nodejs_compat"],
+    "upload_source_maps": true,
+    "observability": {
+      "enabled": true
+    },
+    "assets": {
+      "directory": ".open-next/assets",
+      "binding": "ASSETS"
+    },
+    "vars": {
+      "APP_ENV": "production"
+    },
+    "env": {
+      "staging": {
+        "name": "jba-erp-staging",
+        "vars": {
+          "APP_ENV": "staging"
+        }
+        // Ajoutez ici vos bindings staging dédiés (ex. d1_databases avec l'ID de la DB staging)
+      }
+    }
+  }

@@ -2,6 +2,7 @@ import "server-only";
 
 import { apiPrivate } from "@/lib/api/client";
 import type {
+  CompetencyPoleDetailDto,
   CompetencyPoleDto,
   CompetencyPoleListQueryDto,
   CreateCompetencyPoleBodyDto,
@@ -22,8 +23,8 @@ export async function getCompetencyPoles(
   return data;
 }
 
-export async function getCompetencyPole(id: string): Promise<CompetencyPoleDto> {
-  const { data } = await apiPrivate.get<CompetencyPoleDto>(
+export async function getCompetencyPole(id: string): Promise<CompetencyPoleDetailDto> {
+  const { data } = await apiPrivate.get<CompetencyPoleDetailDto>(
     `api/v1/competency-poles/${id}`,
   );
   return data;

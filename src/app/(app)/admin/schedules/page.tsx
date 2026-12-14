@@ -3,10 +3,14 @@ import { Suspense } from "react";
 import PageBreadcrumb from "@/components/common/PageBreadcrumb";
 import { RouteAccessFallback } from "@/components/auth/RouteAccessBoundary";
 import { SchedulesSettingsClient } from "@/components/features/settings/SchedulesSettingsClient";
-import { requireRouteAccess } from "@/lib/rbac/require-route-access";
+import { CATALOG_PERMISSION } from "@/lib/rbac/catalog-permission-codes";
+import { requireCatalogPermissionAny } from "@/lib/rbac/require-catalog-permission";
 
 async function SchedulesContent() {
-  await requireRouteAccess("adminSchedules");
+  await requireCatalogPermissionAny([
+    CATALOG_PERMISSION.scheduleProfilesRead,
+    CATALOG_PERMISSION.workCalendarsRead,
+  ]);
   return <SchedulesSettingsClient />;
 }
 

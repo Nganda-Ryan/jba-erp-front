@@ -1,7 +1,6 @@
 import type { RoleMatcher } from "@/lib/rbac/access";
 import { hasAnyRole } from "@/lib/rbac/access";
 import { ROLE } from "@/lib/rbac/roles";
-import { ROUTE_ACCESS } from "@/lib/rbac/route-access";
 import type { RoleAssignmentSummaryDto } from "@/types/dto/users/users.dto";
 import type { LeaveRequestDto } from "@/types/dto/leave/leave-requests.dto";
 
@@ -13,21 +12,11 @@ export const LEAVE_PROXY_ROLES: readonly RoleMatcher[] = [
   ROLE.SYS_ADMIN,
 ];
 
-/** Décision réservée au N+1 / suppléant (LEAD_COMP), pas aux rôles admin « vue globale ». */
-const DECIDE_ROLES: readonly RoleMatcher[] = [...ROUTE_ACCESS.leavePending];
-
 export function canProxyLeaveCreate(
   assignments: readonly RoleAssignmentSummaryDto[],
   roles: readonly string[],
 ): boolean {
   return hasAnyRole(assignments, roles, LEAVE_PROXY_ROLES);
-}
-
-export function canDecideLeaveRequests(
-  assignments: readonly RoleAssignmentSummaryDto[],
-  roles: readonly string[],
-): boolean {
-  return hasAnyRole(assignments, roles, DECIDE_ROLES);
 }
 
 export function canUpdateLeaveRequest(

@@ -1,19 +1,12 @@
 "use client";
 
+import { Avatar } from "@/components/ui/avatar";
 import { useUser } from "@/hooks/useUsers";
+import { t } from "@/i18n/t";
 
 type UserChipUser = {
   fullName: string;
 };
-
-function initials(fullName: string): string {
-  const parts = fullName.trim().split(/\s+/).filter(Boolean);
-  const letters = parts
-    .slice(0, 2)
-    .map((part) => part.charAt(0).toUpperCase())
-    .join("");
-  return letters || "?";
-}
 
 function UserChipLabel({
   user,
@@ -28,12 +21,7 @@ function UserChipLabel({
 
   return (
     <span className="inline-flex min-w-0 items-center gap-2">
-      <span
-        aria-hidden
-        className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-[10px] font-medium"
-      >
-        {initials(user.fullName)}
-      </span>
+      <Avatar name={user.fullName} size="sm" />
       <span className="truncate text-sm">{user.fullName}</span>
     </span>
   );
@@ -51,12 +39,16 @@ export function UserChip({ user, userId, variant = "chip" }: UserChipProps) {
   const resolved = user ?? (fetched.data?.error ? null : fetched.data?.data);
 
   if (!user && fetched.isPending) {
-    return <span className="text-sm text-muted-foreground">Chargement…</span>;
+    return (
+      <span className="text-sm text-muted-foreground">{t("people.userChip.loading")}</span>
+    );
   }
 
   if (!resolved) {
     return (
-      <span className="text-sm text-muted-foreground">Compte indisponible</span>
+      <span className="text-sm text-muted-foreground">
+        {t("people.userChip.unavailable")}
+      </span>
     );
   }
 

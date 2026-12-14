@@ -5,6 +5,8 @@ import {
   addBusinessDays,
   compareBusinessDates,
   formatBusinessDate,
+  isBusinessDateOnOrAfter,
+  isValidInclusiveBusinessDateRange,
   weekStart,
 } from "./index";
 
@@ -22,5 +24,22 @@ describe("business-date", () => {
 
   it("addBusinessDays shifts on UTC calendar", () => {
     assert.equal(addBusinessDays("2027-02-05", 1), "2027-02-06");
+  });
+
+  it("isBusinessDateOnOrAfter compares inclusive bounds", () => {
+    assert.equal(isBusinessDateOnOrAfter("2027-02-05", "2027-02-04"), true);
+    assert.equal(isBusinessDateOnOrAfter("2027-02-04", "2027-02-05"), false);
+  });
+
+  it("isValidInclusiveBusinessDateRange allows empty end", () => {
+    assert.equal(isValidInclusiveBusinessDateRange("2027-02-05", ""), true);
+    assert.equal(
+      isValidInclusiveBusinessDateRange("2027-02-05", "2027-02-04"),
+      false,
+    );
+    assert.equal(
+      isValidInclusiveBusinessDateRange("2027-02-05", "2027-02-05"),
+      true,
+    );
   });
 });

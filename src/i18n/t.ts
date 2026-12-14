@@ -5,6 +5,10 @@ import { absencesMessages } from "./sections/absences";
 import { leaveRequestsMessages } from "./sections/leave-requests";
 import { orgChartMessages } from "./sections/org-chart";
 import { peopleRoleAssignmentsMessages } from "./sections/people-role-assignments";
+import { clientsMessages } from "./sections/clients";
+import { projectsMessages } from "./sections/projects";
+import { richTextMessages } from "./sections/rich-text";
+import { remoteRequestsMessages } from "./sections/remote-requests";
 import { scheduleProfilesMessages } from "./sections/schedule-profiles";
 import { workCalendarsMessages } from "./sections/work-calendars";
 
@@ -19,6 +23,10 @@ const messages: Record<string, string> = {
   ...scheduleProfilesMessages,
   ...leaveRequestsMessages,
   ...absencesMessages,
+  ...remoteRequestsMessages,
+  ...projectsMessages,
+  ...richTextMessages,
+  ...clientsMessages,
 };
 
 export function t(
