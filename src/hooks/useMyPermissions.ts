@@ -1,35 +1,46 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useMemo } from "react";
 
-import { getMyEffectivePermissionsAction } from "@/actions/my-permissions.actions";
-import { useIsHydrated } from "@/hooks/useIsHydrated";
 import {
   hasEffectivePermission,
   type EffectivePermissionLike,
 } from "@/lib/permissions/effective-permission";
+import { usePermissionsStore } from "@/store/permissionsStore";
 
-const STALE_MS = 60_000;
-const EMPTY_EFFECTIVE_PERMISSIONS: EffectivePermissionLike[] = [];
-
-export function useMyPermissions() {
-  const hydrated = useIsHydrated();
-  return useQuery({
-    queryKey: ["permissions", "me"],
-    queryFn: () => getMyEffectivePermissionsAction(),
-    staleTime: STALE_MS,
-    enabled: hydrated,
-  });
+/** Permissions effectives (lus depuis zustand, chargés à la connexion). */
+export function useEffectivePermissions(): readonly EffectivePermissionLike[] {
+  return usePermissionsStore((state) => state.permissions);
 }
 
-export function useEffectivePermissions(): readonly EffectivePermissionLike[] {
-  const query = useMyPermissions();
-  if (query.data && !query.data.error && query.data.data) {
-    return query.data.data.permissions;
-  }
-  return EMPTY_EFFECTIVE_PERMISSIONS;
+/** True une fois que la liste des permissions a été chargée dans le store. */
+export function usePermissionsLoaded(): boolean {
+  return usePermissionsStore((state) => state.loaded);
 }
 
 export function useHasPermission(code: string): boolean {
-  return hasEffectivePermission(useEffectivePermissions(), code);
+  const permissions = usePermissionsStore((state) => state.permissions);
+  return hasEffectivePermission(permissions, code);
+}
+
+/**
+ * Surface rétro-compatible : certains composants consomment encore une forme
+ * "query" (`isPending`, `isFetched`, `data.data.permissions`). Comme les
+ * permissions vivent désormais dans zustand, on renvoie la même forme sans
+ * aucun fetch par page.
+ */
+export function useMyPermissions() {
+  const loaded = usePermissionsStore((state) => state.loaded);
+  const permissions = usePermissionsStore((state) => state.permissions);
+  return useMemo(
+    () => ({
+      isPending: !loaded,
+      isFetched: loaded,
+      isError: false,
+      data: loaded
+        ? { error: false, code: null, detail: null, data: { permissions } }
+        : undefined,
+    }),
+    [loaded, permissions],
+  );
 }

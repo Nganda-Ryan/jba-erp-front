@@ -4,6 +4,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 
 import { authLogoutAction } from "@/actions/authentication.actions";
+import { usePermissionsStore } from "@/store/permissionsStore";
 
 export function useLogout() {
   const router = useRouter();
@@ -17,6 +18,7 @@ export function useLogout() {
       return result.data;
     },
     onSuccess: () => {
+      usePermissionsStore.getState().reset();
       router.push("/login");
       router.refresh();
     },

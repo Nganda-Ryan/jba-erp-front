@@ -39,6 +39,7 @@ type PresenceView = "day" | "month";
 type DayRow = TeamRegisterLineDto & {
   registerId: string;
   teamLeadUserId: string | null;
+  teamLeadFullName: string | null;
   validatedAt: string | null;
 };
 
@@ -108,6 +109,7 @@ export function PresenceTeamPanel() {
       ...line,
       registerId: register.id,
       teamLeadUserId: register.teamLeadUserId,
+      teamLeadFullName: register.teamLeadFullName,
       validatedAt: register.validatedAt,
     })),
   );
@@ -198,7 +200,13 @@ export function PresenceTeamPanel() {
         priority: "low",
         render: (_value, row) =>
           row.teamLeadUserId ? (
-            <UserChip userId={row.teamLeadUserId} variant="name" />
+            row.teamLeadFullName ? (
+              <UserChip user={{ fullName: row.teamLeadFullName }} variant="name" />
+            ) : (
+              <span className="text-muted-foreground">
+                {t("people.userChip.unavailable")}
+              </span>
+            )
           ) : (
             t("time.presence.team.leadUnset")
           ),

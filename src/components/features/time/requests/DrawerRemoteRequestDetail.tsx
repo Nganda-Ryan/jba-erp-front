@@ -127,7 +127,16 @@ export function DrawerRemoteRequestDetail({
                   </p>
                   <DomainStatusBadge code={request.status} />
                   <p className="text-muted-foreground">
-                    <UserChip userId={request.userId} variant="name" />
+                    {request.requesterName ? (
+                      <UserChip
+                        user={{ fullName: request.requesterName }}
+                        variant="name"
+                      />
+                    ) : (
+                      <span className="text-muted-foreground">
+                        {t("people.userChip.unavailable")}
+                      </span>
+                    )}
                   </p>
                 </div>
 

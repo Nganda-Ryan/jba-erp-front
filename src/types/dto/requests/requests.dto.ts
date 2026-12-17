@@ -28,9 +28,11 @@ export type RequestAbsenceStatusDto =
 type RequestBaseDto = {
   id: string;
   userId: string;
+  requesterName?: string | null;
   startDate: string;
   endDate: string;
   decidedByUserId: string | null;
+  decidedByName?: string | null;
   decidedAt: string | null;
   createdAt: string;
   updatedAt: string;

@@ -153,7 +153,16 @@ export function DrawerAbsenceDetail({
                     </p>
                   ) : null}
                   <p className="text-muted-foreground">
-                    <UserChip userId={absence.userId} variant="name" />
+                    {absence.requesterName ? (
+                      <UserChip
+                        user={{ fullName: absence.requesterName }}
+                        variant="name"
+                      />
+                    ) : (
+                      <span className="text-muted-foreground">
+                        {t("people.userChip.unavailable")}
+                      </span>
+                    )}
                   </p>
                   <p className="text-muted-foreground">
                     {absence.justificationState === "RECEIVED"

@@ -26,6 +26,8 @@ export type DepartmentDetailPoleDto = {
   name: string;
   departmentId: string;
   leadUserId: string | null;
+  leadName: string | null;
+  memberCount: number;
 };
 
 /** Réponse de `GET /api/v1/departments/{id}` : direction + chef et pôles. */

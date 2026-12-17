@@ -742,6 +742,16 @@ export const CompactResponsiveTable = <T extends object>({
                     </div>
                   ) : null}
                   <div className="flex min-w-0 flex-1 flex-col">
+                {actionCols.length > 0 ? (
+                  <div
+                    className="mb-1 flex justify-end"
+                    onClick={(event) => event.stopPropagation()}
+                  >
+                    {actionCols.map((col) => (
+                      <div key={col.key}>{renderCellContent(row, col)}</div>
+                    ))}
+                  </div>
+                ) : null}
                 {/* High priority */}
                 {highPriorityCols.length > 0 ? (
                   <div className="space-y-1.5">
@@ -830,19 +840,6 @@ export const CompactResponsiveTable = <T extends object>({
                     )}
                   </>
                 )}
-
-                {actionCols.length > 0 ? (
-                  <div
-                    className="mt-1.5 flex justify-end border-t border-gray-100 pt-1.5 dark:border-gray-700"
-                    onClick={(event) => event.stopPropagation()}
-                  >
-                    {actionCols.map((col) => (
-                      <div key={col.key} className="flex min-w-0 justify-end">
-                        {renderCellContent(row, col)}
-                      </div>
-                    ))}
-                  </div>
-                ) : null}
                   </div>
                 </div>
               </div>

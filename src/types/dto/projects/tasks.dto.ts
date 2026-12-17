@@ -24,6 +24,7 @@ export type TaskDto = {
   title: string;
   description: string | null;
   assigneeId: string | null;
+  assigneeName: string | null;
   status: TaskStatusDto;
   dueDate: string | null;
   isBlocked: boolean;

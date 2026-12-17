@@ -145,7 +145,13 @@ export function DrawerProjectTaskDetail({
                   <dt className="text-muted-foreground">{t("projects.tasks.column.assignee")}</dt>
                   <dd className="mt-0.5">
                     {task.assigneeId ? (
-                      <UserChip userId={task.assigneeId} />
+                      task.assigneeName ? (
+                        <UserChip user={{ fullName: task.assigneeName }} />
+                      ) : (
+                        <span className="text-muted-foreground">
+                          {t("people.userChip.unavailable")}
+                        </span>
+                      )
                     ) : (
                       <span className="text-muted-foreground">
                         {t("projects.tasks.unassigned")}

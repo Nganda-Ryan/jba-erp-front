@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
   MoreHorizontal,
   Pencil,
@@ -15,7 +15,6 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { CanCatalog } from "@/components/auth/CanCatalog";
 import { AccountStatusBadge } from "@/components/common/AccountStatusBadge";
 import { Avatar } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
 import { UserChip } from "@/components/features/organization/departments/UserChip";
 import {
   ResponsiveTable,
@@ -68,10 +67,6 @@ const UserAccountStatusConfirm = dynamic(
   { ssr: false },
 );
 
-type PeopleDirectoryClientProps = {
-  onListMeta?: (total: number | null, error: string | null) => void;
-};
-
 const PEOPLE_SEARCH_DEBOUNCE_MS = 300;
 
 function parseStatusParam(value: string | null): "active" | "inactive" | "all" {
@@ -96,7 +91,7 @@ function orgProfileFromUser(user: UserResponseDto): OrgMemberProfileDto | null {
   };
 }
 
-export function PeopleDirectoryClient({ onListMeta }: PeopleDirectoryClientProps) {
+export function PeopleDirectoryClient() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -109,10 +104,7 @@ export function PeopleDirectoryClient({ onListMeta }: PeopleDirectoryClientProps
   const [statusOpen, setStatusOpen] = useState(false);
 
   const page = Math.max(1, Number.parseInt(searchParams.get("page") ?? "1", 10) || 1);
-  const pageSize = Math.min(
-    100,
-    Math.max(10, Number.parseInt(searchParams.get("limit") ?? "20", 10) || 20),
-  );
+  const pageSize = Math.min(100, Math.max(10, Number.parseInt(searchParams.get("limit") ?? "20", 10) || 20),);
   const q = searchParams.get("q") ?? "";
   const poleId = searchParams.get("poleId") ?? "";
   const status = parseStatusParam(searchParams.get("status"));
@@ -143,16 +135,9 @@ export function PeopleDirectoryClient({ onListMeta }: PeopleDirectoryClientProps
         ? t("errors.users.list")
         : null;
 
-  useEffect(() => {
-    onListMeta?.(users?.meta.total ?? null, listError);
-  }, [users?.meta.total, listError, onListMeta]);
-
   const sheetProfile = sheetUser ? orgProfileFromUser(sheetUser) : null;
   const sheetAllowed = sheetUser?.allowedActions ?? [];
-  const sheetCanToggleStatus =
-    sheetUser &&
-    session?.userId !== sheetUser.userId &&
-    canPerform(USER_SHEET_ACTION.statusUpdate, sheetAllowed);
+  const sheetCanToggleStatus = sheetUser && session?.userId !== sheetUser.userId && canPerform(USER_SHEET_ACTION.statusUpdate, sheetAllowed);
 
   const columnFilterSelection = useMemo(() => {
     const next: Record<string, string> = {};
@@ -163,15 +148,6 @@ export function PeopleDirectoryClient({ onListMeta }: PeopleDirectoryClientProps
 
   const tableFilters = useMemo(
     () => [
-      {
-        key: "status",
-        label: t("people.filter.status"),
-        allOptionLabel: t("people.filter.statusAll"),
-        values: [
-          { value: "active", label: t("people.filter.statusActive") },
-          { value: "inactive", label: t("people.filter.statusInactive") },
-        ],
-      },
       {
         key: "poleId",
         label: t("people.filter.pole"),
@@ -190,16 +166,13 @@ export function PeopleDirectoryClient({ onListMeta }: PeopleDirectoryClientProps
       {
         key: "fullName",
         label: t("people.table.collaborator"),
-        priority: "high",
+        priority: "medium",
         render: (_value, row) => (
           <span className="inline-flex min-w-0 items-center gap-2">
             <Avatar name={row.fullName} size="sm" />
             <span className="flex min-w-0 flex-col">
               <span className="inline-flex min-w-0 items-center gap-2">
                 <UserChip user={row} variant="name" />
-                {row.isPoleLead ? (
-                  <Badge variant="info">{t("people.badge.lead")}</Badge>
-                ) : null}
               </span>
               <span className="truncate text-xs text-muted-foreground" title={row.email}>
                 {row.email}
@@ -211,16 +184,15 @@ export function PeopleDirectoryClient({ onListMeta }: PeopleDirectoryClientProps
       {
         key: "org",
         label: t("people.table.pole"),
-        priority: "high",
+        priority: "medium",
         render: (_value, row) => row.org.poleName ?? t("people.poleUnset"),
       },
       {
         key: "isActive",
         filterKey: "status",
         label: t("people.table.status"),
-        priority: "high",
+        priority: "low",
         filter: {
-          placement: "header",
           values: [
             { value: "active", label: t("people.filter.statusActive") },
             { value: "inactive", label: t("people.filter.statusInactive") },
@@ -231,7 +203,6 @@ export function PeopleDirectoryClient({ onListMeta }: PeopleDirectoryClientProps
       {
         key: "actions",
         label: "",
-        priority: "low",
         render: (_value, row) => {
           const allowed = row.allowedActions ?? [];
           const isSelf = session?.userId === row.userId;
@@ -317,6 +288,11 @@ export function PeopleDirectoryClient({ onListMeta }: PeopleDirectoryClientProps
 
   return (
     <>
+      {listError ? (
+        <p className="mb-2 text-sm text-destructive" role="alert">
+          {listError}
+        </p>
+      ) : null}
       <ResponsiveTable
         columns={columns}
         data={users?.items ?? []}

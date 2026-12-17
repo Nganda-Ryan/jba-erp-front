@@ -9,11 +9,13 @@ export type LeaveRequestStatus =
 export type LeaveRequestDto = {
   id: string;
   userId: string;
+  requesterName?: string | null;
   type: "LEAVE";
   startDate: string;
   endDate: string;
   status: LeaveRequestStatus;
   decidedByUserId: string | null;
+  decidedByName?: string | null;
   decidedAt: string | null;
   createdAt: string;
   updatedAt: string;

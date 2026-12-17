@@ -35,7 +35,7 @@ function PageSizeSelect({
     >
       <SelectTrigger
         size="sm"
-        className={cn("w-[4.25rem]", triggerClassName)}
+        className={cn("w-16 shrink-0", triggerClassName)}
         aria-label={locale === "fr" ? "Lignes par page" : "Rows per page"}
       >
         <SelectValue />
@@ -104,7 +104,7 @@ export function TablePaginationBar({
           isLoading={isLoading}
           locale={locale}
           onPageSizeChange={onPageSizeChange}
-          triggerClassName="h-8 w-[3.25rem]"
+          triggerClassName="h-8 w-[4.75rem]"
         />
         <Button
           size="sm"

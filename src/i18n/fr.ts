@@ -200,7 +200,6 @@ export const fr = {
   "people.view.nav": "Vue annuaire",
   "people.view.list": "Liste",
   "people.view.chart": "Organigramme",
-  "people.descriptionCount": "{count} collaborateur(s)",
   "people.search": "Nom ou email",
   "people.new": "Nouveau compte",
   "people.poleUnset": "Non affecté",

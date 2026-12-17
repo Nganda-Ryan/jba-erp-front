@@ -33,7 +33,11 @@ export type TimesheetTaskDto = {
 export type TimesheetDto = {
   id: string;
   userId: string;
+  userFullName: string | null;
   projectId: string;
+  projectName: string | null;
+  projectType: "STAFFING" | "FIXED_PRICE" | "INTERNAL_SAAS" | null;
+  projectPmUserId: string | null;
   workDate: string;
   status: TimesheetStatusDto;
   rejectionReason: string | null;
@@ -132,6 +136,7 @@ export type TimesheetClientValidationResultDto = {
 export type TimesheetDailyCheckDto = {
   id: string;
   userId: string;
+  userFullName: string | null;
   workDate: string;
   capacityHours: number;
   hoursAtControl: number;

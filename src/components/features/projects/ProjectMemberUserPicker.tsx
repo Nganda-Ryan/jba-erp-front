@@ -27,9 +27,17 @@ export function ProjectMemberUserPicker({
   enabled?: boolean;
 }) {
   const membersQuery = useProjectMembers(projectId, enabled && projectId.length > 0);
-  const selectedFallback = useUser(value ?? "", value != null && enabled);
-
-  const members = membersQuery.data?.data ?? [];
+  const members = useMemo(() => membersQuery.data?.data ?? [], [membersQuery.data?.data]);
+  const selectedInMembers =
+    value != null && members.some((member) => member.userId === value);
+  const selectedFallback = useUser(
+    value ?? "",
+    value != null &&
+      enabled &&
+      !membersQuery.isPending &&
+      !membersQuery.data?.error &&
+      !selectedInMembers,
+  );
   const listFailed = Boolean(membersQuery.data?.error) || membersQuery.isError;
 
   const options = useMemo<Option[]>(() => {
@@ -58,7 +66,7 @@ export function ProjectMemberUserPicker({
     }
 
     return next;
-  }, [members, selectedFallback.data?.data, value]);
+  }, [members, selectedFallback.data, value]);
 
   const resolvedEmptyMessage = listFailed
     ? t("projects.members.loadError")

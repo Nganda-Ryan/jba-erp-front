@@ -113,9 +113,14 @@ export function AbsencesPanel({ mode }: { mode: Mode }) {
         key: "userId",
         label: t("absence.requests.col.collaborator"),
         priority: "high",
-        render: (_value, row) => (
-          <UserChip userId={row.userId} variant="name" />
-        ),
+        render: (_value, row) =>
+          row.requesterName ? (
+            <UserChip user={{ fullName: row.requesterName }} variant="name" />
+          ) : (
+            <span className="text-muted-foreground">
+              {t("people.userChip.unavailable")}
+            </span>
+          ),
       });
     }
     cols.push(

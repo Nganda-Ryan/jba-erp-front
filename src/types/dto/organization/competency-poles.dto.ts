@@ -6,6 +6,8 @@ export type CompetencyPoleDto = {
   name: string;
   departmentId: string;
   leadUserId: string | null;
+  leadName?: string | null;
+  memberCount?: number;
 };
 
 /** `GET /api/v1/users/me/competency-pole` et variante `{id}`. */

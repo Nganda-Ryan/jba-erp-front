@@ -232,6 +232,8 @@ export function OrganizationChartTab() {
         name: pole.name,
         departmentId: department.id,
         leadUserId: pole.leadUserId,
+        leadName: pole.leadName ?? null,
+        memberCount: pole.members.length,
       })),
     };
   }, [departmentDetailId, source, index]);

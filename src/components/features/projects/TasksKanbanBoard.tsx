@@ -24,7 +24,6 @@ import { Card } from "@/components/ui/card";
 import { Avatar } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useTaskStatusUpdate } from "@/hooks/useTasks";
-import { useUser } from "@/hooks/useUsers";
 import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
 import { taskStatusLabel } from "@/lib/projects/task-format";
@@ -88,27 +87,29 @@ function resolveTargetStatus(
   return overTask?.status ?? null;
 }
 
-function TaskKanbanAssignee({ assigneeId }: { assigneeId: string | null }) {
-  const userQuery = useUser(assigneeId ?? "", assigneeId != null);
-  const user = userQuery.data?.error ? null : userQuery.data?.data;
-
-  if (!assigneeId) {
+function TaskKanbanAssignee({
+  assigneeId,
+  assigneeName,
+}: {
+  assigneeId: string | null;
+  assigneeName: string | null;
+}) {
+  if (!assigneeId || !assigneeName) {
+    const label = assigneeId
+      ? t("people.userChip.unavailable")
+      : t("projects.tasks.unassigned");
     return (
       <span
         className="flex size-8 items-center justify-center rounded-full bg-muted text-muted-foreground"
-        title={t("projects.tasks.unassigned")}
+        title={label}
       >
         <UserRound className="size-4" aria-hidden />
-        <span className="sr-only">{t("projects.tasks.unassigned")}</span>
+        <span className="sr-only">{label}</span>
       </span>
     );
   }
 
-  if (!user) {
-    return <Skeleton className="size-8 shrink-0 rounded-full" />;
-  }
-
-  return <Avatar name={user.fullName} size="sm" />;
+  return <Avatar name={assigneeName} size="sm" />;
 }
 
 function KanbanCardFace({
@@ -150,7 +151,10 @@ function KanbanCardFace({
             ? formatShortDate(task.dueDate, t("projects.tasks.noDueDate"))
             : null}
         </span>
-        <TaskKanbanAssignee assigneeId={task.assigneeId} />
+        <TaskKanbanAssignee
+          assigneeId={task.assigneeId}
+          assigneeName={task.assigneeName}
+        />
       </div>
     </Card>
   );

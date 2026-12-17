@@ -9,11 +9,13 @@ export type RemoteRequestStatus =
 export type RemoteRequestDto = {
   id: string;
   userId: string;
+  requesterName?: string | null;
   type: "REMOTE";
   startDate: string;
   endDate: string;
   status: RemoteRequestStatus;
   decidedByUserId: string | null;
+  decidedByName?: string | null;
   decidedAt: string | null;
   createdAt: string;
   updatedAt: string;

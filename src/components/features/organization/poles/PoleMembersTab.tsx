@@ -15,10 +15,12 @@ import type { CompetencyPoleMemberDto } from "@/types/dto/organization/competenc
 
 export function PoleMembersTab({
   members,
+  leadName,
   isLoading,
   headerActions,
 }: {
   members: CompetencyPoleMemberDto[];
+  leadName: string | null;
   isLoading: boolean;
   headerActions?: ReactNode;
 }) {
@@ -49,7 +51,13 @@ export function PoleMembersTab({
         priority: "medium",
         render: (_value, row) =>
           row.leadUserId ? (
-            <UserChip userId={row.leadUserId} />
+            leadName ? (
+              <UserChip user={{ fullName: leadName }} />
+            ) : (
+              <span className="text-muted-foreground">
+                {t("people.userChip.unavailable")}
+              </span>
+            )
           ) : (
             <span className="text-muted-foreground">{t("org.poles.leadUnset")}</span>
           ),
@@ -61,7 +69,7 @@ export function PoleMembersTab({
         render: (_value, row) => <AccountStatusBadge isActive={row.isActive} />,
       },
     ],
-    [],
+    [leadName],
   );
 
   return (

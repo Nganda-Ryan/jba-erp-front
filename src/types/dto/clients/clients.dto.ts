@@ -14,6 +14,7 @@ export type ClientDto = {
   id: string;
   name: string;
   ownerId: string;
+  ownerName: string | null;
   healthScore: number | null;
   createdAt: string;
   updatedAt: string;

@@ -172,6 +172,7 @@ export function PoleDetailPageClient({ poleId }: { poleId: string }) {
 
           {showMembersPanel ? (
             <PoleMembersTab
+              leadName={pole ? (pole.lead?.fullName ?? pole.leadName ?? null) : null}
               members={members}
               isLoading={headerLoading}
               headerActions={

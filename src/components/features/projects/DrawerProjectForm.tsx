@@ -105,7 +105,7 @@ export function DrawerProjectForm({
       orderBy: "name",
       projectType,
     },
-    !isEdit,
+    open && !isEdit,
   );
   const templates =
     templatesQuery.data?.error || !templatesQuery.data?.data

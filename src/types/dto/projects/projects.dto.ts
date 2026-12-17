@@ -22,7 +22,9 @@ export type ProjectDto = {
   type: ProjectTypeDto;
   contractId: string | null;
   clientId: string | null;
+  clientName: string | null;
   pmUserId: string;
+  pmName: string | null;
   soldDays: number | null;
   consumedDays: number;
   healthStatus: ProjectHealthStatusDto;

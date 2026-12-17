@@ -17,11 +17,9 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useDepartment } from "@/hooks/useDepartments";
 import { useCompetencyPoleDelete } from "@/hooks/useCompetencyPoles";
 import { applyApiMutationError } from "@/hooks/useApiMutationError";
-import { useUserList } from "@/hooks/useUsers";
 import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
 import { ErrorCode } from "@/lib/constants/error-codes.enum";
-import { indexOrgUserList } from "@/lib/organization/org-user-list-index";
 import { CATALOG_PERMISSION } from "@/lib/rbac/catalog-permission-codes";
 import type { CompetencyPoleDto } from "@/types/dto/organization/competency-poles.dto";
 import type { DepartmentDto } from "@/types/dto/organization/departments.dto";
@@ -48,22 +46,6 @@ export function OrganizationDepartmentPanel({
     polesFailed || !departmentQuery.data?.data
       ? EMPTY_POLES
       : departmentQuery.data.data.poles;
-
-  const usersForCounts = useUserList({
-    page: 1,
-    limit: 100,
-    order: "ASC",
-    orderBy: "fullName",
-  });
-  const membersCountsReady =
-    !usersForCounts.isPending &&
-    !usersForCounts.isError &&
-    !usersForCounts.data?.error;
-
-  const { memberCountByPoleId, userChipByUserId } = useMemo(
-    () => indexOrgUserList(usersForCounts.data?.data?.items ?? []),
-    [usersForCounts.data?.data?.items],
-  );
 
   const router = useRouter();
   const [deleteTarget, setDeleteTarget] = useState<CompetencyPoleDto | null>(null);
@@ -93,18 +75,14 @@ export function OrganizationDepartmentPanel({
               <span className="text-muted-foreground">{t("org.poles.leadUnset")}</span>
             );
           }
-          if (!membersCountsReady) {
-            return <span className="text-muted-foreground">…</span>;
-          }
-          const lead = userChipByUserId.get(row.leadUserId);
-          if (!lead) {
+          if (!row.leadName) {
             return (
               <span className="text-muted-foreground">
                 {t("people.userChip.unavailable")}
               </span>
             );
           }
-          return <UserChip user={lead} />;
+          return <UserChip user={{ fullName: row.leadName }} />;
         },
       },
     ];
@@ -117,9 +95,7 @@ export function OrganizationDepartmentPanel({
         <CanCatalog permission={CATALOG_PERMISSION.polesWrite}>
           <PoleTableRowActions
             pole={row}
-            deleteBlocked={
-              membersCountsReady && (memberCountByPoleId.get(row.id) ?? 0) > 0
-            }
+            deleteBlocked={(row.memberCount ?? 0) > 0}
             onEdit={(pole) => {
               onEditingPoleChange(pole);
               onFormOpenChange(true);
@@ -131,13 +107,7 @@ export function OrganizationDepartmentPanel({
     });
 
     return base;
-  }, [
-    memberCountByPoleId,
-    membersCountsReady,
-    onEditingPoleChange,
-    onFormOpenChange,
-    userChipByUserId,
-  ]);
+  }, [onEditingPoleChange, onFormOpenChange]);
 
   async function confirmDeletePole() {
     if (!deleteTarget) return;

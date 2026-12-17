@@ -32,7 +32,6 @@ import {
   useCompetencyPoleCreate,
   useCompetencyPoleUpdate,
 } from "@/hooks/useCompetencyPoles";
-import { useUserList } from "@/hooks/useUsers";
 import { applyApiMutationError } from "@/hooks/useApiMutationError";
 import { t } from "@/i18n/t";
 import { ErrorCode } from "@/lib/constants/error-codes.enum";
@@ -70,17 +69,7 @@ export function DrawerPoleForm({
   const isEdit = Boolean(pole);
   const [discardOpen, setDiscardOpen] = useState(false);
 
-  const memberList = useUserList(
-    {
-      page: 1,
-      limit: 1,
-      poleId: pole?.id,
-      order: "ASC",
-      orderBy: "fullName",
-    },
-    Boolean(open && pole?.id),
-  );
-  const memberCount = memberList.data?.data?.meta.total ?? 0;
+  const memberCount = pole?.memberCount ?? 0;
 
   const departmentOptions: Option[] = departments.map((department) => ({
     value: department.id,

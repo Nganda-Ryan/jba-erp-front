@@ -35,7 +35,13 @@ export function PeopleInterimCard({
         <ul className="space-y-2 text-sm">
           {items.map((item) => (
             <li key={item.id} className="rounded-lg border border-border bg-card p-3">
-              <UserChip userId={item.toUserId} variant="name" />
+              {item.toUserFullName ? (
+                <UserChip user={{ fullName: item.toUserFullName }} variant="name" />
+              ) : (
+                <span className="text-muted-foreground">
+                  {t("people.userChip.unavailable")}
+                </span>
+              )}
               <p className="mt-1 text-xs text-muted-foreground">
                 {item.startAt.slice(0, 10)} → {item.endAt.slice(0, 10)}
                 {item.reason ? ` · ${item.reason}` : ""}

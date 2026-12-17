@@ -13,6 +13,7 @@ export type AbsenceJustificationState = "RECEIVED" | "AWAITING";
 export type AbsenceDto = {
   id: string;
   userId: string;
+  requesterName?: string | null;
   startDate: string;
   endDate: string;
   status: AbsenceStatus;

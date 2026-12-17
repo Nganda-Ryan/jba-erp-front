@@ -38,7 +38,15 @@ export function ClientInfoPanel({ client }: ClientInfoPanelProps) {
       <DetailFieldRow
         icon={User}
         label={t("clients.detail.field.owner")}
-        value={<UserChip userId={client.ownerId} />}
+        value={
+          client.ownerName ? (
+            <UserChip user={{ fullName: client.ownerName }} />
+          ) : (
+            <span className="text-muted-foreground">
+              {t("people.userChip.unavailable")}
+            </span>
+          )
+        }
       />
       <DetailFieldRow
         icon={HeartPulse}

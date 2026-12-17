@@ -146,6 +146,7 @@ export const projectsMessages = {
   "projects.gates.type.GO_LIVE_SIGNOFF": "PV de mise en production",
   "projects.list.actions": "Actions",
   "projects.list.column.name": "Projet",
+  "projects.list.column.manager": "Responsable",
   "projects.list.column.type": "Type",
   "projects.list.column.health": "Santé",
   "projects.list.column.days": "Jours",

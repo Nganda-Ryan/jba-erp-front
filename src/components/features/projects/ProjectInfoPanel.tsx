@@ -19,7 +19,6 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UserChip } from "@/components/features/organization/departments/UserChip";
 import { useCanManageProject } from "@/hooks/useCanManageProject";
-import { useClient } from "@/hooks/useClients";
 import { useProject } from "@/hooks/useProjects";
 import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
@@ -69,7 +68,6 @@ export function ProjectInfoPanel({ projectId }: { projectId: string }) {
   const projectQuery = useProject(projectId);
   const project = projectQuery.data?.error ? null : projectQuery.data?.data;
   const canWrite = useCanManageProject(project?.pmUserId);
-  const clientQuery = useClient(project?.clientId);
   const error =
     projectQuery.data?.error === true
       ? getApiErrorMessage(projectQuery.data, t("projects.detail.loadError"))
@@ -80,9 +78,7 @@ export function ProjectInfoPanel({ projectId }: { projectId: string }) {
   const clientName =
     project?.clientId == null
       ? t("projects.detail.internalProject")
-      : clientQuery.data?.error
-        ? t("projects.detail.clientRestricted")
-        : (clientQuery.data?.data?.name ?? "—");
+      : (project.clientName ?? "—");
 
   if (projectQuery.isPending) {
     return <ProjectInfoPanelSkeleton canWrite={canWrite} />;
@@ -129,7 +125,13 @@ export function ProjectInfoPanel({ projectId }: { projectId: string }) {
           <DetailFieldRow
             icon={User}
             label={t("projects.detail.field.pm")}
-            value={<UserChip userId={project.pmUserId} />}
+            value={
+              project.pmName ? (
+                <UserChip user={{ fullName: project.pmName }} />
+              ) : (
+                <span className="text-muted-foreground">—</span>
+              )
+            }
           />
         </DetailCard>
         <ProjectEntityDocuments projectId={project.id} canWrite={canWrite} />

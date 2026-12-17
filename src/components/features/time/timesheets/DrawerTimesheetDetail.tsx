@@ -17,7 +17,6 @@ import {
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
-import { useProject } from "@/hooks/useProjects";
 import {
   useTimesheet,
   useTimesheetReject,
@@ -57,8 +56,10 @@ export function DrawerTimesheetDetail({
   const session = useSessionUser();
   const detail = useTimesheet(entryId, open && Boolean(entryId));
   const entry = detail.data?.error ? null : detail.data?.data;
-  const projectQuery = useProject(entry?.projectId ?? "", open && Boolean(entry?.projectId));
-  const project = projectQuery.data?.error ? undefined : projectQuery.data?.data ?? undefined;
+  const project =
+    entry?.projectType && entry.projectPmUserId
+      ? { type: entry.projectType, pmUserId: entry.projectPmUserId }
+      : undefined;
 
   const submitMutation = useTimesheetSubmit();
   const validateMutation = useTimesheetValidate();
@@ -154,7 +155,13 @@ export function DrawerTimesheetDetail({
               <div className="flex flex-wrap items-center gap-2">
                 <DomainStatusBadge code={toTimesheetDomainStatus(entry.status)} />
                 {entry.userId !== userId ? (
-                  <UserChip userId={entry.userId} />
+                  entry.userFullName ? (
+                    <UserChip user={{ fullName: entry.userFullName }} />
+                  ) : (
+                    <span className="text-muted-foreground">
+                      {t("people.userChip.unavailable")}
+                    </span>
+                  )
                 ) : null}
               </div>
               <dl className="space-y-2 text-sm">
@@ -164,7 +171,7 @@ export function DrawerTimesheetDetail({
                 </div>
                 <div>
                   <dt className="text-muted-foreground">{t("timesheets.col.project")}</dt>
-                  <dd>{projectName ?? project?.name ?? entry.projectId}</dd>
+                  <dd>{projectName ?? entry.projectName ?? entry.projectId}</dd>
                 </div>
                 <div>
                   <dt className="text-muted-foreground">{t("timesheets.col.totalHours")}</dt>

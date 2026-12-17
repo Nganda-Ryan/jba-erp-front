@@ -282,7 +282,7 @@ function isActionsColumn<T>(column: TableColumn<T>): boolean {
   return column.key === "actions" || column.key === "__actions";
 }
 
-/** Mobile card tiers: preserves column order within each priority group. */
+/** Mobile card tiers. Action columns are excluded and pinned top-right. */
 export function groupColumnsForMobileCard<T>(columns: TableColumn<T>[]) {
   const actionCols = columns.filter(isActionsColumn);
   const contentCols = columns.filter((column) => !isActionsColumn(column));
@@ -409,25 +409,12 @@ const SkeletonCard = React.memo(function SkeletonCard({
         ) : null}
         <div className="min-w-0 flex-1">
           {actionCount > 0 ? (
-            <div className="space-y-3">
-              {Array.from({ length: actionCount }).map((_, i) => (
-                <div
-                  key={i}
-                  className="flex min-w-0 items-center justify-between gap-4"
-                >
-                  <div className={cn("h-4 w-16 shrink-0", SKELETON_BAR_BG)} />
-                  <div className="flex items-center gap-2">
-                    <div className="size-8 rounded-md bg-gray-200 dark:bg-gray-700" />
-                    <div className="size-8 rounded-md bg-gray-200 dark:bg-gray-700" />
-                  </div>
-                </div>
-              ))}
+            <div className="mb-2 flex justify-end">
+              <div className="size-8 rounded-md bg-gray-200 dark:bg-gray-700" />
             </div>
           ) : null}
-
           {highCount > 0 ? (
             <>
-              {actionCount > 0 ? <SkeletonDivider className="mb-3 mt-2" /> : null}
               <div className="space-y-3">
                 {Array.from({ length: highCount }).map((_, i) => (
                   <SkeletonCardLine
@@ -813,8 +800,8 @@ export const ResponsiveTable = <T extends object>({
     [selection],
   );
 
-  // Colonnes triées par priorité (pour la vue carte mobile).
-  // Les actions restent toujours en première ligne, hors ordre de priorité.
+  // Colonnes triées par priorité (vue carte mobile).
+  // Les actions (clé `actions`) sont hors priorité, sur une ligne au-dessus des champs, à droite.
   const {
     actionCols,
     contentColsCount,
@@ -831,12 +818,22 @@ export const ResponsiveTable = <T extends object>({
       ? 0
       : contentColsCount);
 
+  const columnFilterOptionsFromColumns = useMemo(
+    () =>
+      columns
+        .map((column) => columnToFilterOption(column))
+        .filter((option): option is FilterOption => option != null),
+    [columns],
+  );
+
   const columnFilterOptions = useMemo<FilterOption[]>(() => {
-    if (filters.length > 0) return filters;
-    return columns
-      .map((column) => columnToFilterOption(column))
-      .filter((option): option is FilterOption => option != null);
-  }, [columns, filters]);
+    if (filters.length === 0) return columnFilterOptionsFromColumns;
+    const toolbarKeys = new Set(filters.map((filter) => filter.key));
+    const columnOnly = columnFilterOptionsFromColumns.filter(
+      (option) => !toolbarKeys.has(option.key),
+    );
+    return [...filters, ...columnOnly];
+  }, [columnFilterOptionsFromColumns, filters]);
 
   const resolvedHeaderFilters = useMemo<FilterOption[]>(() => {
     if (filters.length > 0) return filters;
@@ -1122,6 +1119,16 @@ export const ResponsiveTable = <T extends object>({
                     </div>
                   ) : null}
                   <div className="flex min-w-0 flex-1 flex-col">
+                {actionCols.length > 0 ? (
+                  <div
+                    className="mb-1 flex justify-end"
+                    onClick={(event) => event.stopPropagation()}
+                  >
+                    {actionCols.map((col) => (
+                      <div key={col.key}>{renderCellContent(row, col)}</div>
+                    ))}
+                  </div>
+                ) : null}
                 {/* High priority */}
                 {highPriorityCols.length > 0 ? (
                   <div className="space-y-2">
@@ -1218,19 +1225,6 @@ export const ResponsiveTable = <T extends object>({
                       <div className="mt-2 pt-2">{expandedRowRender(row)}</div>
                     )}
                   </>
-                ) : null}
-
-                {actionCols.length > 0 ? (
-                  <div
-                    className="mt-2 flex justify-end border-t border-gray-100 pt-2 dark:border-gray-700"
-                    onClick={(event) => event.stopPropagation()}
-                  >
-                    {actionCols.map((col) => (
-                      <div key={col.key} className="flex min-w-0 justify-end">
-                        {renderCellContent(row, col)}
-                      </div>
-                    ))}
-                  </div>
                 ) : null}
                   </div>
                 </div>

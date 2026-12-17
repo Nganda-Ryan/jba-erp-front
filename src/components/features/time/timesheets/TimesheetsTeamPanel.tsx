@@ -283,7 +283,14 @@ export function TimesheetsTeamPanel() {
       key: "userId",
       label: t("timesheets.col.collaborator"),
       priority: "high",
-      render: (_v, row) => <UserChip userId={row.userId} />,
+      render: (_v, row) =>
+        row.userFullName ? (
+          <UserChip user={{ fullName: row.userFullName }} />
+        ) : (
+          <span className="text-muted-foreground">
+            {t("people.userChip.unavailable")}
+          </span>
+        ),
     },
     {
       key: "workDate",
@@ -359,7 +366,14 @@ export function TimesheetsTeamPanel() {
     {
       key: "userId",
       label: t("timesheets.col.collaborator"),
-      render: (_v, row) => <UserChip userId={row.userId} />,
+      render: (_v, row) =>
+        row.userFullName ? (
+          <UserChip user={{ fullName: row.userFullName }} />
+        ) : (
+          <span className="text-muted-foreground">
+            {t("people.userChip.unavailable")}
+          </span>
+        ),
     },
     {
       key: "workDate",

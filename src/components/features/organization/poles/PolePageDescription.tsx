@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 
 import { PageBreadcrumbDescriptionSkeleton } from "@/components/common/PageBreadcrumb";
-import { UserChip } from "@/components/features/organization/departments/UserChip";
 import { t } from "@/i18n/t";
 import type { CompetencyPoleDetailDto } from "@/types/dto/organization/competency-poles.dto";
 
@@ -22,7 +21,7 @@ export function PolePageDescription({
   if (pole.lead?.fullName) {
     leadNode = pole.lead.fullName;
   } else if (pole.leadUserId) {
-    leadNode = <UserChip userId={pole.leadUserId} variant="name" />;
+    leadNode = t("people.userChip.unavailable");
   }
 
   const memberCountLabel = t("org.poles.page.memberCount", undefined, {

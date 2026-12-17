@@ -35,6 +35,7 @@ export type TeamRegisterDto = {
   id: string;
   workDate: string;
   teamLeadUserId: string | null;
+  teamLeadFullName: string | null;
   controllerUserId: string | null;
   assignment: AttendanceRegisterAssignmentDto;
   openedAt: string;

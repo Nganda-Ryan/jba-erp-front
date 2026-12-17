@@ -2,6 +2,8 @@ export type RoleDelegationDto = {
   id: string;
   fromUserId: string;
   toUserId: string;
+  fromUserFullName?: string | null;
+  toUserFullName?: string | null;
   roleAssignmentId: string;
   startAt: string;
   endAt: string;

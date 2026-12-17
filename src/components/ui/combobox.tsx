@@ -35,6 +35,12 @@ type ComboboxBaseProps = {
   popoverClassName?: string;
   disabled?: boolean;
   isLoading?: boolean;
+  /** Contrôle externe de la recherche (recherche serveur). */
+  searchValue?: string;
+  onSearchChange?: (value: string) => void;
+  onOpenChange?: (open: boolean) => void;
+  /** `false` quand le filtrage est fait côté serveur. */
+  shouldFilter?: boolean;
 };
 
 export type ComboboxSingleProps = ComboboxBaseProps & {
@@ -175,9 +181,17 @@ export function Combobox(props: ComboboxProps) {
     popoverClassName,
     disabled,
     isLoading = false,
+    searchValue,
+    onSearchChange,
+    onOpenChange,
+    shouldFilter = true,
   } = props;
   const multiple = props.multiple === true;
   const [open, setOpen] = useState(false);
+  const handleOpenChange = (next: boolean) => {
+    setOpen(next);
+    onOpenChange?.(next);
+  };
 
   const selectedIds = selectedIdsFromValue(value, multiple);
   const selectedSet = new Set(selectedIds);
@@ -204,7 +218,7 @@ export function Combobox(props: ComboboxProps) {
       return;
     }
     emitChange([id]);
-    setOpen(false);
+    handleOpenChange(false);
   };
 
   const triggerClassName = cn(
@@ -220,7 +234,7 @@ export function Combobox(props: ComboboxProps) {
   );
 
   return (
-    <Popover open={open} onOpenChange={setOpen} modal>
+    <Popover open={open} onOpenChange={handleOpenChange} modal>
       <PopoverTrigger asChild disabled={disabled}>
         {multiple ? (
           <div
@@ -284,7 +298,7 @@ export function Combobox(props: ComboboxProps) {
       >
         <Command
           className="h-auto"
-          shouldFilter
+          shouldFilter={shouldFilter}
           filter={(itemValue, search, keywords) => {
             const q = search.trim().toLowerCase();
             if (!q) return 1;
@@ -294,7 +308,12 @@ export function Combobox(props: ComboboxProps) {
             return haystack.includes(q) ? 1 : 0;
           }}
         >
-          <CommandInput placeholder="Rechercher..." className="h-9" />
+          <CommandInput
+            placeholder="Rechercher..."
+            className="h-9"
+            value={searchValue}
+            onValueChange={onSearchChange}
+          />
           <CommandList
             className="max-h-[min(28rem,70vh)] overflow-y-auto overscroll-contain"
             onWheel={(event) => event.stopPropagation()}

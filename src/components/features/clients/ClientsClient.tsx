@@ -55,7 +55,14 @@ export function ClientsClient() {
         key: "ownerId",
         label: t("clients.column.owner"),
         priority: "high",
-        render: (_value, row) => <UserChip userId={row.ownerId} />,
+        render: (_value, row) =>
+          row.ownerName ? (
+            <UserChip user={{ fullName: row.ownerName }} />
+          ) : (
+            <span className="text-muted-foreground">
+              {t("people.userChip.unavailable")}
+            </span>
+          ),
       },
       {
         key: "healthScore",

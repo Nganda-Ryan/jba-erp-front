@@ -93,7 +93,13 @@ export function MyTasksClient() {
         priority: "low",
         render: (_value, row) =>
           row.assigneeId ? (
-            <UserChip userId={row.assigneeId} />
+            row.assigneeName ? (
+              <UserChip user={{ fullName: row.assigneeName }} />
+            ) : (
+              <span className="text-muted-foreground">
+                {t("people.userChip.unavailable")}
+              </span>
+            )
           ) : (
             <span className="text-muted-foreground">{t("projects.tasks.unassigned")}</span>
           ),

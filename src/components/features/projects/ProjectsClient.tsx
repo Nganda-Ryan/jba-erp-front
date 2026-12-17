@@ -75,6 +75,12 @@ export function ProjectsClient() {
         sortKey: "name",
       },
       {
+        key: "pmName",
+        label: t("projects.list.column.manager"),
+        priority: "medium",
+        render: (_value, row) => row.pmName ?? "—",
+      },
+      {
         key: "type",
         label: t("projects.list.column.type"),
         priority: "medium",
@@ -167,7 +173,7 @@ export function ProjectsClient() {
         columns={columns}
         data={projects?.items ?? []}
         keyField="id"
-        isLoading={listQuery.isPending}
+        isLoading={listQuery.isPending || listQuery.isPlaceholderData}
         showSearch={false}
         onRowClick={(row) => router.push(`/projects/${row.id}`)}
         headerActions={
@@ -202,8 +208,8 @@ export function ProjectsClient() {
           },
         }}
       />
-      {canWrite ? (
-        <DrawerProjectForm open={createOpen} onOpenChange={setCreateOpen} />
+      {canWrite && createOpen ? (
+        <DrawerProjectForm open onOpenChange={setCreateOpen} />
       ) : null}
       {phaseProject ? (
         <ProjectPhaseAdvanceDialog

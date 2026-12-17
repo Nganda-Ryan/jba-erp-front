@@ -1,9 +1,11 @@
 "use client";
 
+import { useState } from "react";
 import { Eraser } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Combobox, type Option } from "@/components/ui/combobox";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useUser, useUserList } from "@/hooks/useUsers";
 import { t } from "@/i18n/t";
 
@@ -16,15 +18,26 @@ export function PoleLeadPicker({
   onChange: (userId: string | null) => void;
   disabled?: boolean;
 }) {
+  const [search, setSearch] = useState("");
+  const debouncedSearch = useDebouncedValue(search, 250);
   const list = useUserList({
     page: 1,
-    limit: 100,
+    limit: 20,
     order: "ASC",
     orderBy: "fullName",
     isActive: true,
+    q: debouncedSearch.trim() || undefined,
   });
-  const selected = useUser(value ?? "");
   const people = list.data?.data?.items ?? [];
+  const selectedInList =
+    Boolean(value) && people.some((person) => person.userId === value);
+  const selected = useUser(
+    value ?? "",
+    Boolean(value) &&
+      !list.isPending &&
+      !list.data?.error &&
+      !selectedInList,
+  );
   const selectedUser = selected.data?.data;
   const options: Option[] = [];
 
@@ -62,6 +75,12 @@ export function PoleLeadPicker({
             ? t("org.poles.leadListUnavailable")
             : t("org.poles.leadListEmpty")
         }
+        searchValue={search}
+        onSearchChange={setSearch}
+        onOpenChange={(next) => {
+          if (!next) setSearch("");
+        }}
+        shouldFilter={false}
         onChange={(next) => onChange(next || null)}
       />
       {value ? (

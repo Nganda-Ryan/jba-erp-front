@@ -27,7 +27,7 @@ export function canSubmitOwnTimesheetEntry(
 export function canValidateTimesheetEntry(
   entry: TimesheetDto,
   currentUserId: string,
-  project: ProjectDto | undefined,
+  project: Pick<ProjectDto, "type" | "pmUserId"> | undefined,
 ): boolean {
   if (entry.status !== "SUBMITTED") return false;
   if (entry.userId === currentUserId) return false;
@@ -46,7 +46,7 @@ export function timesheetValidateLabel(
 export function canRejectTimesheetEntry(
   entry: TimesheetDto,
   currentUserId: string,
-  project: ProjectDto | undefined,
+  project: Pick<ProjectDto, "type" | "pmUserId"> | undefined,
 ): boolean {
   return canValidateTimesheetEntry(entry, currentUserId, project);
 }

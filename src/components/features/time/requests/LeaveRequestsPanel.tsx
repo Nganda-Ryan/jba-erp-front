@@ -220,9 +220,14 @@ export function LeaveRequestsPanel({ mode }: { mode: RequestListMode }) {
         key: "userId",
         label: t("leave.requests.col.collaborator"),
         priority: "high",
-        render: (_value, row) => (
-          <UserChip userId={row.userId} variant="name" />
-        ),
+        render: (_value, row) =>
+          row.requesterName ? (
+            <UserChip user={{ fullName: row.requesterName }} variant="name" />
+          ) : (
+            <span className="text-muted-foreground">
+              {t("people.userChip.unavailable")}
+            </span>
+          ),
       });
     }
     cols.push(
@@ -272,7 +277,13 @@ export function LeaveRequestsPanel({ mode }: { mode: RequestListMode }) {
           if (!row.decidedByUserId) return when;
           return (
             <span className="inline-flex flex-wrap items-center gap-1">
-              <UserChip userId={row.decidedByUserId} variant="name" />
+              {row.decidedByName ? (
+                <UserChip user={{ fullName: row.decidedByName }} variant="name" />
+              ) : (
+                <span className="text-muted-foreground">
+                  {t("people.userChip.unavailable")}
+                </span>
+              )}
               <span className="text-muted-foreground">· {when}</span>
             </span>
           );

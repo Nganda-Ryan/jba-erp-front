@@ -10,14 +10,19 @@ import { applyApiMutationError } from "@/hooks/useApiMutationError";
 import { useUnlinkTelegram } from "@/hooks/useMe";
 import { t } from "@/i18n/t";
 import { formatBusinessDateTime } from "@/lib/time";
-import type { MeResponseDto } from "@/types/dto/users/users.dto";
+
+type MeTelegramProfile = {
+  telegramLinkedAt?: string | null;
+  telegramUsername?: string | null;
+  timezone?: string | null;
+};
 
 export function MeTelegramSection({
   me,
   coupleOpen,
   onCoupleOpenChange,
 }: {
-  me: MeResponseDto;
+  me: MeTelegramProfile;
   coupleOpen?: boolean;
   onCoupleOpenChange?: (open: boolean) => void;
 }) {

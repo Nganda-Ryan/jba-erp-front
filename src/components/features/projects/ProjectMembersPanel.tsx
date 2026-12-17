@@ -57,7 +57,9 @@ export function ProjectMembersPanel({ projectId }: { projectId: string }) {
             {row.fullName ? (
               <UserChip user={{ fullName: row.fullName }} />
             ) : (
-              <UserChip userId={row.userId} />
+              <span className="text-muted-foreground">
+                {t("people.userChip.unavailable")}
+              </span>
             )}
           </ProjectMemberRowTone>
         ),

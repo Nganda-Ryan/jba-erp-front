@@ -18,10 +18,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useDepartmentList } from "@/hooks/useDepartments";
 import { useCompetencyPoleList } from "@/hooks/useCompetencyPoles";
-import { useUserList } from "@/hooks/useUsers";
 import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
-import { indexOrgUserList } from "@/lib/organization/org-user-list-index";
 import { CATALOG_PERMISSION } from "@/lib/rbac/catalog-permission-codes";
 import type { CompetencyPoleDto } from "@/types/dto/organization/competency-poles.dto";
 
@@ -39,9 +37,6 @@ function poleMatchesSearch(pole: CompetencyPoleDto, term: string): boolean {
 function buildPoleColumns(options: {
   showDepartment: boolean;
   departmentNameById: Map<string, string>;
-  memberCountByPoleId: Map<string, number>;
-  userChipByUserId: Map<string, { fullName: string }>;
-  membersKnown: boolean;
 }): TableColumn<CompetencyPoleDto>[] {
   const columns: TableColumn<CompetencyPoleDto>[] = [
     {
@@ -80,28 +75,21 @@ function buildPoleColumns(options: {
             <span className="text-muted-foreground">{t("org.poles.leadUnset")}</span>
           );
         }
-        if (!options.membersKnown) {
-          return <span className="text-muted-foreground">…</span>;
-        }
-        const lead = options.userChipByUserId.get(row.leadUserId);
-        if (!lead) {
+        if (!row.leadName) {
           return (
             <span className="text-muted-foreground">
               {t("people.userChip.unavailable")}
             </span>
           );
         }
-        return <UserChip user={lead} />;
+        return <UserChip user={{ fullName: row.leadName }} />;
       },
     },
     {
       key: "id",
       label: t("org.poles.table.members"),
       priority: "low",
-      render: (_value, row) => {
-        if (!options.membersKnown) return "…";
-        return options.memberCountByPoleId.get(row.id) ?? 0;
-      },
+      render: (_value, row) => row.memberCount ?? 0,
     },
   );
 
@@ -130,7 +118,10 @@ export function OrganizationPolesTab({
   const [groupedSearch, setGroupedSearch] = useState("");
 
   const departmentsQuery = useDepartmentList(active);
-  const departments = departmentsQuery.data?.data ?? [];
+  const departments = useMemo(
+    () => departmentsQuery.data?.data ?? [],
+    [departmentsQuery.data?.data],
+  );
   const polesQuery = useCompetencyPoleList(
     departmentFilter ? { departmentId: departmentFilter } : undefined,
     active,
@@ -139,20 +130,6 @@ export function OrganizationPolesTab({
     polesQuery.data?.error || !polesQuery.data?.data ? EMPTY_POLES : polesQuery.data.data;
   const polesFailed = Boolean(polesQuery.data?.error) || polesQuery.isError;
   const polesReady = !polesQuery.isPending && !polesFailed;
-
-  const usersForCounts = useUserList(
-    { page: 1, limit: 100, order: "ASC", orderBy: "fullName" },
-    active,
-  );
-  const membersCountsReady =
-    !usersForCounts.isPending &&
-    !usersForCounts.isError &&
-    !usersForCounts.data?.error;
-
-  const { memberCountByPoleId, userChipByUserId } = useMemo(
-    () => indexOrgUserList(usersForCounts.data?.data?.items ?? []),
-    [usersForCounts.data?.data?.items],
-  );
 
   const departmentNameById = new Map(
     departments.map((department) => [department.id, department.name]),
@@ -181,9 +158,6 @@ export function OrganizationPolesTab({
   const columnOptions = {
     showDepartment: Boolean(departmentFilter),
     departmentNameById,
-    memberCountByPoleId,
-    userChipByUserId,
-    membersKnown: membersCountsReady,
   };
 
   const columns = buildPoleColumns(columnOptions);
