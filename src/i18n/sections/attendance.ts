@@ -45,5 +45,4 @@ export const attendanceMessages = {
   "time.presence.team.undeclared": "Non déclaré",
   "time.presence.team.modeUnset": "Non renseigné",
   "time.presence.team.leadUnset": "Non renseigné",
-  "time.presence.chip.aria": "Présence du jour : {status}. Ouvrir la déclaration.",
 } as const;

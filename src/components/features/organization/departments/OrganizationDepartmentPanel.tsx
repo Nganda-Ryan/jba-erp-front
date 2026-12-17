@@ -51,7 +51,7 @@ export function OrganizationDepartmentPanel({
 
   const usersForCounts = useUserList({
     page: 1,
-    limit: 500,
+    limit: 100,
     order: "ASC",
     orderBy: "fullName",
   });

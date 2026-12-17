@@ -668,8 +668,6 @@ export const fr = {
   "status.OFFICE.tooltip": "Travail au bureau ou chez le client",
   "status.REMOTE": "Télétravail",
   "status.REMOTE.tooltip": "Travail à distance",
-  "time.presence.chip.undeclared": "À déclarer",
-  "time.presence.chip.undeclaredHint": "Pas encore pointé aujourd’hui",
   "time.presence.loadError": "Impossible de charger la présence.",
   "time.presence.col.date": "Date",
   "time.presence.col.status": "Statut",

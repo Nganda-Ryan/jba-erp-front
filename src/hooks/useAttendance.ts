@@ -37,12 +37,6 @@ export function useAttendanceToday() {
     queryFn: () => getAttendanceTodayAction(),
     enabled: hydrated,
     staleTime: ATTENDANCE_STALE_MS,
-    refetchInterval: (query) => {
-      const current = query.state.data;
-      if (!current || current.error || !current.data?.declaredAt) return 5_000;
-      return 60_000;
-    },
-    refetchIntervalInBackground: true,
   });
 }
 

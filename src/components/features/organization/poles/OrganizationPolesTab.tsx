@@ -141,7 +141,7 @@ export function OrganizationPolesTab({
   const polesReady = !polesQuery.isPending && !polesFailed;
 
   const usersForCounts = useUserList(
-    { page: 1, limit: 500, order: "ASC", orderBy: "fullName" },
+    { page: 1, limit: 100, order: "ASC", orderBy: "fullName" },
     active,
   );
   const membersCountsReady =

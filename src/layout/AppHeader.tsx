@@ -21,7 +21,6 @@ import { getInitials } from "@/lib/utils";
 import { useSessionUser } from "@/store/sessionUserStore";
 
 import AlertsBell from "@/layout/AlertsBell";
-import PresenceChip from "@/layout/PresenceChip";
 
 export default function AppHeader() {
   const { toggleMobileSidebar } = useSidebar();
@@ -69,7 +68,6 @@ export default function AppHeader() {
         >
           <Search className="size-4" />
         </Button>
-        <PresenceChip />
         <AlertsBell />
         <Button
           variant="ghost"
