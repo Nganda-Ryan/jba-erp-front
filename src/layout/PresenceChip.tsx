@@ -33,7 +33,9 @@ export default function PresenceChip() {
   if (!today) return null;
 
   const declared = Boolean(today.declaredAt);
-  const badgeCode = declared ? attendanceBadgeCode(today.status) : null;
+  const noticed = Boolean(today.lateNoticeAt);
+  const badgeCode =
+    declared || noticed ? attendanceBadgeCode(today.status) : null;
   const definition =
     badgeCode && isDomainStatusCode(badgeCode)
       ? domainStatusDefinition(badgeCode)
@@ -49,7 +51,7 @@ export default function PresenceChip() {
 
   return (
     <Link
-      href="/time/punch"
+      href="/time/me?tab=presence"
       className="inline-flex rounded-full focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
       aria-label={t("time.presence.chip.aria", undefined, {
         status: label,

@@ -49,7 +49,7 @@ interface BreadcrumbProps {
   showTrail?: boolean;
   /** Position du fil d'Ariane : au-dessus du titre ou à droite sur la même ligne. */
   trailPlacement?: BreadcrumbTrailPlacement;
-  /** Accueil pointe vers Ma Routine. */
+  /** Accueil pointe vers la routine. */
   homeHref?: string;
   /** Segments entre Accueil et la page courante. */
   trail?: BreadcrumbTrailItem[];
@@ -146,7 +146,7 @@ const PageBreadcrumb: React.FC<BreadcrumbProps> = ({
   onBack,
   showTrail = true,
   trailPlacement = "right",
-  homeHref = "/dashboard",
+  homeHref = "/routine",
   trail = [],
   hideTitle = false,
 }) => {
@@ -178,7 +178,7 @@ const PageBreadcrumb: React.FC<BreadcrumbProps> = ({
     ) : null;
 
   return (
-    <header className="flex w-full min-w-0 flex-col gap-2 md:gap-2.5">
+    <header className="flex w-full min-w-0 flex-col">
       {trailPlacement === "top" && trailNode}
 
       <div className="flex w-full min-w-0 items-start gap-3">

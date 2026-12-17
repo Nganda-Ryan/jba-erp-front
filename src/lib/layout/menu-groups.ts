@@ -89,7 +89,7 @@ export function resolvePageTitle(
 }
 
 export const MOBILE_TAB_HREFS = [
-  "/dashboard",
+  "/routine",
   "/time/me",
   "/projects",
 ] as const;

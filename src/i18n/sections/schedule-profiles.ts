@@ -64,7 +64,8 @@ export const scheduleProfilesMessages = {
   "schedules.profile.form.presenceOrder":
     "Le contrôle N+1 doit être après l’heure limite de présence.",
   "schedules.profile.form.remoteMax": "Télétravail maximum / semaine",
-  "schedules.profile.form.remoteMaxHelp": "Nombre de jours de 0 à 5.",
+  "schedules.profile.form.remoteMaxHelp":
+    "Obsolète : le plafond hebdomadaire est défini dans Réglages → Configuration.",
   "schedules.profile.form.remoteBlocked": "Jours bloqués pour le télétravail",
   "schedules.profile.form.remoteBlockedHelp":
     "Jours où le télétravail n’est pas autorisé.",

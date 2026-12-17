@@ -78,6 +78,16 @@ export async function putProjectMember(
   return data;
 }
 
+export async function removeProjectMember(
+  projectId: string,
+  userId: string,
+): Promise<{ projectId: string; userId: string }> {
+  const { data } = await apiPrivate.delete<{ projectId: string; userId: string }>(
+    `api/v1/projects/${projectId}/members/${userId}`,
+  );
+  return data;
+}
+
 export async function getProjectPhaseRequirements(
   projectId: string,
   targetPhase?: ProjectPhaseDto,

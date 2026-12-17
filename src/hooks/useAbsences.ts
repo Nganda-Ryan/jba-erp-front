@@ -22,9 +22,10 @@ import type {
 } from "@/types/dto/absence/absences.dto";
 
 const absencesRootKey = ["absences"] as const;
+const STALE_MS = 30_000;
 
-function invalidateAbsences(queryClient: QueryClient) {
-  void queryClient.invalidateQueries({ queryKey: [...absencesRootKey] });
+async function invalidateAbsences(queryClient: QueryClient) {
+  await queryClient.invalidateQueries({ queryKey: [...absencesRootKey] });
   invalidateRequests(queryClient);
 }
 
@@ -34,6 +35,7 @@ export function useAbsenceList(query: AbsenceListQueryDto, enabled = true) {
     queryFn: () => findAllAbsencesAction(query),
     enabled,
     placeholderData: keepPreviousData,
+    staleTime: STALE_MS,
   });
 }
 
@@ -43,6 +45,7 @@ export function useAbsence(id: string | null, enabled = true) {
     queryKey: [...absencesRootKey, "detail", absenceId] as const,
     queryFn: () => findOneAbsenceAction(absenceId),
     enabled: enabled && absenceId.length > 0,
+    staleTime: STALE_MS,
   });
 }
 
@@ -50,8 +53,8 @@ export function useAbsenceCreate() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (body: CreateAbsenceBodyDto) => createAbsenceAction(body),
-    onSuccess: (res) => {
-      if (!res.error) invalidateAbsences(queryClient);
+    onSuccess: async (res) => {
+      if (!res.error) await invalidateAbsences(queryClient);
     },
   });
 }
@@ -60,8 +63,8 @@ export function useAbsenceCancel() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => cancelAbsenceAction(id),
-    onSuccess: (res) => {
-      if (!res.error) invalidateAbsences(queryClient);
+    onSuccess: async (res) => {
+      if (!res.error) await invalidateAbsences(queryClient);
     },
   });
 }
@@ -71,8 +74,8 @@ export function useAbsenceJustificationUpload(id: string) {
   return useMutation({
     mutationFn: (formData: FormData) =>
       uploadAbsenceJustificationAction(id, formData),
-    onSuccess: (res) => {
-      if (!res.error) invalidateAbsences(queryClient);
+    onSuccess: async (res) => {
+      if (!res.error) await invalidateAbsences(queryClient);
     },
   });
 }

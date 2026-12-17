@@ -12,6 +12,19 @@ alwaysApply: true
 - Dates : `formatShortDate(value, t("…noDueDate"))`.
 - CTA d’en-tête (créer) : `Button` + icône Lucide `Plus` (16 px) + `t("…new")`. Orange = CTA uniquement.
 
+## Filtres tableau (mobile) — obligatoire
+
+Sheet filtres (`TableMobileToolbar`) : **Tout effacer** et **Afficher** sont toujours **sur la même ligne** (`flex-row`, `flex-1`, même hauteur). Jamais empilés en colonne. Les deux sont de vrais `Button` (outline + primaire), pas un lien / `ghost` / texte seul.
+
+Barre desktop (`ResponsiveTable`) : dès qu’un filtre est actif, afficher le bouton d’effacement (icône `Eraser`, `aria-label` i18n) **à côté des champs**, même hauteur (`h-8`). Pas seulement dans `DesktopFiltersRow` : il doit rester visible si les filtres sont en `filters` **ou** en `filterExtras`.
+
+```tsx
+<SheetFooter className="flex-row gap-2">
+  <Button type="button" variant="outline" className="h-9 min-w-0 flex-1">Tout effacer</Button>
+  <Button type="button" className="h-9 min-w-0 flex-1">Afficher</Button>
+</SheetFooter>
+```
+
 ```tsx
 <Button type="button" onClick={() => setCreateOpen(true)}>
   <Plus size={16} aria-hidden />

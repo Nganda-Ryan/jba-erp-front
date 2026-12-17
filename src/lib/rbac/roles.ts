@@ -50,7 +50,15 @@ export const USER_WRITE_ROLES: readonly RoleCode[] = [
 
 export const USER_ACCOUNT_ADMIN_ROLES: readonly RoleCode[] = [ROLE.SYS_ADMIN];
 
+/** @deprecated Use `DASHBOARD_ACCESS_ROLES` (aligné registre mensuel org). */
 export const PILOTAGE_ROLES: readonly RoleCode[] = [ROLE.GERANT];
+
+export const DASHBOARD_ACCESS_ROLES: readonly RoleCode[] = [
+  ROLE.ASS_ADMIN,
+  ROLE.GERANT,
+  ROLE.SYS_ADMIN,
+  ROLE.RESP_DIR,
+];
 
 export const DEPARTMENT_WRITE_ROLES: readonly RoleCode[] = [
   ROLE.SYS_ADMIN,

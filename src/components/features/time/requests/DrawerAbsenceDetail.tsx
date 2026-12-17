@@ -20,6 +20,7 @@ import {
   useAbsenceCancel,
   useAbsenceJustificationUpload,
 } from "@/hooks/useAbsences";
+import { useEffectivePermissions } from "@/hooks/useMyPermissions";
 import { applyApiMutationError } from "@/hooks/useApiMutationError";
 import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
@@ -35,11 +36,7 @@ import {
   formatBusinessDateTime,
   formatPeriod,
 } from "@/lib/time";
-import {
-  useSessionRoleAssignments,
-  useSessionRoles,
-  useSessionUser,
-} from "@/store/sessionUserStore";
+import { useSessionLedUserIds, useSessionUser } from "@/store/sessionUserStore";
 
 const ACCEPTED_TYPES = new Set([
   "application/pdf",
@@ -51,16 +48,14 @@ export function DrawerAbsenceDetail({
   open,
   onOpenChange,
   absenceId,
-  canProxy,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   absenceId: string | null;
-  canProxy: boolean;
 }) {
   const session = useSessionUser();
-  const roles = useSessionRoles();
-  const assignments = useSessionRoleAssignments();
+  const ledUserIds = useSessionLedUserIds();
+  const permissions = useEffectivePermissions();
   const detail = useAbsence(absenceId, open && Boolean(absenceId));
   const absence = detail.data?.error ? null : detail.data?.data;
   const cancel = useAbsenceCancel();
@@ -71,17 +66,16 @@ export function DrawerAbsenceDetail({
   const timezone = session?.timezone ?? "UTC";
   const currentUserId = session?.userId ?? "";
   const canCancel = absence
-    ? canCancelAbsence(absence, currentUserId, canProxy)
+    ? canCancelAbsence(absence, currentUserId, ledUserIds, permissions)
     : false;
   const canUpload = absence
-    ? canUploadAbsenceJustification(absence, currentUserId, canProxy)
+    ? canUploadAbsenceJustification(absence, currentUserId, permissions)
     : false;
   const canDownload = absence
     ? canDownloadAbsenceJustification(
         absence,
         currentUserId,
-        assignments,
-        roles,
+        permissions,
       )
     : false;
 
@@ -237,7 +231,7 @@ export function DrawerAbsenceDetail({
               variant="outline"
               onClick={() => onOpenChange(false)}
             >
-              Fermer
+              {t("absence.detail.close")}
             </Button>
             {absence && canDownload ? (
               <Button type="button" variant="outline" asChild>

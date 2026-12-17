@@ -16,6 +16,7 @@ const MODULE_LABELS: Record<string, string> = {
   org_profiles: "Profils organisationnels",
   payroll: "Paie",
   projects: "Projets",
+  project_gate_templates: "Templates de gates",
   proposals: "Propositions",
   reports: "Rapports",
   roles: "Rôles",

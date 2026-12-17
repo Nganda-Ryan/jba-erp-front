@@ -84,12 +84,12 @@ export function TablePaginationBar({
     return (
       <nav
         aria-label={locale === "fr" ? "Pagination" : "Pagination"}
-        className="flex items-center gap-1.5 rounded-xl border border-border bg-card px-2 py-2 md:hidden"
+        className="flex items-center gap-1.5 rounded-xl border border-border bg-card px-2 py-1.5 md:hidden"
       >
         <Button
           size="sm"
           variant="outline"
-          className="h-11 shrink-0 px-3"
+          className="h-8 shrink-0 px-2.5"
           onClick={() => onPageChange(Math.max(currentPage - 1, 1))}
           disabled={currentPage === 1 || isLoading}
         >
@@ -104,12 +104,12 @@ export function TablePaginationBar({
           isLoading={isLoading}
           locale={locale}
           onPageSizeChange={onPageSizeChange}
-          triggerClassName="h-11 w-14"
+          triggerClassName="h-8 w-[3.25rem]"
         />
         <Button
           size="sm"
           variant="outline"
-          className="h-11 shrink-0 px-3"
+          className="h-8 shrink-0 px-2.5"
           onClick={() => onPageChange(Math.min(currentPage + 1, totalPages))}
           disabled={currentPage === totalPages || isLoading}
         >

@@ -12,6 +12,7 @@ import {
   postProject,
   putProjectGateValidation,
   putProjectMember,
+  removeProjectMember,
 } from "@/services/projects/projects.service";
 import type { ApiResponse } from "@/types/api-response";
 import type {
@@ -73,6 +74,13 @@ export async function upsertProjectMemberAction(
   body: PutProjectMemberBodyDto,
 ): Promise<ApiResponse<ProjectMemberDto>> {
   return handleApi(() => putProjectMember(projectId, userId, body));
+}
+
+export async function removeProjectMemberAction(
+  projectId: string,
+  userId: string,
+): Promise<ApiResponse<{ projectId: string; userId: string }>> {
+  return handleApi(() => removeProjectMember(projectId, userId));
 }
 
 export async function findProjectPhaseRequirementsAction(

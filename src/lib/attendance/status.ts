@@ -7,6 +7,7 @@ import {
   Clock,
   FileCheck,
   FileQuestion,
+  FilePen,
   Home,
   Hourglass,
   Palmtree,
@@ -31,6 +32,7 @@ export type DomainStatusCode =
   | "DECLARED"
   | "JUSTIFIED"
   | "UNJUSTIFIED"
+  | "DRAFT"
   | "SUBMITTED"
   | "VALIDATED"
   | "TIMESHEET_REJECTED"
@@ -130,6 +132,12 @@ export const DOMAIN_STATUS_DEFINITIONS: Record<
     tooltipKey: "status.UNJUSTIFIED.tooltip",
     variant: "danger",
     icon: AlertTriangle,
+  },
+  DRAFT: {
+    labelKey: "status.DRAFT",
+    tooltipKey: "status.DRAFT.tooltip",
+    variant: "outline",
+    icon: FilePen,
   },
   SUBMITTED: {
     labelKey: "status.SUBMITTED",

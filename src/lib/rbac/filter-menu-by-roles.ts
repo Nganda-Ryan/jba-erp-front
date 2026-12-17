@@ -18,25 +18,31 @@ type MenuFilterContext = {
 
 function itemAllowed(item: MenuItem, ctx: MenuFilterContext): boolean {
   if (item.requiredTimeTeamAccess) {
-    return canAccessTimeTeamPage(
-      ctx.permissions ?? [],
-      ctx.ledUserIds ?? [],
-    );
+    if (
+      !canAccessTimeTeamPage(
+        ctx.permissions ?? [],
+        ctx.ledUserIds ?? [],
+        ctx.assignments,
+        ctx.roles,
+      )
+    ) {
+      return false;
+    }
   }
   if (item.requiredPermissionsAny?.length) {
     const codes = ctx.permissionCodes ?? [];
-    if (hasAnyCatalogPermission(codes, item.requiredPermissionsAny)) return true;
-    if (item.allowWhenLead && (ctx.ledUserIds?.length ?? 0) > 0) return true;
-    return false;
+    const catalogOk = hasAnyCatalogPermission(codes, item.requiredPermissionsAny);
+    const leadOk = Boolean(item.allowWhenLead && (ctx.ledUserIds?.length ?? 0) > 0);
+    if (!catalogOk && !leadOk) return false;
   }
   if (item.requiredAccess?.length) {
-    return hasAnyRole(ctx.assignments, ctx.roles, item.requiredAccess);
+    if (!hasAnyRole(ctx.assignments, ctx.roles, item.requiredAccess)) return false;
   }
   if (item.requiredRolesAny && item.requiredRolesAny.length > 0) {
-    return hasSomeRole(ctx.roles, item.requiredRolesAny);
+    if (!hasSomeRole(ctx.roles, item.requiredRolesAny)) return false;
   }
   if (item.requiredRoles && item.requiredRoles.length > 0) {
-    return hasEveryRole(ctx.roles, item.requiredRoles);
+    if (!hasEveryRole(ctx.roles, item.requiredRoles)) return false;
   }
   return true;
 }

@@ -209,9 +209,6 @@ export function MeClient() {
                 setTab("telegram");
                 setCoupleOpen(true);
               }}
-              onSkipTelegram={() => {
-                router.refresh();
-              }}
             />
 
             <MeHrConfidentialCard />

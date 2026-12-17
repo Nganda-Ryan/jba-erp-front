@@ -1,7 +1,11 @@
 import { adminRolesMessages } from "./sections/admin-roles";
+import { attendanceMessages } from "./sections/attendance";
 import { clientsMessages } from "./sections/clients";
 import { onboardingMessages } from "./sections/onboarding";
+import { pilotageMessages } from "./sections/pilotage";
+import { routineMessages } from "./sections/routine";
 import { projectsMessages } from "./sections/projects";
+import { timesheetsMessages } from "./sections/timesheets";
 
 /** Copy UX FR. Clés stables prêtes pour une lib i18n. */
 export const fr = {
@@ -227,7 +231,8 @@ export const fr = {
   "people.action.reactivate": "Activer",
   "people.created": "Compte créé.",
   "people.form.title": "Nouveau compte",
-  "people.form.hint": "Le compte est créé inactif. Il faudra l’activer pour qu’il puisse se connecter.",
+  "people.form.hint":
+    "Ajoute un nouvel employé à l’annuaire.",
   "people.form.name": "Nom complet",
   "people.form.firstName": "Prénom",
   "people.form.lastName": "Nom",
@@ -608,6 +613,8 @@ export const fr = {
   "errors.VAL_1311": "Préavis insuffisant pour cette date de début",
   "errors.VAL_1313":
     "Le responsable doit être un membre actif du projet.",
+  "errors.VAL_1314":
+    "Un retard ne peut plus être prévenu à partir de 10 minutes avant l’heure d’arrivée.",
   "errors.RES_2001": "Ressource introuvable",
   "errors.RES_2002": "Ce code existe déjà",
   "errors.RES_2003": "Impossible de supprimer : l’élément est encore utilisé.",
@@ -643,8 +650,10 @@ export const fr = {
   "status.JUSTIFIED.tooltip": "Absence justifiée",
   "status.UNJUSTIFIED": "Non justifiée",
   "status.UNJUSTIFIED.tooltip": "Absence non justifiée",
-  "status.SUBMITTED": "Saisi",
-  "status.SUBMITTED.tooltip": "Ligne de timesheet saisie, pas encore validée",
+  "status.DRAFT": "Brouillon",
+  "status.DRAFT.tooltip": "Ligne en cours de saisie, modifiable",
+  "status.SUBMITTED": "Soumis",
+  "status.SUBMITTED.tooltip": "En attente de validation par le chef de projet",
   "status.VALIDATED": "Validée",
   "status.VALIDATED.tooltip": "Validée par le responsable, verrouillée",
   "status.TIMESHEET_REJECTED": "Rejetée",
@@ -661,7 +670,6 @@ export const fr = {
   "status.REMOTE.tooltip": "Travail à distance",
   "time.presence.chip.undeclared": "À déclarer",
   "time.presence.chip.undeclaredHint": "Pas encore pointé aujourd’hui",
-  "time.presence.chip.aria": "Présence du jour : {status}. Ouvrir le pointage.",
   "time.presence.loadError": "Impossible de charger la présence.",
   "time.presence.col.date": "Date",
   "time.presence.col.status": "Statut",
@@ -674,11 +682,15 @@ export const fr = {
   "time.pointage.recorded": "Présence enregistrée.",
   "time.pointage.qrAlt": "QR code de pointage",
   "time.pointage.loadError": "Impossible de charger le pointage.",
+  ...attendanceMessages,
   "errors.VAL_1310": "Ce jour n’est pas travaillé",
   ...adminRolesMessages,
   ...clientsMessages,
   ...onboardingMessages,
+  ...pilotageMessages,
+  ...routineMessages,
   ...projectsMessages,
+  ...timesheetsMessages,
 } as const;
 
 export type FrMessageKey = keyof typeof fr;

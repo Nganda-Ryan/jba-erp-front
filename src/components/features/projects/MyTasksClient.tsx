@@ -3,7 +3,12 @@
 import { useMemo, useState } from "react";
 
 import PageBreadcrumb from "@/components/common/PageBreadcrumb";
+import {
+  type GateTasksViewMode,
+} from "@/components/features/projects/GatePathTasksPanel";
 import { DrawerProjectTaskDetail } from "@/components/features/projects/DrawerProjectTaskDetail";
+import { MyTasksKanban } from "@/components/features/projects/MyTasksKanban";
+import { TasksViewModeToggle } from "@/components/features/projects/TasksViewModeToggle";
 import { UserChip } from "@/components/features/organization/departments/UserChip";
 import { Badge } from "@/components/ui/badge";
 import { ResponsiveTable, type TableColumn } from "@/components/tables/ResponsiveTable";
@@ -22,21 +27,25 @@ import {
 } from "@/types/dto/projects/tasks.dto";
 
 export function MyTasksClient() {
+  const [viewMode, setViewMode] = useState<GateTasksViewMode>("list");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [statusFilter, setStatusFilter] = useState("");
   const [detailTaskId, setDetailTaskId] = useState<string | null>(null);
 
-  const listQuery = useTaskList({
-    page,
-    limit: pageSize,
-    order: "DESC",
-    orderBy: "dueDate",
-    assigneeId: "me",
-    status: TASK_STATUSES.includes(statusFilter as TaskStatusDto)
-      ? (statusFilter as TaskStatusDto)
-      : undefined,
-  });
+  const listQuery = useTaskList(
+    {
+      page,
+      limit: pageSize,
+      order: "DESC",
+      orderBy: "dueDate",
+      assigneeId: "me",
+      status: TASK_STATUSES.includes(statusFilter as TaskStatusDto)
+        ? (statusFilter as TaskStatusDto)
+        : undefined,
+    },
+    viewMode === "list",
+  );
 
   const tasks = listQuery.data?.error ? null : listQuery.data?.data;
   const listError =
@@ -94,45 +103,52 @@ export function MyTasksClient() {
   );
 
   return (
-    <>
+    <div className="flex flex-col gap-4">
       <PageBreadcrumb
         pageTitle={t("projects.tasks.my.pageTitle")}
         pageDescription={t("projects.tasks.my.pageDescription")}
+        actions={<TasksViewModeToggle value={viewMode} onChange={setViewMode} />}
       />
-      {listError ? (
-        <p className="mb-2 text-sm text-destructive" role="alert">
-          {listError}
-        </p>
-      ) : null}
-      <ResponsiveTable
-        columns={columns}
-        data={tasks?.items ?? []}
-        keyField="id"
-        isLoading={listQuery.isPending}
-        showSearch={false}
-        onRowClick={(row) => setDetailTaskId(row.id)}
-        pagination={{
-          totalItems: tasks?.meta.total ?? 0,
-          currentPage: page,
-          pageSize,
-          onPageChange: setPage,
-          onPageSizeChange: (size) => {
-            setPageSize(size);
-            setPage(1);
-          },
-          onFilterChange: (next) => {
-            setStatusFilter(next.status ?? "");
-            setPage(1);
-          },
-        }}
-      />
-      <DrawerProjectTaskDetail
-        taskId={detailTaskId}
-        open={detailTaskId != null}
-        onOpenChange={(next) => {
-          if (!next) setDetailTaskId(null);
-        }}
-      />
-    </>
+      {viewMode === "kanban" ? (
+        <MyTasksKanban />
+      ) : (
+        <>
+          {listError ? (
+            <p className="mb-2 text-sm text-destructive" role="alert">
+              {listError}
+            </p>
+          ) : null}
+          <ResponsiveTable
+            columns={columns}
+            data={tasks?.items ?? []}
+            keyField="id"
+            isLoading={listQuery.isPending}
+            showSearch={false}
+            onRowClick={(row) => setDetailTaskId(row.id)}
+            pagination={{
+              totalItems: tasks?.meta.total ?? 0,
+              currentPage: page,
+              pageSize,
+              onPageChange: setPage,
+              onPageSizeChange: (size) => {
+                setPageSize(size);
+                setPage(1);
+              },
+              onFilterChange: (next) => {
+                setStatusFilter(next.status ?? "");
+                setPage(1);
+              },
+            }}
+          />
+          <DrawerProjectTaskDetail
+            taskId={detailTaskId}
+            open={detailTaskId != null}
+            onOpenChange={(next) => {
+              if (!next) setDetailTaskId(null);
+            }}
+          />
+        </>
+      )}
+    </div>
   );
 }

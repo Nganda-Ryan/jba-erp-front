@@ -104,7 +104,7 @@ export function Combobox(props: ComboboxProps) {
   };
 
   const triggerClassName = cn(
-    "w-full min-w-0 max-w-full justify-between overflow-hidden font-normal text-base md:text-sm",
+    "w-full min-w-0 max-w-full justify-between overflow-hidden font-normal shadow-none text-base md:text-sm",
     multiple && "h-auto min-h-9 items-start whitespace-normal py-1.5",
     className,
   );
@@ -229,11 +229,14 @@ export function Combobox(props: ComboboxProps) {
                           toggleId(option.value);
                         }}
                         className={cn(
-                          "items-start font-normal",
+                          "min-w-0 items-center font-normal",
                           option.disabled ? "cursor-not-allowed opacity-50" : null,
                         )}
                       >
-                        <span className="min-w-0 flex-1 whitespace-normal font-normal">
+                        <span
+                          className="min-w-0 flex-1 truncate font-normal"
+                          title={option.label}
+                        >
                           {option.label}
                         </span>
                         <Check

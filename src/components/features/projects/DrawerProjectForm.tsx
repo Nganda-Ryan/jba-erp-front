@@ -9,7 +9,6 @@ import { toast } from "sonner";
 import { ClientAccountPicker } from "@/components/features/clients/ClientAccountPicker";
 import { PersonUserPicker } from "@/components/features/people/PersonUserPicker";
 import { ProjectTypeBadge } from "@/components/features/projects/ProjectTypeBadge";
-import { StagedProjectDocumentsField } from "@/components/features/projects/StagedProjectDocumentsField";
 import { Button } from "@/components/ui/button";
 import { Combobox } from "@/components/ui/combobox";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -29,6 +28,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { applyApiMutationError } from "@/hooks/useApiMutationError";
+import { useProjectGateTemplateList } from "@/hooks/useProjectGateTemplates";
 import { useProjectCreate, useProjectUpdate } from "@/hooks/useProjects";
 import { t } from "@/i18n/t";
 import {
@@ -37,7 +37,6 @@ import {
   projectRequiresSoldDays,
   projectTypeLabel,
 } from "@/lib/projects/project-format";
-import { uploadProjectStagedFiles } from "@/lib/projects/upload-project-staged-files";
 import {
   PROJECT_TYPES,
   type CreateProjectBodyDto,
@@ -49,6 +48,7 @@ import {
 type FormValues = {
   name: string;
   type: ProjectTypeDto;
+  gateTemplateId: string | null;
   clientId: string | null;
   pmUserId: string | null;
   soldDays: string;
@@ -77,8 +77,6 @@ export function DrawerProjectForm({
   const create = useProjectCreate();
   const update = useProjectUpdate(project?.id ?? "");
   const [discardOpen, setDiscardOpen] = useState(false);
-  const [contractFiles, setContractFiles] = useState<File[]>([]);
-  const [onboardingFiles, setOnboardingFiles] = useState<File[]>([]);
   const {
     register,
     control,
@@ -91,6 +89,7 @@ export function DrawerProjectForm({
     defaultValues: {
       name: project?.name ?? "",
       type: normalizeProjectType(project?.type ?? "FIXED_PRICE") ?? "FIXED_PRICE",
+      gateTemplateId: project?.gateTemplateId ?? null,
       clientId: project?.clientId ?? null,
       pmUserId: project?.pmUserId ?? null,
       soldDays: defaultSoldDays(project),
@@ -98,6 +97,26 @@ export function DrawerProjectForm({
   });
 
   const projectType = watch("type");
+  const templatesQuery = useProjectGateTemplateList(
+    {
+      page: 1,
+      limit: 100,
+      order: "ASC",
+      orderBy: "name",
+      projectType,
+    },
+    !isEdit,
+  );
+  const templates =
+    templatesQuery.data?.error || !templatesQuery.data?.data
+      ? []
+      : templatesQuery.data.data.items;
+  const projectTypeHint =
+    projectType === "STAFFING"
+      ? t("projects.typeHint.regie")
+      : projectType === "FIXED_PRICE"
+        ? t("projects.typeHint.forfait")
+        : null;
 
   const pending = create.isPending || (isEdit && update.isPending);
 
@@ -105,11 +124,9 @@ export function DrawerProjectForm({
     onOpenChange(false);
   }
 
-  const hasStagedDocuments = contractFiles.length > 0 || onboardingFiles.length > 0;
-
   function requestClose() {
     if (pending) return;
-    if (isDirty || hasStagedDocuments) {
+    if (isDirty) {
       setDiscardOpen(true);
       return;
     }
@@ -123,6 +140,10 @@ export function DrawerProjectForm({
     }
     if (!values.pmUserId) {
       setError("pmUserId", { message: t("projects.form.managerRequired") });
+      return;
+    }
+    if (!isEdit && !values.gateTemplateId) {
+      setError("gateTemplateId", { message: t("projects.form.gateTemplateRequired") });
       return;
     }
 
@@ -163,6 +184,7 @@ export function DrawerProjectForm({
       name: values.name.trim(),
       type: values.type,
       pmUserId: values.pmUserId,
+      gateTemplateId: values.gateTemplateId!,
     };
     if (values.clientId) body.clientId = values.clientId;
     if (projectRequiresSoldDays(values.type)) {
@@ -186,24 +208,6 @@ export function DrawerProjectForm({
       return;
     }
     const projectId = res.data.id;
-    if (contractFiles.length > 0) {
-      const uploaded = await uploadProjectStagedFiles(projectId, contractFiles);
-      if (uploaded.error) {
-        toast.warning(t("projects.documents.uploadWarning"), { id: toastId });
-        close();
-        router.push(`/projects/${projectId}`);
-        return;
-      }
-    }
-    if (onboardingFiles.length > 0) {
-      const uploaded = await uploadProjectStagedFiles(projectId, onboardingFiles);
-      if (uploaded.error) {
-        toast.warning(t("projects.documents.uploadWarning"), { id: toastId });
-        close();
-        router.push(`/projects/${projectId}`);
-        return;
-      }
-    }
     toast.success(t("projects.created"), { id: toastId });
     close();
     router.push(`/projects/${projectId}`);
@@ -264,14 +268,32 @@ export function DrawerProjectForm({
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="project-type">
-                  {!isEdit ? (
-                    <span className="text-destructive" aria-hidden>
-                      *
-                    </span>
-                  ) : null}{" "}
-                  {t("projects.form.type")}
-                </Label>
+                <div className="flex items-center gap-1.5">
+                  <Label htmlFor="project-type">
+                    {!isEdit ? (
+                      <span className="text-destructive" aria-hidden>
+                        *
+                      </span>
+                    ) : null}{" "}
+                    {t("projects.form.type")}
+                  </Label>
+                  {projectTypeHint ? (
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <button
+                          type="button"
+                          className="inline-flex text-muted-foreground hover:text-foreground"
+                          aria-label={projectTypeHint}
+                        >
+                          <CircleHelp size={14} aria-hidden />
+                        </button>
+                      </TooltipTrigger>
+                      <TooltipContent className="z-100010" side="top">
+                        {projectTypeHint}
+                      </TooltipContent>
+                    </Tooltip>
+                  ) : null}
+                </div>
                 {isEdit && project ? (
                   <div className="py-1">
                     <ProjectTypeBadge type={project.type} />
@@ -292,24 +314,71 @@ export function DrawerProjectForm({
                           const nextType = value as ProjectTypeDto;
                           field.onChange(nextType);
                           setValue("soldDays", "", { shouldDirty: true });
+                          setValue("gateTemplateId", null, { shouldDirty: true });
                           if (!projectRequiresClient(nextType)) {
                             setValue("clientId", null, { shouldDirty: true });
                           }
-                          setContractFiles([]);
                         }}
                         placeholder={t("projects.form.typePlaceholder")}
                       />
                     )}
                   />
                 )}
-                <p className="text-xs text-muted-foreground">
-                  {projectType === "STAFFING"
-                    ? t("projects.typeHint.regie")
-                    : projectType === "FIXED_PRICE"
-                      ? t("projects.typeHint.forfait")
-                      : null}
-                </p>
               </div>
+
+              {!isEdit ? (
+                <div className="space-y-1.5">
+                  <div className="flex items-center gap-1.5">
+                    <Label htmlFor="project-gate-template">
+                      <span className="text-destructive" aria-hidden>
+                        *
+                      </span>{" "}
+                      {t("projects.form.gateTemplate")}
+                    </Label>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <button
+                          type="button"
+                          className="inline-flex text-muted-foreground hover:text-foreground"
+                          aria-label={t("projects.form.gateTemplateHelp")}
+                        >
+                          <CircleHelp size={14} aria-hidden />
+                        </button>
+                      </TooltipTrigger>
+                      <TooltipContent className="z-100010" side="top">
+                        {t("projects.form.gateTemplateHelp")}
+                      </TooltipContent>
+                    </Tooltip>
+                  </div>
+                  <Controller
+                    name="gateTemplateId"
+                    control={control}
+                    rules={{ required: t("projects.form.gateTemplateRequired") }}
+                    render={({ field }) => (
+                      <Combobox
+                        options={templates.map((item) => ({
+                          value: item.id,
+                          label: item.name,
+                        }))}
+                        value={field.value ?? ""}
+                        onChange={(value) => field.onChange(value || null)}
+                        isLoading={templatesQuery.isPending}
+                        placeholder={t("projects.form.gateTemplatePlaceholder")}
+                        emptyMessage={
+                          templatesQuery.data?.error
+                            ? t("projects.form.gateTemplateUnavailable")
+                            : t("projects.form.gateTemplateEmpty")
+                        }
+                      />
+                    )}
+                  />
+                  {errors.gateTemplateId ? (
+                    <p className="text-sm text-destructive" role="alert">
+                      {errors.gateTemplateId.message}
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
 
               {projectRequiresClient(projectType) ? (
                 <div className="space-y-1.5">
@@ -459,31 +528,6 @@ export function DrawerProjectForm({
                   </p>
                 ) : null}
               </div>
-
-              {!isEdit ? (
-                <div className="space-y-3 border-t border-border pt-3">
-                  <p className="text-sm font-medium">{t("projects.form.documentsSection")}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {t("projects.form.documentsAfterCreateHint")}
-                  </p>
-                  {projectType !== "INTERNAL_SAAS" ? (
-                    <StagedProjectDocumentsField
-                      label={t("projects.form.contractDocuments")}
-                      hint={t("projects.form.contractDocumentsHint")}
-                      files={contractFiles}
-                      disabled={pending}
-                      onFilesChange={setContractFiles}
-                    />
-                  ) : null}
-                  <StagedProjectDocumentsField
-                    label={t("projects.form.onboardingDocuments")}
-                    hint={t("projects.form.onboardingDocumentsHint")}
-                    files={onboardingFiles}
-                    disabled={pending}
-                    onFilesChange={setOnboardingFiles}
-                  />
-                </div>
-              ) : null}
             </div>
 
             <DrawerFooter className="flex-row justify-end gap-2">
@@ -510,8 +554,6 @@ export function DrawerProjectForm({
         confirmVariant="destructive"
         onConfirm={() => {
           setDiscardOpen(false);
-          setContractFiles([]);
-          setOnboardingFiles([]);
           close();
         }}
       />

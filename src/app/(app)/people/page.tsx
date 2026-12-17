@@ -75,7 +75,6 @@ export default function PeoplePage() {
       ) : (
         <PeopleDirectoryClient onListMeta={handleListMeta} />
       )}
-
     </div>
   );
 }

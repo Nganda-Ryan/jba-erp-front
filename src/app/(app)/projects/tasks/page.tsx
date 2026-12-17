@@ -1,10 +1,10 @@
 import { CatalogReadGate } from "@/components/auth/CatalogReadGate";
 import { MyTasksClient } from "@/components/features/projects/MyTasksClient";
-import { CATALOG_PERMISSION } from "@/lib/rbac/catalog-permission-codes";
+import { PROJECT_VIEW_PERMISSIONS } from "@/lib/rbac/catalog-permission-codes";
 
 export default function ProjectTasksPage() {
   return (
-    <CatalogReadGate code={CATALOG_PERMISSION.projectsRead}>
+    <CatalogReadGate anyOf={PROJECT_VIEW_PERMISSIONS}>
       <MyTasksClient />
     </CatalogReadGate>
   );

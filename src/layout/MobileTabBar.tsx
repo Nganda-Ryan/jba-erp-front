@@ -16,10 +16,11 @@ import {
   isMobileOverflowPath,
   MOBILE_TAB_HREFS,
 } from "@/lib/layout/menu-groups";
+import { t } from "@/i18n/t";
 import { cn } from "@/lib/utils";
 
 const TABS = [
-  { href: "/dashboard", label: "Aujourd’hui", icon: LayoutDashboardIcon },
+  { href: "/routine", label: t("nav.mobile.routine"), icon: LayoutDashboardIcon },
   { href: "/time/me", label: "Temps", icon: CalendarCheckIcon },
   { href: "/projects", label: "Projets", icon: KanbanIcon },
 ] as const;

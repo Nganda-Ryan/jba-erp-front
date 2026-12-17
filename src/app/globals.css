@@ -19,8 +19,12 @@
 }
 
 :root {
+  color-scheme: light;
   --background: #ffffff;
   --foreground: #2b2b2b;
+  --scrollbar-thumb: #c8c4c0;
+  --scrollbar-thumb-hover: #f28c28;
+  --scrollbar-track: transparent;
   --card: #ffffff;
   --card-foreground: #2b2b2b;
   --popover: #ffffff;
@@ -49,8 +53,11 @@
 }
 
 .dark {
+  color-scheme: dark;
   --background: #1a1a1a;
   --foreground: #f5f5f5;
+  --scrollbar-thumb: #5c5c5c;
+  --scrollbar-thumb-hover: #f28c28;
   --card: #242424;
   --card-foreground: #f5f5f5;
   --popover: #242424;
@@ -122,6 +129,77 @@
 body {
   background: var(--background);
   color: var(--foreground);
+}
+
+html {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--background);
+}
+
+html::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+html::-webkit-scrollbar-track {
+  background: var(--background);
+}
+
+html::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: 999px;
+}
+
+html::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+}
+
+#app-sidebar {
+  color-scheme: dark;
+}
+
+#app-sidebar,
+#app-sidebar * {
+  scrollbar-width: unset;
+  scrollbar-color: unset;
+}
+
+#app-sidebar ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+#app-sidebar ::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+#app-sidebar ::-webkit-scrollbar-track {
+  background: var(--sidebar);
+}
+
+#app-sidebar ::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--sidebar-foreground) 28%, var(--sidebar));
+  border: 2px solid var(--sidebar);
+  border-radius: 999px;
+}
+
+#app-sidebar ::-webkit-scrollbar-thumb:hover {
+  background: var(--sidebar-primary);
+}
+
+#app-sidebar ::-webkit-scrollbar-corner {
+  background: var(--sidebar);
+}
+
+@supports (-moz-appearance: none) {
+  #app-sidebar,
+  #app-sidebar * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--sidebar-foreground) 35%, var(--sidebar))
+      var(--sidebar);
+  }
 }
 
 [data-sonner-toast] {

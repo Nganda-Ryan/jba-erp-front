@@ -10,7 +10,7 @@ export default function ClientsPage() {
       <PageBreadcrumb
         pageTitle={t("clients.page.title")}
         pageDescription={t("clients.page.description")}
-        trailPlacement="top"
+        trailPlacement="right"
         trail={[
           { label: t("clients.breadcrumb.portfolio"), href: "/projects" },
         ]}

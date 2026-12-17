@@ -107,6 +107,8 @@ export interface ServerPaginationConfig {
   order?: "ASC" | "DESC";
   orderBy?: string;
   onSortChange?: (orderBy: string, order: "ASC" | "DESC") => void;
+  /** Masque la barre de pagination (ex. liste non paginée avec `onFilterChange` uniquement). */
+  hidePagination?: boolean;
 }
 
 /** Sélection contrôlée des lignes (clés = `keyField`). */
@@ -189,6 +191,10 @@ export interface DataTableProps<T> {
   filters?: FilterOption[];
   /** Contenu additionnel dans la barre de filtres (ex. DatePicker). */
   filterExtras?: React.ReactNode;
+  /** `true` si un filtre hors `filters` (extras) est actif — affiche le bouton d’effacement. */
+  filterExtrasActive?: boolean;
+  /** Appelé avec le reset des filtres colonnes, pour vider aussi les extras (URL, dates, …). */
+  onResetFilterExtras?: () => void;
   keyField?: string;
   getRowClassName?: (row: T) => string;
   expandedRowRender?: (row: T) => React.ReactNode;
@@ -200,8 +206,12 @@ export interface DataTableProps<T> {
   headerActions?: React.ReactNode;
   /** Délai avant `pagination.onSearchChange` (ms). Défaut 600. */
   searchDebounceMs?: number;
+  /** Affiche « N résultats » dans la barre d’outils quand recherche / filtres actifs. */
+  showResultCount?: boolean;
   /** Valeur initiale du champ recherche (recherche serveur). */
   initialSearch?: string;
+  /** Filtres colonnes synchronisés avec l’URL ou l’état serveur (`pagination.onFilterChange`). */
+  initialSelectedFilters?: Record<string, string>;
   /** Render prop optionnel pour remplacer le rendu standard de la carte sur mobile. */
   renderMobileCard?: (row: T, ctx: MobileCardContext<T>) => React.ReactNode;
 }
@@ -270,6 +280,41 @@ function getValueByPath(
 
 function isActionsColumn<T>(column: TableColumn<T>): boolean {
   return column.key === "actions" || column.key === "__actions";
+}
+
+/** Mobile card tiers: preserves column order within each priority group. */
+export function groupColumnsForMobileCard<T>(columns: TableColumn<T>[]) {
+  const actionCols = columns.filter(isActionsColumn);
+  const contentCols = columns.filter((column) => !isActionsColumn(column));
+  const highPriorityCols = contentCols.filter((column) => column.priority === "high");
+  const mediumPriorityCols = contentCols.filter(
+    (column) => column.priority === "medium",
+  );
+  const lowPriorityCols = contentCols.filter((column) => column.priority === "low");
+  const unspecifiedCols = contentCols.filter((column) => !column.priority);
+
+  const hasExplicitPriority =
+    highPriorityCols.length > 0 ||
+    mediumPriorityCols.length > 0 ||
+    lowPriorityCols.length > 0;
+
+  if (!hasExplicitPriority) {
+    return {
+      actionCols,
+      contentColsCount: contentCols.length,
+      highPriorityCols: contentCols,
+      mediumPriorityCols: [] as TableColumn<T>[],
+      lowPriorityCols: [] as TableColumn<T>[],
+    };
+  }
+
+  return {
+    actionCols,
+    contentColsCount: contentCols.length,
+    highPriorityCols,
+    mediumPriorityCols: [...mediumPriorityCols, ...unspecifiedCols],
+    lowPriorityCols,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -355,7 +400,7 @@ const SkeletonCard = React.memo(function SkeletonCard({
   hasExpand,
 }: SkeletonCardProps) {
   return (
-    <div className="animate-pulse overflow-hidden rounded-xl border border-gray-200 bg-white px-5 py-3 dark:border-gray-700 dark:bg-gray-800">
+    <div className="animate-pulse overflow-hidden rounded-xl border border-gray-200 bg-white px-3 py-2.5 dark:border-gray-700 dark:bg-gray-800">
       <div className="flex items-center gap-3">
         {hasSelection ? (
           <div className="flex shrink-0 items-center self-center">
@@ -490,16 +535,16 @@ const MobileFiltersPanel = React.memo(
     onFilterChange: (key: string, value: string) => void;
   }) {
     return (
-      <div className="space-y-3">
+      <div className="flex w-full min-w-0 flex-col gap-3">
         {filters.map((filter) => (
           <TableFilterField
             key={filter.key}
             filter={filter}
             value={selectedFilters[filter.key] || ""}
             locale={locale}
-            labelClassName="text-xs text-gray-600 dark:text-gray-400"
-            comboboxClassName="h-11 text-base"
-            datePickerClassName="h-11 text-base"
+            labelClassName="text-xs font-medium text-muted-foreground"
+            comboboxClassName={MOBILE_FILTER_CONTROL_CLASS}
+            datePickerClassName={MOBILE_FILTER_CONTROL_CLASS}
             onChange={(value) => onFilterChange(filter.key, value)}
           />
         ))}
@@ -525,16 +570,12 @@ const DesktopFiltersRow = React.memo(
     filters,
     selectedFilters,
     locale,
-    anyFilterActive,
     onFilterChange,
-    onReset,
   }: {
     filters: FilterOption[];
     selectedFilters: Record<string, string>;
     locale: "fr" | "en";
-    anyFilterActive: boolean;
     onFilterChange: (key: string, value: string) => void;
-    onReset: () => void;
   }) {
     return (
       <div className="flex flex-wrap items-end gap-3">
@@ -557,18 +598,6 @@ const DesktopFiltersRow = React.memo(
             />
           </div>
         ))}
-        {anyFilterActive ? (
-          <Button
-            type="button"
-            size="sm"
-            variant="neutral"
-            className="h-8 px-2"
-            aria-label={locale === "fr" ? "Réinitialiser les filtres" : "Reset filters"}
-            onClick={onReset}
-          >
-            <Eraser className="h-3.5 w-3.5" aria-hidden />
-          </Button>
-        ) : null}
       </div>
     );
   },
@@ -576,7 +605,6 @@ const DesktopFiltersRow = React.memo(
     return (
       prev.locale === next.locale &&
       prev.filters === next.filters &&
-      prev.anyFilterActive === next.anyFilterActive &&
       Object.keys(prev.selectedFilters).length ===
         Object.keys(next.selectedFilters).length &&
       Object.keys(prev.selectedFilters).every(
@@ -587,9 +615,36 @@ const DesktopFiltersRow = React.memo(
 );
 DesktopFiltersRow.displayName = "DesktopFiltersRow";
 
+function DesktopFilterResetButton({
+  locale,
+  onReset,
+}: {
+  locale: "fr" | "en";
+  onReset: () => void;
+}) {
+  return (
+    <Button
+      type="button"
+      size="sm"
+      variant="outline"
+      className="h-8 shrink-0 px-2 shadow-none"
+      aria-label={locale === "fr" ? "Réinitialiser les filtres" : "Reset filters"}
+      onClick={onReset}
+    >
+      <Eraser className="h-3.5 w-3.5" aria-hidden />
+    </Button>
+  );
+}
+
 const SKELETON_COUNT = 10;
 const SEARCH_DEBOUNCE_MS = 600;
 const TABLE_ROW_HOVER_BG = "hover:bg-muted/50";
+
+/** Mobile filter sheet: full-width controls with aligned height. */
+const MOBILE_FILTER_CONTROL_CLASS =
+  "h-9 w-full shadow-none text-sm font-normal";
+const MOBILE_FILTER_EXTRAS_CLASS =
+  "w-full min-w-0 [&>div]:flex [&>div]:w-full [&>div]:flex-col [&>div]:flex-nowrap [&>div]:items-stretch [&>div>div]:w-full [&>div>div]:min-w-0 [&>div>div]:max-w-none [&_[role=combobox]]:h-9 [&_[role=combobox]]:w-full [&_[role=combobox]]:shadow-none [&_[role=combobox]]:text-sm";
 
 export const ResponsiveTable = <T extends object>({
   columns,
@@ -604,6 +659,8 @@ export const ResponsiveTable = <T extends object>({
   searchPlaceholder,
   filters = [],
   filterExtras,
+  filterExtrasActive = false,
+  onResetFilterExtras,
   keyField = "id",
   getRowClassName,
   expandedRowRender,
@@ -612,7 +669,9 @@ export const ResponsiveTable = <T extends object>({
   headerActions,
   renderMobileCard,
   searchDebounceMs = SEARCH_DEBOUNCE_MS,
+  showResultCount = true,
   initialSearch = "",
+  initialSelectedFilters = {},
 }: DataTableProps<T>) => {
   const {
     onSearchChange,
@@ -620,6 +679,7 @@ export const ResponsiveTable = <T extends object>({
     order = "ASC",
     orderBy,
     onSortChange,
+    hidePagination = false,
   } = pagination ?? {};
 
   const [searchInput, setSearchInput] = useState(initialSearch);
@@ -628,7 +688,16 @@ export const ResponsiveTable = <T extends object>({
     setPrevInitialSearch(initialSearch);
     setSearchInput(initialSearch);
   }
-  const [selectedFilters, setSelectedFilters] = useState<Record<string, string>>({});
+  const initialFiltersKey = JSON.stringify(initialSelectedFilters);
+  const [selectedFilters, setSelectedFilters] = useState<Record<string, string>>(
+    initialSelectedFilters,
+  );
+  const [prevInitialFiltersKey, setPrevInitialFiltersKey] =
+    useState(initialFiltersKey);
+  if (initialFiltersKey !== prevInitialFiltersKey) {
+    setPrevInitialFiltersKey(initialFiltersKey);
+    setSelectedFilters(initialSelectedFilters);
+  }
   const [expandedKeys, setExpandedKeys] = useState<Set<string>>(new Set());
 
   const {
@@ -688,7 +757,10 @@ export const ResponsiveTable = <T extends object>({
     columns.length +
     (expandedRowRender ? 1 : 0) +
     (selection ? 1 : 0);
-  const anyFilterActive = Object.values(selectedFilters).some((v) => v && v !== "");
+  const anyColumnFilterActive = Object.values(selectedFilters).some(
+    (v) => v && v !== "",
+  );
+  const anyFilterActive = anyColumnFilterActive || filterExtrasActive;
   const hasSearch = searchInput.trim().length > 0;
   const hasFilterExtras = Boolean(filterExtras);
 
@@ -743,17 +815,7 @@ export const ResponsiveTable = <T extends object>({
     highPriorityCols,
     mediumPriorityCols,
     lowPriorityCols,
-  } = useMemo(() => {
-    const actionCols = columns.filter(isActionsColumn);
-    const contentCols = columns.filter((c) => !isActionsColumn(c));
-    return {
-      actionCols,
-      contentColsCount: contentCols.length,
-      highPriorityCols: contentCols.filter((c) => c.priority === "high"),
-      mediumPriorityCols: contentCols.filter((c) => c.priority === "medium"),
-      lowPriorityCols: contentCols.filter((c) => c.priority === "low"),
-    };
-  }, [columns]);
+  } = useMemo(() => groupColumnsForMobileCard(columns), [columns]);
 
   // Sans priorité déclarée, aucun groupe n'est rempli : on approxime la hauteur
   // de la carte avec toutes les colonnes de contenu.
@@ -811,6 +873,33 @@ export const ResponsiveTable = <T extends object>({
     [keyPartsByColumn],
   );
 
+  const renderCardCellValue = useCallback(
+    (row: T, col: TableColumn<T>, className: string) => {
+      const content = renderCellContent(row, col);
+      if (col.render) {
+        return (
+          <div
+            className={cn("flex min-w-0 max-w-[65%] shrink justify-end", className)}
+            onClick={(event) => event.stopPropagation()}
+          >
+            {content}
+          </div>
+        );
+      }
+      return (
+        <span
+          className={cn(
+            "min-w-0 max-w-[65%] overflow-hidden text-ellipsis whitespace-nowrap text-right",
+            className,
+          )}
+        >
+          {content}
+        </span>
+      );
+    },
+    [renderCellContent],
+  );
+
   // --- Handlers ---
   const handleSearchChange = (term: string) => {
     setSearchInput(term);
@@ -831,8 +920,9 @@ export const ResponsiveTable = <T extends object>({
     setSelectedFilters({});
     queueMicrotask(() => {
       onFilterChangeRef.current?.({});
+      onResetFilterExtras?.();
     });
-  }, []);
+  }, [onResetFilterExtras]);
 
   const activeFilterCount = Object.values(selectedFilters).filter(
     (v) => v && v !== "",
@@ -840,7 +930,8 @@ export const ResponsiveTable = <T extends object>({
 
   const dateLocale = locale === "fr" ? fr : enUS;
 
-  const showDesktopResultCount = hasSearch || anyFilterActive;
+  const showDesktopResultCount =
+    showResultCount && (hasSearch || anyFilterActive);
 
   const hasDesktopToolbar =
     showSearch ||
@@ -881,7 +972,7 @@ export const ResponsiveTable = <T extends object>({
         placeholder={searchLabel}
         value={searchInput}
         onChange={(e) => handleSearchChange(e.target.value)}
-        className="h-11 w-full pl-9 pr-3 text-base font-normal md:h-8 md:text-sm"
+        className="h-9 w-full pl-9 pr-3 text-sm font-normal md:h-8"
         disabled={isLoading}
       />
     </div>
@@ -938,7 +1029,14 @@ export const ResponsiveTable = <T extends object>({
               />
             ) : null}
             {hasFilterExtras ? (
-              <div className="flex flex-col gap-2">{filterExtras}</div>
+              <div
+                className={cn(
+                  "flex w-full min-w-0 flex-col gap-3",
+                  MOBILE_FILTER_EXTRAS_CLASS,
+                )}
+              >
+                {filterExtras}
+              </div>
             ) : null}
           </>
         }
@@ -997,13 +1095,13 @@ export const ResponsiveTable = <T extends object>({
                 key={rKey}
                 onClick={() => onRowClick?.(row)}
                 className={cn(
-                  "bg-white dark:bg-gray-800 rounded-xl px-5 py-3 border border-gray-200 dark:border-gray-700 hover:shadow-lg hover:border-blue-200 dark:hover:border-blue-800 cursor-pointer transition-all duration-300 transform hover:-translate-y-0.5 overflow-hidden",
+                  "cursor-pointer overflow-hidden rounded-xl border border-gray-200 bg-white px-3 py-2.5 transition-all duration-300 hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-lg dark:border-gray-700 dark:bg-gray-800 dark:hover:border-blue-800",
                   getRowClassName?.(row)
                 )}
               >
-                <div className="flex items-center gap-3">
+                <div className="flex items-start gap-3">
                   {selection ? (
-                    <div className="flex shrink-0 items-center self-center">
+                    <div className="flex shrink-0 items-center self-start pt-0.5">
                       <TableSelectCheckbox
                         checked={isSelected}
                         aria-label={
@@ -1017,62 +1115,79 @@ export const ResponsiveTable = <T extends object>({
                       />
                     </div>
                   ) : null}
-                  <div className="min-w-0 flex-1">
+                  <div className="flex min-w-0 flex-1 flex-col">
                 {/* High priority */}
                 {highPriorityCols.length > 0 ? (
+                  <div className="space-y-2">
+                    {highPriorityCols.map((col) => (
+                      <div
+                        key={col.key}
+                        className="flex min-w-0 items-start justify-between gap-4"
+                      >
+                        <span className="shrink-0 text-sm font-semibold text-gray-700 dark:text-gray-300">
+                          {col.label}:
+                        </span>
+                        {renderCardCellValue(
+                          row,
+                          col,
+                          "text-sm font-medium text-gray-900 dark:text-gray-100",
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
+
+                {/* Medium priority */}
+                {mediumPriorityCols.length > 0 ? (
                   <>
-                    <div className="space-y-3">
-                      {highPriorityCols.map((col) => (
-                        <div key={col.key} className="flex min-w-0 justify-between items-start gap-4">
-                          <span className="text-sm font-semibold text-gray-700 dark:text-gray-300 shrink-0">
+                    {highPriorityCols.length > 0 ? (
+                      <div className="mb-3 mt-2 border-t border-gray-100 dark:border-gray-700" />
+                    ) : null}
+                    <div className="space-y-2">
+                      {mediumPriorityCols.map((col) => (
+                        <div
+                          key={col.key}
+                          className="flex min-w-0 items-start justify-between gap-4"
+                        >
+                          <span className="shrink-0 text-sm font-medium text-gray-600 dark:text-gray-400">
                             {col.label}:
                           </span>
-                          <span className="min-w-0 max-w-[65%] overflow-hidden text-ellipsis whitespace-nowrap text-sm text-right text-gray-900 dark:text-gray-100 font-medium">
-                            {renderCellContent(row, col)}
-                          </span>
+                          {renderCardCellValue(
+                            row,
+                            col,
+                            "text-sm text-gray-800 dark:text-gray-200",
+                          )}
                         </div>
                       ))}
                     </div>
                   </>
                 ) : null}
 
-                {/* Medium priority */}
-                {mediumPriorityCols.length > 0 && (
-                  <>
-                    <div className="border-t border-gray-100 dark:border-gray-700 mb-3 mt-2" />
-                    <div className="space-y-2">
-                      {mediumPriorityCols.map((col) => (
-                        <div key={col.key} className="flex min-w-0 justify-between items-start gap-4">
-                          <span className="text-sm font-medium text-gray-600 dark:text-gray-400 shrink-0">
-                            {col.label}:
-                          </span>
-                          <span className="min-w-0 max-w-[65%] overflow-hidden text-ellipsis whitespace-nowrap text-sm text-right text-gray-800 dark:text-gray-200">
-                            {renderCellContent(row, col)}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  </>
-                )}
-
                 {/* Low priority */}
-                {lowPriorityCols.length > 0 && (
+                {lowPriorityCols.length > 0 ? (
                   <>
-                    <div className="border-t border-gray-100 dark:border-gray-700 my-3" />
+                    {highPriorityCols.length > 0 || mediumPriorityCols.length > 0 ? (
+                      <div className="my-3 border-t border-gray-100 dark:border-gray-700" />
+                    ) : null}
                     <div className="space-y-2">
                       {lowPriorityCols.map((col) => (
-                        <div key={col.key} className="flex min-w-0 justify-between items-start gap-4">
-                          <span className="text-xs text-gray-500 dark:text-gray-400 shrink-0">
+                        <div
+                          key={col.key}
+                          className="flex min-w-0 items-start justify-between gap-4"
+                        >
+                          <span className="shrink-0 text-xs text-gray-500 dark:text-gray-400">
                             {col.label}:
                           </span>
-                          <span className="min-w-0 max-w-[65%] overflow-hidden text-ellipsis whitespace-nowrap text-xs text-right text-gray-700 dark:text-gray-300">
-                            {renderCellContent(row, col)}
-                          </span>
+                          {renderCardCellValue(
+                            row,
+                            col,
+                            "text-xs text-gray-700 dark:text-gray-300",
+                          )}
                         </div>
                       ))}
                     </div>
                   </>
-                )}
+                ) : null}
 
                 {/* Ligne expandable */}
                 {rowExpandable && expandedRowRender ? (
@@ -1136,13 +1251,17 @@ export const ResponsiveTable = <T extends object>({
                 filters={resolvedHeaderFilters}
                 selectedFilters={selectedFilters}
                 locale={locale}
-                anyFilterActive={anyFilterActive}
                 onFilterChange={handleFilterChange}
-                onReset={handleFiltersReset}
               />
             ) : null}
             {hasFilterExtras ? (
               <div className="flex flex-wrap items-end gap-3">{filterExtras}</div>
+            ) : null}
+            {anyFilterActive ? (
+              <DesktopFilterResetButton
+                locale={locale}
+                onReset={handleFiltersReset}
+              />
             ) : null}
             {renderResultCount()}
             {headerActions ? (
@@ -1317,11 +1436,11 @@ export const ResponsiveTable = <T extends object>({
         </table>
         </div>
 
-        {renderPaginationControls("desktop")}
+        {hidePagination ? null : renderPaginationControls("desktop")}
       </div>
 
       {/* ── Pagination Mobile ── */}
-      {renderPaginationControls("mobile")}
+      {hidePagination ? null : renderPaginationControls("mobile")}
 
       {/* ── ShowMore ── */}
       {!isLoading && showMore && (

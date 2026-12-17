@@ -8,8 +8,13 @@ import {
   type ReactNode,
 } from "react";
 
-import type { MeResponseDto } from "@/types/dto/users/users.dto";
+import type { MeResponseDto, RoleAssignmentSummaryDto } from "@/types/dto/users/users.dto";
 import type { SessionUser } from "@/types/authTypes";
+
+/** Stable fallbacks — never inline `?? []` in hooks or deps churn every render. */
+const EMPTY_ROLES: string[] = [];
+const EMPTY_ROLE_ASSIGNMENTS: RoleAssignmentSummaryDto[] = [];
+const EMPTY_LED_USER_IDS: string[] = [];
 
 const SessionUserContext = createContext<SessionUser | null>(null);
 const SessionUserDispatchContext = createContext<
@@ -36,8 +41,16 @@ function toSessionUser(user: MeResponseDto): SessionUser {
   };
 }
 
-export function SessionUserProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<SessionUser | null>(null);
+export function SessionUserProvider({
+  children,
+  initialMe = null,
+}: {
+  children: ReactNode;
+  initialMe?: MeResponseDto | null;
+}) {
+  const [user, setUser] = useState<SessionUser | null>(() =>
+    initialMe ? toSessionUser(initialMe) : null,
+  );
   return (
     <SessionUserDispatchContext.Provider value={setUser}>
       <SessionUserContext.Provider value={user}>
@@ -61,13 +74,13 @@ export function useSessionUser() {
 }
 
 export function useSessionRoles(): string[] {
-  return useContext(SessionUserContext)?.roles ?? [];
+  return useContext(SessionUserContext)?.roles ?? EMPTY_ROLES;
 }
 
 export function useSessionRoleAssignments() {
-  return useContext(SessionUserContext)?.roleAssignments ?? [];
+  return useContext(SessionUserContext)?.roleAssignments ?? EMPTY_ROLE_ASSIGNMENTS;
 }
 
 export function useSessionLedUserIds(): string[] {
-  return useContext(SessionUserContext)?.ledUserIds ?? [];
+  return useContext(SessionUserContext)?.ledUserIds ?? EMPTY_LED_USER_IDS;
 }

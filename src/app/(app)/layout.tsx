@@ -1,17 +1,9 @@
-import { type ReactNode, Suspense } from "react";
+import { type ReactNode } from "react";
 
+import { AppCookieSessionBoundary } from "@/components/auth/AppCookieSessionBoundary";
 import { SidebarProvider } from "@/context/SidebarContext";
 import AppShell from "@/layout/AppShell";
-import { getCachedAppUserFromCookie } from "@/lib/rbac/session-user";
-import {
-  SessionUserAssign,
-  SessionUserProvider,
-} from "@/store/sessionUserStore";
-
-async function SessionCookieSeed() {
-  const sessionUser = await getCachedAppUserFromCookie();
-  return <SessionUserAssign user={sessionUser} />;
-}
+import { SessionUserProvider } from "@/store/sessionUserStore";
 
 export default function AppGroupLayout({
   children,
@@ -20,9 +12,7 @@ export default function AppGroupLayout({
 }) {
   return (
     <SessionUserProvider>
-      <Suspense fallback={null}>
-        <SessionCookieSeed />
-      </Suspense>
+      <AppCookieSessionBoundary />
       <SidebarProvider>
         <AppShell>{children}</AppShell>
       </SidebarProvider>

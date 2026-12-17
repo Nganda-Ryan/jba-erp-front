@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
+import { t } from "@/i18n/t";
 
 export function Forbidden({
   title = "Accès refusé",
@@ -17,7 +18,7 @@ export function Forbidden({
       <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
       <p className="mt-2 text-sm text-muted-foreground">{description}</p>
       <Button asChild className="mt-4 min-h-11">
-        <Link href="/dashboard">Retour à Ma Routine</Link>
+        <Link href="/routine">{t("errors.routine.fallbackHome")}</Link>
       </Button>
     </div>
   );

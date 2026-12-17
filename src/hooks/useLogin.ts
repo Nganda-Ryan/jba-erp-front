@@ -21,7 +21,7 @@ export function useLogin(callbackUrl?: string | null) {
     },
     onSuccess: (data) => {
       const target = safePostLoginPath(
-        callbackUrl ?? data?.redirectTo ?? "/dashboard",
+        callbackUrl ?? data?.redirectTo ?? "/routine",
       );
       router.push(target);
       router.refresh();

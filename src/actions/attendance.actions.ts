@@ -4,15 +4,38 @@ import { handleApi } from "@/lib/api/handle-api";
 import {
   getAttendanceList,
   getAttendanceToday,
+  postAttendanceCheckIn,
+  postAttendanceLateNotice,
 } from "@/services/attendance/attendance.service";
+import {
+  getTeamRegister,
+  postTeamRegisterValidate,
+} from "@/services/attendance/attendance-registers.service";
+import { getMonthlyRegister } from "@/services/attendance/monthly-registers.service";
 import type { ApiResponse } from "@/types/api-response";
 import type {
   AttendanceDto,
   AttendanceListQueryDto,
+  AttendanceTodayDto,
 } from "@/types/dto/attendance/attendance.dto";
+import type {
+  CheckInBodyDto,
+  LateNoticeBodyDto,
+  LateNoticeResultDto,
+} from "@/types/dto/attendance/attendance-mutations.dto";
+import type {
+  TeamRegisterQueryDto,
+  TeamRegisterResponseDto,
+  TeamRegisterValidationDto,
+  ValidateTeamRegisterBodyDto,
+} from "@/types/dto/attendance/attendance-registers.dto";
+import type {
+  MonthlyRegisterDto,
+  MonthlyRegisterQueryDto,
+} from "@/types/dto/attendance/monthly-register.dto";
 
 export async function getAttendanceTodayAction(): Promise<
-  ApiResponse<AttendanceDto>
+  ApiResponse<AttendanceTodayDto>
 > {
   return handleApi(() => getAttendanceToday());
 }
@@ -21,4 +44,34 @@ export async function getAttendanceListAction(
   query: AttendanceListQueryDto,
 ): Promise<ApiResponse<AttendanceDto[]>> {
   return handleApi(() => getAttendanceList(query));
+}
+
+export async function postAttendanceCheckInAction(
+  body: CheckInBodyDto = {},
+): Promise<ApiResponse<AttendanceDto>> {
+  return handleApi(() => postAttendanceCheckIn(body));
+}
+
+export async function postAttendanceLateNoticeAction(
+  body: LateNoticeBodyDto = {},
+): Promise<ApiResponse<LateNoticeResultDto>> {
+  return handleApi(() => postAttendanceLateNotice(body));
+}
+
+export async function getTeamRegisterAction(
+  query: TeamRegisterQueryDto = {},
+): Promise<ApiResponse<TeamRegisterResponseDto>> {
+  return handleApi(() => getTeamRegister(query));
+}
+
+export async function postTeamRegisterValidateAction(
+  body: ValidateTeamRegisterBodyDto = {},
+): Promise<ApiResponse<TeamRegisterValidationDto>> {
+  return handleApi(() => postTeamRegisterValidate(body));
+}
+
+export async function getMonthlyRegisterAction(
+  query: MonthlyRegisterQueryDto,
+): Promise<ApiResponse<MonthlyRegisterDto>> {
+  return handleApi(() => getMonthlyRegister(query));
 }

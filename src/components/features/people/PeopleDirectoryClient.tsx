@@ -25,14 +25,12 @@ import {
   type TableColumn,
 } from "@/components/tables/ResponsiveTable";
 import { Button } from "@/components/ui/button";
-import { Combobox, type Option } from "@/components/ui/combobox";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Label } from "@/components/ui/label";
 import { useCompetencyPoleList } from "@/hooks/useCompetencyPoles";
 import { useUserList } from "@/hooks/useUsers";
 import { t } from "@/i18n/t";
@@ -86,10 +84,7 @@ export function PeopleDirectoryClient({ onListMeta }: PeopleDirectoryClientProps
   const [statusOpen, setStatusOpen] = useState(false);
 
   const page = Math.max(1, Number.parseInt(searchParams.get("page") ?? "1", 10) || 1);
-  const pageSize = Math.max(
-    10,
-    Number.parseInt(searchParams.get("limit") ?? "20", 10) || 20,
-  );
+  const pageSize = Math.max(10, Number.parseInt(searchParams.get("limit") ?? "20", 10) || 20,);
   const q = searchParams.get("q") ?? "";
   const poleId = searchParams.get("poleId") ?? "";
   const status = parseStatusParam(searchParams.get("status"));
@@ -110,7 +105,10 @@ export function PeopleDirectoryClient({ onListMeta }: PeopleDirectoryClientProps
   );
 
   const polesQuery = useCompetencyPoleList();
-  const poles = polesQuery.data?.data ?? [];
+  const poles = useMemo(
+    () => polesQuery.data?.data ?? [],
+    [polesQuery.data?.data],
+  );
   const poleNameById = useMemo(
     () => new Map(poles.map((pole) => [pole.id, pole.name])),
     [poles],
@@ -145,20 +143,36 @@ export function PeopleDirectoryClient({ onListMeta }: PeopleDirectoryClientProps
     session?.userId !== sheetUser.userId &&
     canPerform(USER_SHEET_ACTION.statusUpdate, sheetAllowed);
 
-  const statusOptions: Option[] = [
-    { value: "active", label: t("people.filter.statusActive") },
-    { value: "inactive", label: t("people.filter.statusInactive") },
-    { value: "all", label: t("people.filter.statusAll") },
-  ];
+  const columnFilterSelection = useMemo(() => {
+    const next: Record<string, string> = {};
+    if (status !== "all") next.status = status;
+    if (poleId) next.poleId = poleId;
+    return next;
+  }, [poleId, status]);
 
-  const poleOptions: Option[] = [
-    { value: "", label: t("people.filter.poleAll"), keywords: ["toutes"] },
-    ...poles.map((pole) => ({
-      value: pole.id,
-      label: pole.name,
-      keywords: [pole.code],
-    })),
-  ];
+  const tableFilters = useMemo(
+    () => [
+      {
+        key: "status",
+        label: t("people.filter.status"),
+        allOptionLabel: t("people.filter.statusAll"),
+        values: [
+          { value: "active", label: t("people.filter.statusActive") },
+          { value: "inactive", label: t("people.filter.statusInactive") },
+        ],
+      },
+      {
+        key: "poleId",
+        label: t("people.filter.pole"),
+        allOptionLabel: t("people.filter.poleAll"),
+        values: poles.map((pole) => ({
+          value: pole.id,
+          label: pole.name,
+        })),
+      },
+    ],
+    [poles],
+  );
 
   const columns = useMemo<TableColumn<UserResponseDto>[]>(
     () => [
@@ -180,15 +194,20 @@ export function PeopleDirectoryClient({ onListMeta }: PeopleDirectoryClientProps
         key: "org",
         label: t("people.table.pole"),
         priority: "high",
-        render: (_value, row) =>
-          row.org.poleId
-            ? (poleNameById.get(row.org.poleId) ?? row.org.poleId)
-            : t("people.poleUnset"),
+        render: (_value, row) => row.org.poleId ? (poleNameById.get(row.org.poleId) ?? row.org.poleId) : t("people.poleUnset"),
       },
       {
         key: "isActive",
+        filterKey: "status",
         label: t("people.table.status"),
         priority: "high",
+        filter: {
+          placement: "header",
+          values: [
+            { value: "active", label: t("people.filter.statusActive") },
+            { value: "inactive", label: t("people.filter.statusInactive") },
+          ],
+        },
         render: (_value, row) => <AccountStatusBadge isActive={row.isActive} />,
       },
       {
@@ -278,44 +297,6 @@ export function PeopleDirectoryClient({ onListMeta }: PeopleDirectoryClientProps
     [poleNameById, session?.userId],
   );
 
-  const filterBar = (
-    <div className="flex flex-wrap items-end gap-3">
-      <div className="flex w-44 flex-col gap-1">
-        <Label htmlFor="people-filter-status" className="text-xs font-medium text-muted-foreground">
-          {t("people.filter.status")}
-        </Label>
-        <Combobox
-          value={status}
-          options={statusOptions}
-          className="h-8 w-full"
-          onChange={(value) => {
-            replaceParams({
-              status: value || "active",
-              page: "1",
-            });
-          }}
-        />
-      </div>
-      <div className="flex w-52 flex-col gap-1">
-        <Label htmlFor="people-filter-pole" className="text-xs font-medium text-muted-foreground">
-          {t("people.filter.pole")}
-        </Label>
-        <Combobox
-          value={poleId}
-          options={poleOptions}
-          placeholder={t("people.filter.poleAll")}
-          className="h-8 w-full"
-          onChange={(value) => {
-            replaceParams({
-              poleId: value || null,
-              page: "1",
-            });
-          }}
-        />
-      </div>
-    </div>
-  );
-
   return (
     <>
       <ResponsiveTable
@@ -326,16 +307,23 @@ export function PeopleDirectoryClient({ onListMeta }: PeopleDirectoryClientProps
         searchPlaceholder={t("people.search")}
         searchDebounceMs={PEOPLE_SEARCH_DEBOUNCE_MS}
         initialSearch={q}
-        filterExtras={filterBar}
+        initialSelectedFilters={columnFilterSelection}
+        filters={tableFilters}
         getRowClassName={(row) =>
           row.isActive ? "" : "opacity-60 saturate-50"
         }
         onRowClick={(row) => router.push(`/people/${row.userId}`)}
         headerActions={
           <CanCatalog permission={CATALOG_PERMISSION.usersWrite}>
-            <Button type="button" onClick={() => setCreateOpen(true)}>
+            <Button
+              type="button"
+              size="sm"
+              aria-label={t("people.new")}
+              className="max-md:size-9 max-md:px-0 md:h-8"
+              onClick={() => setCreateOpen(true)}
+            >
               <Plus size={16} aria-hidden />
-              {t("people.new")}
+              <span className="hidden md:inline">{t("people.new")}</span>
             </Button>
           </CanCatalog>
         }
@@ -349,6 +337,14 @@ export function PeopleDirectoryClient({ onListMeta }: PeopleDirectoryClientProps
           onPageSizeChange: (size) =>
             replaceParams({ limit: String(size), page: "1" }),
           onSearchChange: (term) => replaceParams({ q: term || null, page: "1" }),
+          onFilterChange: (next) => {
+            const raw = next.status ?? "";
+            replaceParams({
+              status: raw === "" ? "all" : raw,
+              poleId: next.poleId || null,
+              page: "1",
+            });
+          },
         }}
       />
 

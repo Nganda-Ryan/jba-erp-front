@@ -33,7 +33,9 @@ export function ProjectMemberUserPicker({
   const listFailed = Boolean(membersQuery.data?.error) || membersQuery.isError;
 
   const options = useMemo<Option[]>(() => {
-    const rows = [...members].sort((a, b) =>
+    const rows = [...members]
+      .filter((member) => member.status === "ACTIVE")
+      .sort((a, b) =>
       (a.fullName ?? a.email).localeCompare(b.fullName ?? b.email, "fr"),
     );
     const next: Option[] = rows.map((member) => ({

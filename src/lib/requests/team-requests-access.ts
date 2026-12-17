@@ -1,12 +1,17 @@
 import type { EffectivePermissionLike } from "@/lib/permissions/effective-permission";
 import { isSamePermissionCode } from "@/lib/permissions/permission-code";
 import { PERMISSION_LEAVE_REQUESTS_WRITE } from "@/lib/permissions/request-permissions";
+import { hasAnyRole } from "@/lib/rbac/access";
+import { ROUTE_ACCESS } from "@/lib/rbac/route-access";
+import type { RoleAssignmentSummaryDto } from "@/types/dto/users/users.dto";
 
 export type { EffectivePermissionLike };
 
 export type TimeTeamAccessSnapshot = {
   permissions: EffectivePermissionLike[];
   ledUserIds: string[];
+  roles: string[];
+  assignments: RoleAssignmentSummaryDto[];
 };
 
 export function hasAnyCatalogPermission(
@@ -53,26 +58,30 @@ export function canAccessTeamRequests(
 export function canAccessTeamPresenceTab(
   permissions: readonly EffectivePermissionLike[],
 ): boolean {
-  return hasGlobalCatalogPermission(permissions, [
-    "attendance:write",
-    "attendance.n1.validate",
-  ]);
+  return hasGlobalCatalogPermission(permissions, ["attendance.n1.validate"]);
 }
 
+/** Timesheets équipe : revue (PM / régie) ou suivi (lead / PMO), pas la saisie perso. */
 export function canAccessTeamTimesheetsTab(
-  permissions: readonly EffectivePermissionLike[],
+  assignments: readonly RoleAssignmentSummaryDto[],
+  roles: readonly string[],
 ): boolean {
-  return hasGlobalCatalogPermission(permissions, ["timesheets:read"]);
+  return (
+    hasAnyRole(assignments, roles, ROUTE_ACCESS.timesheetsReview) ||
+    hasAnyRole(assignments, roles, ROUTE_ACCESS.timesheetsMonitoring)
+  );
 }
 
 /** Au moins un onglet de `/time/team` (menu + garde de page). */
 export function canAccessTimeTeamPage(
   permissions: readonly EffectivePermissionLike[],
   ledUserIds: readonly string[],
+  assignments: readonly RoleAssignmentSummaryDto[] = [],
+  roles: readonly string[] = [],
 ): boolean {
   return (
     canAccessTeamRequests(permissions, ledUserIds) ||
     canAccessTeamPresenceTab(permissions) ||
-    canAccessTeamTimesheetsTab(permissions)
+    canAccessTeamTimesheetsTab(assignments, roles)
   );
 }

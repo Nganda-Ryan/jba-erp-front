@@ -17,7 +17,7 @@ describe("isLeafActive", () => {
 
   it("keeps nested resource paths on the list leaf", () => {
     assert.equal(
-      isLeafActive("/people/user-1", "/people", ["/people", "/dashboard"]),
+      isLeafActive("/people/user-1", "/people", ["/people", "/routine"]),
       true,
     );
   });

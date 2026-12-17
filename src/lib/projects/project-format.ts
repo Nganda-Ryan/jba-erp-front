@@ -12,6 +12,7 @@ import {
   PROJECT_PHASES,
   type ProjectHealthStatusDto,
   type ProjectMemberRoleDto,
+  type ProjectMemberStatusDto,
   type ProjectPhaseDto,
   type ProjectTypeDto,
 } from "@/types/dto/projects/projects.dto";
@@ -203,6 +204,21 @@ export function projectHealthBadgeVariant(
 export function projectMemberRoleLabel(role: string): string {
   const normalized = normalizeProjectMemberRole(role) ?? role;
   return t(`projects.members.role.${normalized}`, role);
+}
+
+const MEMBER_STATUS_VARIANT: Record<ProjectMemberStatusDto, BadgeVariant> = {
+  ACTIVE: "success",
+  REMOVED: "muted",
+};
+
+export function projectMemberStatusLabel(status: ProjectMemberStatusDto): string {
+  return t(`projects.members.status.${status}`);
+}
+
+export function projectMemberStatusBadgeVariant(
+  status: ProjectMemberStatusDto,
+): BadgeVariant {
+  return MEMBER_STATUS_VARIANT[status];
 }
 
 export function formatProjectDays(

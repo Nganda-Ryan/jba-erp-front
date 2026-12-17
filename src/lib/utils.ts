@@ -15,7 +15,7 @@ export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  */
 export function safePostLoginPath(
   raw: string | null,
-  fallback = "/dashboard",
+  fallback = "/routine",
 ): string {
   if (raw == null || raw === "") return fallback;
   const trimmed = raw.trim();

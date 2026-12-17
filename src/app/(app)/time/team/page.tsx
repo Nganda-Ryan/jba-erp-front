@@ -8,11 +8,17 @@ import PageBreadcrumb from "@/components/common/PageBreadcrumb";
 import { TimeTeamClient } from "@/components/features/time/TimeTeamClient";
 import { useMyPermissions } from "@/hooks/useMyPermissions";
 import { canAccessTimeTeamPage } from "@/lib/requests/team-requests-access";
-import { useSessionLedUserIds } from "@/store/sessionUserStore";
+import {
+  useSessionLedUserIds,
+  useSessionRoleAssignments,
+  useSessionRoles,
+} from "@/store/sessionUserStore";
 
 export default function TimeTeamPage() {
   const router = useRouter();
   const ledUserIds = useSessionLedUserIds();
+  const roles = useSessionRoles();
+  const assignments = useSessionRoleAssignments();
   const permissionsQuery = useMyPermissions();
 
   useEffect(() => {
@@ -25,10 +31,25 @@ export default function TimeTeamPage() {
     ) {
       return;
     }
-    if (!canAccessTimeTeamPage(permissionsQuery.data.data.permissions, ledUserIds)) {
+    if (
+      !canAccessTimeTeamPage(
+        permissionsQuery.data.data.permissions,
+        ledUserIds,
+        assignments,
+        roles,
+      )
+    ) {
       router.replace("/forbidden");
     }
-  }, [ledUserIds, permissionsQuery.data, permissionsQuery.isError, permissionsQuery.isPending, router]);
+  }, [
+    assignments,
+    ledUserIds,
+    permissionsQuery.data,
+    permissionsQuery.isError,
+    permissionsQuery.isPending,
+    roles,
+    router,
+  ]);
 
   return (
     <>
@@ -37,7 +58,9 @@ export default function TimeTeamPage() {
         pageDescription="Présence, demandes et timesheets de l’équipe."
       />
       <Suspense fallback={<CatalogPageFallback />}>
-        <TimeTeamClient access={{ permissions: [], ledUserIds }} />
+        <TimeTeamClient
+          access={{ permissions: [], ledUserIds, roles, assignments }}
+        />
       </Suspense>
     </>
   );

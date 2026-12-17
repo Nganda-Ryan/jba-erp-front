@@ -2,7 +2,7 @@ import PageBreadcrumb from "@/components/common/PageBreadcrumb";
 import { CatalogReadGate } from "@/components/auth/CatalogReadGate";
 import { ProjectsClient } from "@/components/features/projects/ProjectsClient";
 import { t } from "@/i18n/t";
-import { CATALOG_PERMISSION } from "@/lib/rbac/catalog-permission-codes";
+import { PROJECT_VIEW_PERMISSIONS } from "@/lib/rbac/catalog-permission-codes";
 
 export default function ProjectsPage() {
   return (
@@ -11,7 +11,7 @@ export default function ProjectsPage() {
         pageTitle={t("projects.page.title")}
         pageDescription={t("projects.page.description")}
       />
-      <CatalogReadGate code={CATALOG_PERMISSION.projectsRead}>
+      <CatalogReadGate anyOf={PROJECT_VIEW_PERMISSIONS}>
         <ProjectsClient />
       </CatalogReadGate>
     </div>

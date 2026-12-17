@@ -3,6 +3,7 @@ import {
   CalendarCheckIcon,
   CalendarClockIcon,
   ChartLineIcon,
+  FlagIcon,
   KanbanIcon,
   LayoutDashboardIcon,
   SettingsIcon,
@@ -22,17 +23,17 @@ import { ROUTE_ACCESS } from "@/lib/rbac/route-access";
 export function buildAppMenuConfig(): MenuItem[] {
   return [
     {
-      label: "Aujourd’hui",
+      label: t("nav.dashboard"),
       href: "/dashboard",
-      icon: LayoutDashboardIcon,
-      group: "Aujourd’hui",
-    },
-    {
-      label: "Pilotage",
-      href: "/pilotage",
       icon: ChartLineIcon,
       group: "Aujourd’hui",
-      requiredAccess: ROUTE_ACCESS.pilotage,
+      requiredAccess: ROUTE_ACCESS.dashboard,
+    },
+    {
+      label: t("nav.routine"),
+      href: "/routine",
+      icon: LayoutDashboardIcon,
+      group: "Aujourd’hui",
     },
     {
       label: "Temps & activités",
@@ -66,7 +67,10 @@ export function buildAppMenuConfig(): MenuItem[] {
         {
           label: "Portefeuille",
           href: "/projects",
-          requiredPermissionsAny: [CATALOG_PERMISSION.projectsRead],
+          requiredPermissionsAny: [
+            CATALOG_PERMISSION.projectsRead,
+            CATALOG_PERMISSION.projectsBrowse,
+          ],
         },
         {
           label: t("clients.menu.label"),
@@ -124,6 +128,7 @@ export function buildAppMenuConfig(): MenuItem[] {
           label: "Accès",
           href: "/admin/access",
           icon: UsersIcon,
+          requiredAccess: ROUTE_ACCESS.adminAccess,
           requiredPermissionsAny: [
             CATALOG_PERMISSION.rolesRead,
             CATALOG_PERMISSION.accessReviewsRead,
@@ -131,10 +136,16 @@ export function buildAppMenuConfig(): MenuItem[] {
           ],
         },
         {
-          label: "Règles",
-          href: "/admin/rules",
+          label: "Configuration",
+          href: "/admin/configuration",
           icon: SlidersHorizontalIcon,
-          requiredPermissionsAny: [CATALOG_PERMISSION.policyManage],
+          requiredPermissionsAny: [CATALOG_PERMISSION.scheduleProfilesRead],
+        },
+        {
+          label: t("admin.gateTemplates.menu"),
+          href: "/admin/project-gate-templates",
+          icon: FlagIcon,
+          requiredPermissionsAny: [CATALOG_PERMISSION.projectGateTemplatesRead],
         },
       ],
     },

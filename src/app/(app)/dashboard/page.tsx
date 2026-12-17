@@ -1,11 +1,25 @@
 import type { Metadata } from "next";
 
-import { DashboardClient } from "./DashboardClient";
+import { RouteAccessBoundary } from "@/components/auth/RouteAccessBoundary";
+import PageBreadcrumb from "@/components/common/PageBreadcrumb";
+import { DashboardAlertsClient } from "@/components/features/dashboard/DashboardAlertsClient";
+import { t } from "@/i18n/t";
 
 export const metadata: Metadata = {
-  title: "Ma Routine | JBA Digital",
+  title: `${t("nav.dashboard")} | JBA Digital`,
 };
 
 export default function DashboardPage() {
-  return <DashboardClient />;
+  return (
+    <div className="space-y-4">
+      <PageBreadcrumb
+        pageTitle={t("nav.dashboard")}
+        pageDescription={t("pilotage.description")}
+        homeHref="/routine"
+      />
+      <RouteAccessBoundary access="dashboard">
+        <DashboardAlertsClient />
+      </RouteAccessBoundary>
+    </div>
+  );
 }

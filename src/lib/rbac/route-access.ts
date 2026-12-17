@@ -42,9 +42,6 @@ export const ROUTE_ACCESS = {
   remoteWorkInfractionsAll: [ROLE.ASS_ADMIN, ROLE.GERANT, ROLE.SYS_ADMIN],
   timesheetsSelf: [ALL],
   timesheetsReview: [ROLE.CHEF_PROJET, ROLE.REF_REGIE, RD.pmo],
-  timesheetsClientValidation: [ROLE.REF_REGIE, RD.pmo, ROLE.ASS_ADMIN, RD.adminFinance, ROLE.TRESO_COMPTA, ROLE.GERANT, ROLE.SYS_ADMIN],
-  timesheetsClientValidationWrite: [ROLE.REF_REGIE],
-  timesheetsClientValidationCancel: [RD.pmo, ROLE.GERANT, ROLE.SYS_ADMIN],
   timesheetsMonitoring: [
     ROLE.ASS_PMO,
     RD.pmo,
@@ -63,7 +60,16 @@ export const ROUTE_ACCESS = {
     ROLE.SYS_ADMIN,
   ],
   miniapp: [ALL],
-  pilotage: [ROLE.GERANT],
+  /** Cockpit direction (`GET /api/v1/pilotage/dashboard`). */
+  dashboard: [
+    ROLE.ASS_ADMIN,
+    ROLE.GERANT,
+    ROLE.SYS_ADMIN,
+    RD.technique,
+    RD.pmo,
+    RD.adminFinance,
+    RD.bizDev,
+  ],
   adminUsers: [ROLE.SYS_ADMIN, ROLE.GERANT, ROLE.ASS_ADMIN],
   adminRoles: [ROLE.SYS_ADMIN, ROLE.GERANT],
   adminAccess: [ROLE.SYS_ADMIN, ROLE.GERANT, ROLE.ASS_ADMIN],

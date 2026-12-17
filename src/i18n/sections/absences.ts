@@ -23,7 +23,10 @@ export const absencesMessages = {
     "Facultatif. Par défaut, l’absence couvre uniquement le jour de début.",
   "absence.form.person": "Collaborateur",
   "absence.form.personHelp":
-    "Choisissez-vous pour votre absence, ou un collaborateur si vous déclarez pour lui.",
+    "Vous-même, un N-1, ou tout collaborateur si vous avez l’écriture catalogue sur les demandes de congé.",
+  "absence.form.personRequired": "Le collaborateur est obligatoire.",
+  "absence.form.personPlaceholder": "Collaborateur",
+  "absence.form.personSelf": "moi",
   "absence.form.deadlineHelp":
     "Signalez l’absence au N+1 avant l’heure limite de présence ({deadline}).",
   "absence.form.regieHelp":
@@ -53,6 +56,7 @@ export const absencesMessages = {
   "absence.detail.download": "Télécharger le justificatif",
   "absence.detail.uploading": "Envoi du justificatif…",
   "absence.detail.uploaded": "Justificatif enregistré.",
+  "absence.detail.close": "Fermer",
   "absence.detail.fileHelp": "PDF, JPEG ou PNG.",
   "absence.detail.fileTypeInvalid":
     "Formats acceptés : PDF, JPEG ou PNG.",

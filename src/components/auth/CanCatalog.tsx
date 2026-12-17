@@ -1,26 +1,15 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 
 import { useMyPermissions } from "@/hooks/useMyPermissions";
+import { useIsHydrated } from "@/hooks/useIsHydrated";
 import {
   hasAnyEffectivePermission,
   hasEffectivePermission,
   type EffectivePermissionLike,
 } from "@/lib/permissions/effective-permission";
-
-function resolvePermissions(
-  snapshot: readonly EffectivePermissionLike[] | undefined,
-  hydrated: boolean,
-  queryPermissions: EffectivePermissionLike[] | undefined,
-): EffectivePermissionLike[] {
-  if (snapshot !== undefined) {
-    if (hydrated && queryPermissions) return queryPermissions;
-    return [...snapshot];
-  }
-  return queryPermissions ?? [];
-}
 
 export function CanCatalog({
   permission,
@@ -31,25 +20,34 @@ export function CanCatalog({
 }: {
   permission?: string;
   permissionsAny?: readonly string[];
+  /** Server-known permissions so SSR and the first client paint can match. */
   snapshot?: readonly EffectivePermissionLike[];
   children: ReactNode;
   fallback?: ReactNode;
 }) {
+  const hydrated = useIsHydrated();
   const query = useMyPermissions();
-  const [hydrated, setHydrated] = useState(false);
-  useEffect(() => setHydrated(true), []);
+  const permissionsFetched = query.isFetched;
 
-  const permissions = useMemo(
-    () =>
-      resolvePermissions(
-        snapshot,
-        hydrated,
-        !query.data?.error && query.data?.data
-          ? query.data.data.permissions
-          : undefined,
-      ),
-    [hydrated, query.data, snapshot],
-  );
+  const permissions = useMemo((): EffectivePermissionLike[] => {
+    if (snapshot !== undefined) {
+      if (hydrated && permissionsFetched && query.data && !query.data.error && query.data.data) {
+        return query.data.data.permissions;
+      }
+      return [...snapshot];
+    }
+    if (!hydrated || !permissionsFetched) return [];
+    if (query.data && !query.data.error && query.data.data) {
+      return query.data.data.permissions;
+    }
+    return [];
+  }, [hydrated, permissionsFetched, query.data, snapshot]);
+
+  // Without a server snapshot, SSR and the first client paint must agree (permissions load after hydration).
+  const permissionsSettled = snapshot !== undefined ? true : hydrated && permissionsFetched;
+  if (!permissionsSettled) {
+    return fallback;
+  }
 
   const allowed = permission
     ? hasEffectivePermission(permissions, permission)

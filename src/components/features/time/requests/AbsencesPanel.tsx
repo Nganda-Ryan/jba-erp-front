@@ -15,15 +15,15 @@ import {
   type TableColumn,
 } from "@/components/tables/ResponsiveTable";
 import { useAbsenceList } from "@/hooks/useAbsences";
+import { useEffectivePermissions } from "@/hooks/useMyPermissions";
 import { useScheduleProfiles } from "@/hooks/useScheduleProfiles";
 import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
-import { canProxyAbsenceCreate } from "@/lib/absence/absence-actions";
+import { canDeclareAbsenceForOthers } from "@/lib/absence/absence-actions";
 import { toAbsenceDomainStatus } from "@/lib/absence/status";
 import { formatBusinessDateTime, formatPeriod } from "@/lib/time";
 import {
-  useSessionRoleAssignments,
-  useSessionRoles,
+  useSessionLedUserIds,
   useSessionUser,
 } from "@/store/sessionUserStore";
 import type { AbsenceDto } from "@/types/dto/absence/absences.dto";
@@ -35,8 +35,7 @@ export function AbsencesPanel({ mode }: { mode: Mode }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const session = useSessionUser();
-  const roles = useSessionRoles();
-  const assignments = useSessionRoleAssignments();
+  const permissions = useEffectivePermissions();
 
   const status = searchParams.get("status") ?? "";
   const page = Math.max(
@@ -51,7 +50,11 @@ export function AbsencesPanel({ mode }: { mode: Mode }) {
   const [formOpen, setFormOpen] = useState(false);
   const [detailId, setDetailId] = useState<string | null>(null);
 
-  const canCreateForOthers = canProxyAbsenceCreate(assignments, roles);
+  const ledUserIds = useSessionLedUserIds();
+  const canCreateForOthers = canDeclareAbsenceForOthers(
+    ledUserIds,
+    permissions,
+  );
   const timezone = session?.timezone ?? "UTC";
 
   const schedules = useScheduleProfiles();
@@ -239,7 +242,6 @@ export function AbsencesPanel({ mode }: { mode: Mode }) {
           if (!open) setDetailId(null);
         }}
         absenceId={detailId}
-        canProxy={canCreateForOthers}
       />
     </>
   );

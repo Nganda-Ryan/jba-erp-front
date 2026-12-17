@@ -2,13 +2,18 @@ import { fr } from "./fr";
 import { adminAccessMessages } from "./sections/admin-access";
 import { adminRolesMessages } from "./sections/admin-roles";
 import { absencesMessages } from "./sections/absences";
+import { attendanceMessages } from "./sections/attendance";
 import { leaveRequestsMessages } from "./sections/leave-requests";
 import { orgChartMessages } from "./sections/org-chart";
 import { peopleRoleAssignmentsMessages } from "./sections/people-role-assignments";
 import { clientsMessages } from "./sections/clients";
+import { pilotageMessages } from "./sections/pilotage";
+import { routineMessages } from "./sections/routine";
+import { projectGateTemplatesMessages } from "./sections/project-gate-templates";
 import { projectsMessages } from "./sections/projects";
 import { richTextMessages } from "./sections/rich-text";
 import { remoteRequestsMessages } from "./sections/remote-requests";
+import { configurationMessages } from "./sections/configuration";
 import { scheduleProfilesMessages } from "./sections/schedule-profiles";
 import { workCalendarsMessages } from "./sections/work-calendars";
 
@@ -20,11 +25,16 @@ const messages: Record<string, string> = {
   ...orgChartMessages,
   ...peopleRoleAssignmentsMessages,
   ...workCalendarsMessages,
+  ...configurationMessages,
   ...scheduleProfilesMessages,
   ...leaveRequestsMessages,
   ...absencesMessages,
+  ...attendanceMessages,
   ...remoteRequestsMessages,
+  ...pilotageMessages,
+  ...routineMessages,
   ...projectsMessages,
+  ...projectGateTemplatesMessages,
   ...richTextMessages,
   ...clientsMessages,
 };

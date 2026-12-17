@@ -49,7 +49,7 @@ export function TableMobileToolbar({
             type="button"
             variant="outline"
             size="icon"
-            className="relative size-11 shrink-0"
+            className="relative size-9 shrink-0"
             onClick={() => setOpen(true)}
             aria-expanded={open}
             aria-haspopup="dialog"
@@ -77,7 +77,7 @@ export function TableMobileToolbar({
             type="button"
             variant="ghost"
             size="icon"
-            className="size-11 shrink-0"
+            className="size-9 shrink-0"
             onClick={onResetFilters}
             aria-label={isFr ? "Réinitialiser les filtres" : "Reset filters"}
           >
@@ -89,7 +89,7 @@ export function TableMobileToolbar({
           <div
             className={cn(
               "flex max-w-[42%] shrink-0 items-center justify-end gap-1 overflow-x-auto",
-              "[&_button]:h-11 [&_button]:shrink-0 [&_button]:px-3 [&_button]:text-sm",
+              "[&_button]:h-9 [&_button]:shrink-0 [&_button]:px-2.5 [&_button]:text-sm",
             )}
           >
             {headerActions}
@@ -110,25 +110,29 @@ export function TableMobileToolbar({
         <Sheet open={open} onOpenChange={setOpen}>
           <SheetContent
             side="bottom"
-            className="max-h-[85dvh] gap-0 rounded-t-2xl pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+            overlayClassName="z-[80]"
+            className="z-80 max-h-[85dvh] gap-0 rounded-t-2xl pb-[max(0.75rem,env(safe-area-inset-bottom))]"
           >
-            <SheetHeader className="border-b border-border pb-3">
-              <SheetTitle>{isFr ? "Filtres" : "Filters"}</SheetTitle>
-              <SheetDescription>
+            <SheetHeader className="items-center border-b border-border px-12 pb-3 pt-2 text-center">
+              <SheetTitle className="w-full text-center">
+                {isFr ? "Filtres" : "Filters"}
+              </SheetTitle>
+              <SheetDescription className="w-full text-center text-balance">
                 {isFr
-                  ? "La liste se met à jour dès que vous choisissez un filtre."
-                  : "The list updates as soon as you choose a filter."}
+                  ? "Selectionner un element pour filtrer la liste"
+                  : "Select an element to filter the list."}
               </SheetDescription>
             </SheetHeader>
-            <div className="flex flex-col gap-3 overflow-y-auto px-4 py-3">
+            <div className="flex min-h-0 w-full flex-col gap-3 overflow-y-auto px-4 py-3">
               {filterPanel}
             </div>
-            <SheetFooter className="border-t border-border">
-              {hasFilters && onResetFilters ? (
+            <SheetFooter className="flex-row gap-2 border-t border-border">
+              {onResetFilters ? (
                 <Button
                   type="button"
-                  variant="ghost"
-                  className="min-h-11"
+                  variant="outline"
+                  className="h-9 min-w-0 flex-1 shadow-none"
+                  disabled={!hasFilters}
                   onClick={onResetFilters}
                 >
                   {isFr ? "Tout effacer" : "Clear all"}
@@ -136,7 +140,7 @@ export function TableMobileToolbar({
               ) : null}
               <Button
                 type="button"
-                className="min-h-11 w-full"
+                className="h-9 min-w-0 flex-1"
                 onClick={() => setOpen(false)}
               >
                 {isFr ? "Afficher" : "Show results"}

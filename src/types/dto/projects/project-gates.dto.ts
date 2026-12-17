@@ -20,6 +20,11 @@ export type GateEnforcementModeDto = (typeof GATE_ENFORCEMENT_MODES)[number];
 export type ProjectPhaseRequirementCodeDto =
   (typeof PROJECT_PHASE_REQUIREMENT_CODES)[number];
 
+export type ProjectGateRequiredDocumentDto = {
+  fileName: string;
+  isSatisfied: boolean;
+};
+
 export type ProjectGateDto = {
   id: string;
   projectId: string;
@@ -27,6 +32,7 @@ export type ProjectGateDto = {
   isValidated: boolean;
   /** True when the gate's proof document is available (the contract's for CONTRACT_SIGNED). */
   hasDocument: boolean;
+  requiredDocuments: ProjectGateRequiredDocumentDto[];
   validatedByUserId: string | null;
   validatedAt: string | null;
   createdAt: string;

@@ -23,6 +23,7 @@ import type {
   TableSelectionConfig,
 } from "@/components/tables/ResponsiveTable";
 import {
+  groupColumnsForMobileCard,
   resolveTableRowKey,
   tableColumnFilterPlacement,
   TableSelectCheckbox,
@@ -207,8 +208,8 @@ const MobileFiltersPanel = React.memo(
             value={selectedFilters[filter.key] || ""}
             locale={locale}
             labelClassName="text-xs text-gray-600 dark:text-gray-400"
-            comboboxClassName="h-11 text-base"
-            datePickerClassName="h-11 text-base"
+            comboboxClassName="h-10 text-sm"
+            datePickerClassName="h-10 text-sm"
             onChange={(value) => onFilterChange(filter.key, value)}
           />
         ))}
@@ -444,16 +445,7 @@ export const CompactResponsiveTable = <T extends object>({
   );
 
   const { actionCols, highPriorityCols, mediumPriorityCols, lowPriorityCols } =
-    useMemo(() => {
-      const actionCols = columns.filter(isActionsColumn);
-      const contentCols = columns.filter((c) => !isActionsColumn(c));
-      return {
-        actionCols,
-        highPriorityCols: contentCols.filter((c) => c.priority === "high"),
-        mediumPriorityCols: contentCols.filter((c) => c.priority === "medium"),
-        lowPriorityCols: contentCols.filter((c) => c.priority === "low"),
-      };
-    }, [columns]);
+    useMemo(() => groupColumnsForMobileCard(columns), [columns]);
 
   const keyPartsByColumn = useMemo(
     () =>
@@ -567,7 +559,7 @@ export const CompactResponsiveTable = <T extends object>({
         placeholder={locale === "fr" ? "Rechercher..." : "Search..."}
         value={searchInput}
         onChange={(e) => handleSearchChange(e.target.value)}
-        className="h-11 w-full pl-8 pr-3 text-base font-normal md:h-8 md:text-xs"
+        className="h-9 w-full pl-8 pr-3 text-sm font-normal md:h-8 md:text-xs"
         disabled={isLoading}
       />
     </div>
@@ -608,7 +600,7 @@ export const CompactResponsiveTable = <T extends object>({
             variant="outline"
             onClick={() => onPageChange(Math.max(currentPage - 1, 1))}
             disabled={currentPage === 1 || isLoading}
-            className="h-11 shrink-0 rounded-md px-2.5 text-xs disabled:opacity-40"
+            className="h-8 shrink-0 rounded-md px-2.5 text-xs disabled:opacity-40"
           >
             {locale === "fr" ? "Préc." : "Prev"}
           </Button>
@@ -620,7 +612,7 @@ export const CompactResponsiveTable = <T extends object>({
               value={currentPage}
               onChange={(e) => onPageChange(Number(e.target.value))}
               disabled={isLoading}
-              className="h-11 min-w-11 max-w-14 rounded-md border border-gray-200 bg-white px-1.5 text-xs font-medium tabular-nums dark:border-gray-600 dark:bg-gray-900"
+              className="h-8 min-w-9 max-w-14 rounded-md border border-gray-200 bg-white px-1.5 text-xs font-medium tabular-nums dark:border-gray-600 dark:bg-gray-900"
             >
               {pageNumbers.map((p) => (
                 <option key={p} value={p}>{p}</option>
@@ -639,7 +631,7 @@ export const CompactResponsiveTable = <T extends object>({
             value={pageSize}
             onChange={(e) => onPageSizeChange(Number(e.target.value))}
             disabled={isLoading}
-            className="h-11 w-12 shrink-0 rounded-md border border-gray-200 bg-white px-1 text-xs font-medium tabular-nums dark:border-gray-600 dark:bg-gray-900"
+            className="h-8 w-11 shrink-0 rounded-md border border-gray-200 bg-white px-1 text-xs font-medium tabular-nums dark:border-gray-600 dark:bg-gray-900"
           >
             {DEFAULT_PAGE_SIZES.map((size) => (
               <option key={size} value={size}>{size}</option>
@@ -651,7 +643,7 @@ export const CompactResponsiveTable = <T extends object>({
             variant="outline"
             onClick={() => onPageChange(Math.min(currentPage + 1, totalPages))}
             disabled={currentPage === totalPages || isLoading}
-            className="h-11 shrink-0 rounded-md px-2.5 text-xs disabled:opacity-40"
+            className="h-8 shrink-0 rounded-md px-2.5 text-xs disabled:opacity-40"
           >
             {locale === "fr" ? "Suiv." : "Next"}
           </Button>
@@ -733,7 +725,7 @@ export const CompactResponsiveTable = <T extends object>({
                   getRowClassName?.(row)
                 )}
               >
-                <div className="flex items-center gap-2">
+                <div className="flex items-start gap-2">
                   {selection ? (
                     <div className="flex shrink-0 items-center self-center">
                       <TableSelectCheckbox
@@ -749,27 +741,31 @@ export const CompactResponsiveTable = <T extends object>({
                       />
                     </div>
                   ) : null}
-                  <div className="min-w-0 flex-1">
+                  <div className="flex min-w-0 flex-1 flex-col">
                 {/* High priority */}
-                <div className="space-y-1.5">
-                  {highPriorityCols.map((col) => (
-                    <div key={col.key} className="flex min-w-0 items-start justify-between gap-2">
-                      <span className="shrink-0 text-sm font-semibold text-gray-700 dark:text-gray-300">
-                        {col.label}:
-                      </span>
-                      {renderCardCellValue(
-                        row,
-                        col,
-                        "text-xs font-medium text-gray-900 dark:text-gray-100",
-                      )}
-                    </div>
-                  ))}
-                </div>
+                {highPriorityCols.length > 0 ? (
+                  <div className="space-y-1.5">
+                    {highPriorityCols.map((col) => (
+                      <div key={col.key} className="flex min-w-0 items-start justify-between gap-2">
+                        <span className="shrink-0 text-sm font-semibold text-gray-700 dark:text-gray-300">
+                          {col.label}:
+                        </span>
+                        {renderCardCellValue(
+                          row,
+                          col,
+                          "text-xs font-medium text-gray-900 dark:text-gray-100",
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
 
                 {/* Medium priority */}
-                {mediumPriorityCols.length > 0 && (
+                {mediumPriorityCols.length > 0 ? (
                   <>
-                    <div className="mb-1.5 mt-1.5 border-t border-gray-100 dark:border-gray-700" />
+                    {highPriorityCols.length > 0 ? (
+                      <div className="mb-1.5 mt-1.5 border-t border-gray-100 dark:border-gray-700" />
+                    ) : null}
                     <div className="space-y-1">
                       {mediumPriorityCols.map((col) => (
                         <div key={col.key} className="flex min-w-0 items-start justify-between gap-2">
@@ -785,12 +781,14 @@ export const CompactResponsiveTable = <T extends object>({
                       ))}
                     </div>
                   </>
-                )}
+                ) : null}
 
                 {/* Low priority */}
-                {lowPriorityCols.length > 0 && (
+                {lowPriorityCols.length > 0 ? (
                   <>
-                    <div className="my-1.5 border-t border-gray-100 dark:border-gray-700" />
+                    {highPriorityCols.length > 0 || mediumPriorityCols.length > 0 ? (
+                      <div className="my-1.5 border-t border-gray-100 dark:border-gray-700" />
+                    ) : null}
                     <div className="space-y-1">
                       {lowPriorityCols.map((col) => (
                         <div key={col.key} className="flex min-w-0 items-start justify-between gap-2">
@@ -806,7 +804,7 @@ export const CompactResponsiveTable = <T extends object>({
                       ))}
                     </div>
                   </>
-                )}
+                ) : null}
 
                 {/* Ligne expandable */}
                 {expandedRowRender && (

@@ -21,6 +21,7 @@ import {
   ResponsiveTable,
   type TableColumn,
 } from "@/components/tables/ResponsiveTable";
+import { useEffectivePermissions } from "@/hooks/useMyPermissions";
 import { useLeaveRequestDecide } from "@/hooks/useLeaveRequests";
 import { useRemoteRequestDecide } from "@/hooks/useRemoteRequests";
 import { useRequestList } from "@/hooks/useRequests";
@@ -28,7 +29,7 @@ import { useScheduleProfiles } from "@/hooks/useScheduleProfiles";
 import { applyApiMutationError } from "@/hooks/useApiMutationError";
 import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
-import { canProxyAbsenceCreate } from "@/lib/absence/absence-actions";
+import { canDeclareAbsenceForOthers } from "@/lib/absence/absence-actions";
 import { canProxyLeaveCreate } from "@/lib/leave/leave-actions";
 import { canShowTeamRequestDecideActions } from "@/lib/requests/request-row-actions";
 import {
@@ -127,8 +128,12 @@ export function LeaveRequestsPanel({ mode }: { mode: RequestListMode }) {
     type: DecisableRequestType;
   } | null>(null);
 
+  const permissions = useEffectivePermissions();
   const canProxyLeave = canProxyLeaveCreate(assignments, roles);
-  const canProxyAbsence = canProxyAbsenceCreate(assignments, roles);
+  const canDeclareAbsenceProxy = canDeclareAbsenceForOthers(
+    ledUserIds,
+    permissions,
+  );
   const currentUserId = session?.userId ?? "";
   const timezone = session?.timezone ?? "UTC";
 
@@ -418,9 +423,11 @@ export function LeaveRequestsPanel({ mode }: { mode: RequestListMode }) {
         filterExtras={filterBar}
         onRowClick={setDetail}
         headerActions={
-          mode === "self" ? (
+          mode === "self" || canDeclareAbsenceProxy ? (
             <Button type="button" onClick={openCreateForm}>
-              {t("leave.requests.new")}
+              {mode === "team" || type === "ABSENCE"
+                ? t("absence.requests.new")
+                : t("leave.requests.new")}
             </Button>
           ) : null
         }
@@ -436,7 +443,7 @@ export function LeaveRequestsPanel({ mode }: { mode: RequestListMode }) {
         }}
       />
 
-      {mode === "self" ? (
+      {mode === "self" || canDeclareAbsenceProxy ? (
         <DrawerRequestForm
           key={
             editing?.id ?? (formOpen ? `create-${type ?? "LEAVE"}` : "closed")
@@ -449,7 +456,9 @@ export function LeaveRequestsPanel({ mode }: { mode: RequestListMode }) {
             }
           }}
           presenceDeadline={presenceDeadline}
-          defaultType={type ?? "LEAVE"}
+          defaultType={
+            mode === "team" ? "ABSENCE" : (type ?? "LEAVE")
+          }
           editing={editing}
         />
       ) : null}
@@ -506,7 +515,6 @@ export function LeaveRequestsPanel({ mode }: { mode: RequestListMode }) {
           if (!open) setDetail(null);
         }}
         absenceId={detail?.type === "ABSENCE" ? detail.id : null}
-        canProxy={canProxyAbsence}
       />
 
       <DrawerRemoteRequestDetail

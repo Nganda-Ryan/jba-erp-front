@@ -144,7 +144,7 @@ export const FOOTER = {
       title: "Équipe",
       links: [
         { label: "Annuaire", href: "/people" },
-        { label: "Ma routine", href: "/dashboard" },
+        { label: "Ma routine", href: "/routine" },
       ],
     },
   ],

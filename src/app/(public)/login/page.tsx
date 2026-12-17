@@ -11,21 +11,23 @@ import {
   SESSION_COOKIE_NAME,
 } from "@/lib/session/verify-session-token";
 
-export const instant = false;
-
 export const metadata: Metadata = {
   title: "Connexion | JBA Digital",
   description: "Connexion au portail interne JBA Digital",
 };
 
-export default async function LoginPage() {
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<SignInFormSkeleton />}>
+      <LoginPageContent />
+    </Suspense>
+  );
+}
+
+async function LoginPageContent() {
   const token = (await cookies()).get(SESSION_COOKIE_NAME)?.value;
   const session = await decodeSessionClaims(token);
   if (session) redirect(getPostLoginRedirectPath());
 
-  return (
-    <Suspense fallback={<SignInFormSkeleton />}>
-      <SignInForm />
-    </Suspense>
-  );
+  return <SignInForm />;
 }

@@ -9,18 +9,24 @@ import {
 } from "@/lib/requests/team-requests-access";
 import { getCachedAppUser } from "@/lib/rbac/session-user";
 
-/** Garde `/time/team` : permission catalogue ou relation N+1 (pas de rôle métier). */
+/** Garde `/time/team` : N+1, présence N+1, ou rôle de revue / suivi timesheets. */
 export async function requireTimeTeamAccess(): Promise<TimeTeamAccessSnapshot> {
   const user = await getCachedAppUser();
   if (!user) redirect("/forbidden");
 
   const ledUserIds = user.ledUserIds ?? [];
+  const roles = user.roles ?? [];
+  const assignments = user.roleAssignments ?? [];
   try {
     const { permissions } = await getMyEffectivePermissions();
-    if (!canAccessTimeTeamPage(permissions, ledUserIds)) redirect("/forbidden");
-    return { permissions, ledUserIds };
+    if (!canAccessTimeTeamPage(permissions, ledUserIds, assignments, roles)) {
+      redirect("/forbidden");
+    }
+    return { permissions, ledUserIds, roles, assignments };
   } catch {
-    if (ledUserIds.length === 0) redirect("/forbidden");
-    return { permissions: [], ledUserIds };
+    if (!canAccessTimeTeamPage([], ledUserIds, assignments, roles)) {
+      redirect("/forbidden");
+    }
+    return { permissions: [], ledUserIds, roles, assignments };
   }
 }

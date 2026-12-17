@@ -5,12 +5,12 @@ import {
   ProjectDetailClient,
   ProjectDetailSkeleton,
 } from "@/components/features/projects/ProjectDetailClient";
-import { CATALOG_PERMISSION } from "@/lib/rbac/catalog-permission-codes";
+import { PROJECT_VIEW_PERMISSIONS } from "@/lib/rbac/catalog-permission-codes";
 
 export default function ProjectDetailPage() {
   return (
     <Suspense fallback={<ProjectDetailSkeleton />}>
-      <CatalogReadGate code={CATALOG_PERMISSION.projectsRead}>
+      <CatalogReadGate anyOf={PROJECT_VIEW_PERMISSIONS}>
         <ProjectDetailClient />
       </CatalogReadGate>
     </Suspense>

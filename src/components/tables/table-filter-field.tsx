@@ -29,6 +29,7 @@ export function TableFilterField({
   value,
   locale,
   onChange,
+  fieldClassName,
   labelClassName,
   comboboxClassName,
   datePickerClassName,
@@ -37,6 +38,7 @@ export function TableFilterField({
   value: string;
   locale: "fr" | "en";
   onChange: (value: string) => void;
+  fieldClassName?: string;
   labelClassName?: string;
   comboboxClassName?: string;
   datePickerClassName?: string;
@@ -46,7 +48,7 @@ export function TableFilterField({
     locale === "fr" ? `Filtrer par ${label}` : `Filter by ${label}`;
 
   return (
-    <div className="flex flex-col gap-1">
+    <div className={cn("flex w-full min-w-0 flex-col gap-1.5", fieldClassName)}>
       <Label className={cn("font-medium text-muted-foreground", labelClassName)}>
         {label}
       </Label>

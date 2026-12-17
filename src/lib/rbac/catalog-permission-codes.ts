@@ -19,7 +19,10 @@ export const CATALOG_PERMISSION = {
   clientsRead: "clients.read",
   clientsWrite: "clients.write",
   projectsRead: "projects.read",
+  projectsBrowse: "projects.browse",
   projectsWrite: "projects.write",
+  projectGateTemplatesRead: "project_gate_templates.read",
+  projectGateTemplatesWrite: "project_gate_templates.write",
   contractsRead: "contracts.read",
   contractsWrite: "contracts.write",
   attendanceRead: "attendance.read",
@@ -40,6 +43,12 @@ export const CATALOG_PERMISSION = {
   storageRead: "storage.read",
   storageWrite: "storage.write",
 } as const;
+
+/** Portefeuille et fiche projet : membre (`projects.read`) ou navigation libre (`projects.browse`). */
+export const PROJECT_VIEW_PERMISSIONS = [
+  CATALOG_PERMISSION.projectsRead,
+  CATALOG_PERMISSION.projectsBrowse,
+] as const;
 
 /** Voir l’écran Directions / pôles (aligné API `org.chart.read`). */
 export const ORG_STRUCTURE_VIEW_PERMISSIONS = [

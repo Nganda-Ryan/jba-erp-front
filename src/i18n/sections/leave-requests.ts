@@ -25,8 +25,6 @@ export const leaveRequestsMessages = {
   "leave.requests.reject": "Refuser",
   "leave.requests.cancel": "Annuler",
   "leave.requests.edit": "Modifier",
-  "leave.requests.comingSoonAbsence":
-    "Les absences imprévues arriveront avec ERP-48.",
   "leave.requests.comingSoonRemote":
     "Le télétravail arrivera avec ERP-50.",
   "leave.form.createTitle": "Nouvelle demande de congé",

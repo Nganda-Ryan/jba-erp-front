@@ -20,6 +20,7 @@ import {
   isMenuItemActive,
 } from "@/lib/layout/menu-groups";
 import { useMyPermissions } from "@/hooks/useMyPermissions";
+import type { EffectivePermissionLike } from "@/lib/permissions/effective-permission";
 import { filterMenuByRoles } from "@/lib/rbac/filter-menu-by-roles";
 import { cn } from "@/lib/utils";
 import {
@@ -27,6 +28,16 @@ import {
   useSessionRoleAssignments,
   useSessionRoles,
 } from "@/store/sessionUserStore";
+
+const EMPTY_PERMISSIONS: EffectivePermissionLike[] = [];
+
+/** Keeps the same array reference when `toOpen` is already covered by `prev`. */
+function mergeOpenParentHrefs(prev: string[], toOpen: string[]): string[] {
+  if (toOpen.length === 0) return prev;
+  const known = new Set(prev);
+  if (toOpen.every((href) => known.has(href))) return prev;
+  return Array.from(new Set([...prev, ...toOpen]));
+}
 
 function NavLink({
   item,
@@ -118,14 +129,17 @@ export default function AppSidebar() {
   const roles = useSessionRoles();
   const roleAssignments = useSessionRoleAssignments();
   const ledUserIds = useSessionLedUserIds();
+  const [sidebarReady, setSidebarReady] = useState(false);
+  useEffect(() => {
+    setSidebarReady(true);
+  }, []);
+
   const permissionsQuery = useMyPermissions();
-  const permissions = useMemo(
-    () =>
-      permissionsQuery.data?.error
-        ? []
-        : (permissionsQuery.data?.data?.permissions ?? []),
-    [permissionsQuery.data],
-  );
+  const permissions = useMemo(() => {
+    if (!sidebarReady || !permissionsQuery.isFetched) return EMPTY_PERMISSIONS;
+    if (permissionsQuery.data?.error) return EMPTY_PERMISSIONS;
+    return permissionsQuery.data?.data?.permissions ?? EMPTY_PERMISSIONS;
+  }, [permissionsQuery.data, permissionsQuery.isFetched, sidebarReady]);
   const permissionCodes = useMemo(
     () => permissions.map((item) => item.code),
     [permissions],
@@ -150,18 +164,26 @@ export default function AppSidebar() {
   const [openParents, setOpenParents] = useState<string[]>([]);
   const collapseHover = useIconHover();
 
+  const activeParentHrefs = useMemo(
+    () =>
+      items
+        .filter(
+          (item) =>
+            item.children?.length && isMenuItemActive(pathname, item, leafHrefs),
+        )
+        .map((item) => item.href),
+    [items, leafHrefs, pathname],
+  );
+
   useEffect(() => {
-    const activeParents = items
-      .filter((item) => item.children?.length && isMenuItemActive(pathname, item, leafHrefs))
-      .map((item) => item.href);
-    setOpenParents((prev) => Array.from(new Set([...prev, ...activeParents])));
-  }, [items, leafHrefs, pathname]);
+    setOpenParents((prev) => mergeOpenParentHrefs(prev, activeParentHrefs));
+  }, [activeParentHrefs]);
 
   return (
     <aside
       id="app-sidebar"
       className={cn(
-        "fixed top-0 left-0 z-50 flex w-[240px] flex-col bg-jba-charcoal text-sidebar-foreground transition-[width,transform] duration-200 ease-out motion-reduce:transition-none",
+        "fixed top-0 left-0 z-50 flex w-[240px] flex-col overflow-hidden bg-sidebar text-sidebar-foreground transition-[width,transform] duration-200 ease-out motion-reduce:transition-none",
         "bottom-16 lg:bottom-0",
         collapsed && "lg:w-16",
         isMobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0",
@@ -182,7 +204,10 @@ export default function AppSidebar() {
         </span>
       </div>
 
-      <nav aria-label="Modules" className="flex-1 overflow-y-auto px-2 pt-8 pb-3">
+      <nav
+        aria-label="Modules"
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pt-8 pb-3"
+      >
         {groups.map((group) => (
           <div key={group.id} className="mb-2">
             <p
@@ -195,7 +220,8 @@ export default function AppSidebar() {
             </p>
             <ul className="space-y-0.5">
               {group.items.map((item) => {
-                const active = isMenuItemActive(pathname, item, leafHrefs);
+                const active =
+                  sidebarReady && isMenuItemActive(pathname, item, leafHrefs);
                 const hasChildren = Boolean(item.children?.length);
                 const childrenOpen = openParents.includes(item.href);
 
@@ -238,7 +264,10 @@ export default function AppSidebar() {
                               href={child.href}
                               label={child.label}
                               icon={child.icon}
-                              active={isLeafActive(pathname, child.href, leafHrefs)}
+                              active={
+                                sidebarReady &&
+                                isLeafActive(pathname, child.href, leafHrefs)
+                              }
                               onNavigate={closeMobileSidebar}
                             />
                           </li>

@@ -16,6 +16,7 @@ import {
   findProjectPhaseRequirementsAction,
   findProjectsAction,
   updateProjectAction,
+  removeProjectMemberAction,
   upsertProjectMemberAction,
   validateProjectGateAction,
 } from "@/actions/projects.actions";
@@ -107,6 +108,20 @@ export function useProjectMemberUpsert(projectId: string) {
       userId: string;
       body: PutProjectMemberBodyDto;
     }) => upsertProjectMemberAction(projectId, userId, body),
+    onSuccess: async (res) => {
+      if (!res.error) {
+        await queryClient.invalidateQueries({
+          queryKey: [...projectsRootKey, "members", projectId],
+        });
+      }
+    },
+  });
+}
+
+export function useProjectMemberRemove(projectId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (userId: string) => removeProjectMemberAction(projectId, userId),
     onSuccess: async (res) => {
       if (!res.error) {
         await queryClient.invalidateQueries({

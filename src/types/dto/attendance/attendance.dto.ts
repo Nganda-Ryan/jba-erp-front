@@ -30,6 +30,11 @@ export type AttendanceDto = {
   needsLeadCorrection: boolean;
 };
 
+export type AttendanceTodayDto = AttendanceDto & {
+  presenceDeadlineAt: string;
+  lateNoticeClosesAt: string;
+};
+
 export type AttendanceListQueryDto = {
   userId?: string;
   from: string;

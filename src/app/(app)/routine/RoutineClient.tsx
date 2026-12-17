@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { CalendarCheck, FolderKanban, Gauge, ListChecks } from "lucide-react";
-
+import { CalendarCheck, ChartLine, FolderKanban, ListChecks } from "lucide-react";
 import { Can } from "@/components/auth/Can";
 import PageBreadcrumb from "@/components/common/PageBreadcrumb";
 import { Badge } from "@/components/ui/badge";
@@ -14,16 +13,17 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { PILOTAGE_ROLES, roleLabel } from "@/lib/rbac/roles";
+import { t } from "@/i18n/t";
+import { DASHBOARD_ACCESS_ROLES, roleLabel } from "@/lib/rbac/roles";
 import { useSessionUser } from "@/store/sessionUserStore";
 
-export function DashboardClient() {
+export function RoutineClient() {
   const data = useSessionUser();
 
   if (!data) {
     return (
       <p className="text-sm text-destructive" role="alert">
-        Session expirée. Reconnectez-vous pour ouvrir Ma Routine.
+        {t("routine.sessionExpired")}
       </p>
     );
   }
@@ -33,8 +33,11 @@ export function DashboardClient() {
   return (
     <div>
       <PageBreadcrumb
-        pageTitle="Ma Routine"
-        pageDescription={`Bonjour ${firstName} : présence, temps et file du jour.`}
+        pageTitle={t("routine.title")}
+        pageDescription={t("routine.descriptionWithName", undefined, {
+          firstName,
+        })}
+        homeHref="/routine"
       />
 
       <div className="flex flex-col gap-4">
@@ -43,15 +46,13 @@ export function DashboardClient() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
                 <CalendarCheck className="size-5" aria-hidden />
-                Présence aujourd’hui
+                {t("routine.presence.title")}
               </CardTitle>
-              <CardDescription>
-                À déclarer. Le registre n’est pas encore calculé par l’API.
-              </CardDescription>
+              <CardDescription>{t("routine.presence.description")}</CardDescription>
             </CardHeader>
             <CardContent>
-              <Button asChild>
-                <Link href="/presence">Ouvrir Présence</Link>
+              <Button asChild variant="outline">
+                <Link href="/time/me?tab=presence">{t("routine.presence.cta")}</Link>
               </Button>
             </CardContent>
           </Card>
@@ -59,16 +60,15 @@ export function DashboardClient() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
                 <FolderKanban className="size-5" aria-hidden />
-                Timesheet du jour
+                {t("routine.timesheet.title")}
               </CardTitle>
               <CardDescription>
-                Saisir les heures avant de partir. Aucune ligne n’est encore
-                disponible.
+                {t("routine.timesheet.description")}
               </CardDescription>
             </CardHeader>
             <CardContent>
               <Button asChild variant="outline">
-                <Link href="/projects">Saisir le temps</Link>
+                <Link href="/projects">{t("routine.timesheet.cta")}</Link>
               </Button>
             </CardContent>
           </Card>
@@ -78,44 +78,37 @@ export function DashboardClient() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
               <ListChecks className="size-5" aria-hidden />
-              À faire aujourd’hui
+              {t("routine.todo.title")}
             </CardTitle>
-            <CardDescription>
-              Maximum 5 actions. La file se remplira avec les validations N+1
-              et les relances outil.
-            </CardDescription>
+            <CardDescription>{t("routine.todo.description")}</CardDescription>
           </CardHeader>
           <CardContent className="text-sm text-muted-foreground">
-            Rien à valider pour le moment. Quand une tâche arrivera, elle
-            s’affichera ici avec un seul bouton.
+            {t("routine.todo.empty")}
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle>Alerte</CardTitle>
-            <CardDescription>
-              Une seule alerte critique à la fois, pour ne pas diluer l’attention.
-            </CardDescription>
+            <CardTitle>{t("routine.alert.title")}</CardTitle>
+            <CardDescription>{t("routine.alert.description")}</CardDescription>
           </CardHeader>
           <CardContent className="text-sm text-muted-foreground">
-            Aucune alerte rouge. Le flux s’alimentera sur le cockpit de
-            pilotage.
+            {t("routine.alert.empty")}
           </CardContent>
         </Card>
 
         <div className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="text-muted-foreground">Casquettes</span>
+          <span className="text-muted-foreground">{t("routine.roles.label")}</span>
           {data.roles.map((role) => (
             <Badge key={role} variant="secondary">
               {roleLabel(role)}
             </Badge>
           ))}
-          <Can rolesAny={PILOTAGE_ROLES}>
+          <Can rolesAny={DASHBOARD_ACCESS_ROLES}>
             <Button asChild variant="ghost">
-              <Link href="/pilotage">
-                <Gauge className="size-4" aria-hidden />
-                Pilotage Direction
+              <Link href="/dashboard">
+                <ChartLine className="size-4" aria-hidden />
+                {t("routine.link.dashboard")}
               </Link>
             </Button>
           </Can>

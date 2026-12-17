@@ -1,10 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import { Controller, useForm, useWatch } from "react-hook-form";
+import {
+  Controller,
+  useForm,
+  useWatch,
+  type Control,
+} from "react-hook-form";
 import { CircleHelp } from "lucide-react";
 import { toast } from "sonner";
 
+import {
+  AbsenceDeclareSubjectField,
+  type AbsenceSubjectFormValues,
+} from "@/components/features/time/requests/AbsenceDeclareSubjectField";
 import { applyAbsenceFormApiErrors } from "@/components/features/time/requests/absence-form-api-errors";
 import { applyLeaveFormApiErrors } from "@/components/features/time/requests/leave-form-api-errors";
 import { Button } from "@/components/ui/button";
@@ -50,6 +59,7 @@ import {
 
 type FormValues = {
   requestType: RequestTypeDto;
+  subjectUserId: string;
   startDate: string;
   endDate: string;
 };
@@ -105,6 +115,7 @@ export function DrawerRequestForm({
   } = useForm<FormValues>({
     defaultValues: {
       requestType: editing ? "LEAVE" : defaultType,
+      subjectUserId: session?.userId ?? "",
       startDate: editing?.startDate ?? "",
       endDate: editing?.endDate ?? "",
     },
@@ -176,9 +187,14 @@ export function DrawerRequestForm({
 
     if (values.requestType === "ABSENCE") {
       const toastId = toast.loading(t("absence.form.creating"));
+      const userId =
+        values.subjectUserId && values.subjectUserId !== session?.userId
+          ? values.subjectUserId
+          : undefined;
       const res = await absenceCreate.mutateAsync({
         startDate: values.startDate,
         ...(values.endDate ? { endDate: values.endDate } : {}),
+        ...(userId ? { userId } : {}),
       });
       if (res.error) {
         applyAbsenceFormApiErrors(res, setError, toastId);
@@ -287,6 +303,15 @@ export function DrawerRequestForm({
                   </p>
                 ) : null}
               </div>
+
+              {requestType === "ABSENCE" && !isEdit ? (
+                <AbsenceDeclareSubjectField
+                  control={
+                    control as unknown as Control<AbsenceSubjectFormValues>
+                  }
+                  subjectUserIdError={errors.subjectUserId?.message}
+                />
+              ) : null}
 
               <div className="space-y-1.5">
                 <div className="flex items-center gap-1.5">
@@ -434,7 +459,11 @@ export function DrawerRequestForm({
                 {t("leave.requests.cancel")}
               </Button>
               <Button type="submit" disabled={pending}>
-                {isEdit ? t("leave.form.save") : t("leave.form.create")}
+                {isEdit
+                  ? t("leave.form.save")
+                  : requestType === "ABSENCE"
+                    ? t("absence.form.create")
+                    : t("leave.form.create")}
               </Button>
             </DrawerFooter>
           </form>

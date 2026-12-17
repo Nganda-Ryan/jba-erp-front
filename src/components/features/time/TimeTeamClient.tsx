@@ -4,9 +4,11 @@ import { CalendarCheck, ClipboardList, Inbox } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useMemo } from "react";
 
-import { ComingSoon } from "@/components/common/ComingSoon";
 import { QueryTabNav, QueryTabNavSkeleton } from "@/components/common/QueryTabNav";
+import { PresenceTeamPanel } from "@/components/features/time/PresenceTeamPanel";
 import { LeaveRequestsPanel } from "@/components/features/time/requests/LeaveRequestsPanel";
+import { TimesheetsTeamPanel } from "@/components/features/time/timesheets/TimesheetsTeamPanel";
+import { useIsHydrated } from "@/hooks/useIsHydrated";
 import { useMyPermissions } from "@/hooks/useMyPermissions";
 import {
   canAccessTeamPresenceTab,
@@ -15,7 +17,11 @@ import {
   type EffectivePermissionLike,
   type TimeTeamAccessSnapshot,
 } from "@/lib/requests/team-requests-access";
-import { useSessionLedUserIds } from "@/store/sessionUserStore";
+import {
+  useSessionLedUserIds,
+  useSessionRoleAssignments,
+  useSessionRoles,
+} from "@/store/sessionUserStore";
 
 function normalizeTeamTab(value: string | null): string {
   if (value === "n145" || value === "monthly") return "presence";
@@ -33,15 +39,27 @@ type TimeTeamClientProps = {
 export function TimeTeamClient({ access }: TimeTeamClientProps) {
   const searchParams = useSearchParams();
   const sessionLedUserIds = useSessionLedUserIds();
+  const sessionRoles = useSessionRoles();
+  const sessionAssignments = useSessionRoleAssignments();
+  const hydrated = useIsHydrated();
   const permissionsQuery = useMyPermissions();
+  // SSR has an empty query cache. A client navigation may already have
+  // permissions, which would paint the tabs during hydration.
+  const permissionsPending =
+    !hydrated || (permissionsQuery.isPending && !permissionsQuery.data);
+
   const permissions = useMemo((): EffectivePermissionLike[] => {
+    if (permissionsPending) return access.permissions;
     if (!permissionsQuery.data?.error && permissionsQuery.data?.data) {
       return permissionsQuery.data.data.permissions;
     }
     return access.permissions;
-  }, [access.permissions, permissionsQuery.data]);
+  }, [access.permissions, permissionsPending, permissionsQuery.data]);
   const ledUserIds =
     sessionLedUserIds.length > 0 ? sessionLedUserIds : access.ledUserIds;
+  const roles = sessionRoles.length > 0 ? sessionRoles : access.roles;
+  const assignments =
+    sessionAssignments.length > 0 ? sessionAssignments : access.assignments;
 
   const tabs = useMemo(
   () =>
@@ -73,19 +91,22 @@ export function TimeTeamClient({ access }: TimeTeamClientProps) {
         icon: ClipboardList,
         title: "Timesheets équipe",
         description:
-          "Filtre Interne (CP / référent) ou Client régie (avant le 3). Mêmes feuilles de temps.",
-        show: canAccessTeamTimesheetsTab(permissions),
+          "Une validation : chef de projet (forfait / SaaS) ou référent régie (accord client).",
+        show: canAccessTeamTimesheetsTab(assignments, roles),
       },
     ].filter((tab) => tab.show),
-    [ledUserIds, permissions],
+    [assignments, ledUserIds, permissions, roles],
   );
 
   const requested = normalizeTeamTab(searchParams.get("tab"));
   const active = tabs.find((tab) => tab.id === requested) ?? tabs[0] ?? null;
-  const permissionsPending = permissionsQuery.isPending && !permissionsQuery.data;
 
   if (permissionsPending) {
-    return <QueryTabNavSkeleton tabCount={3} />;
+    return (
+      <div className="flex flex-col gap-3">
+        <QueryTabNavSkeleton tabCount={3} />
+      </div>
+    );
   }
 
   if (!tabs.length) {
@@ -105,9 +126,11 @@ export function TimeTeamClient({ access }: TimeTeamClientProps) {
       />
       {active?.id === "requests" ? (
         <LeaveRequestsPanel mode="team" />
-      ) : active ? (
-        <ComingSoon title={active.title} description={active.description} />
-      ) : null}
+      ) : active?.id === "timesheets" ? (
+        <TimesheetsTeamPanel />
+      ) : (
+        <PresenceTeamPanel />
+      )}
     </div>
   );
 }

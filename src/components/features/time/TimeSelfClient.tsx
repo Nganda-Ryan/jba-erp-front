@@ -3,10 +3,10 @@
 import { CalendarCheck, ClipboardList, Inbox } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 
-import { ComingSoon } from "@/components/common/ComingSoon";
 import { QueryTabNav } from "@/components/common/QueryTabNav";
 import { PresenceSelfPanel } from "@/components/features/time/PresenceSelfPanel";
 import { LeaveRequestsPanel } from "@/components/features/time/requests/LeaveRequestsPanel";
+import { TimesheetsSelfPanel } from "@/components/features/time/timesheets/TimesheetsSelfPanel";
 
 const TABS = [
   {
@@ -58,7 +58,7 @@ export function TimeSelfClient() {
       ) : active.id === "presence" ? (
         <PresenceSelfPanel />
       ) : (
-        <ComingSoon title={active.title} description={active.description} />
+        <TimesheetsSelfPanel />
       )}
     </div>
   );

@@ -1,10 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import { Controller, useForm, useWatch } from "react-hook-form";
+import {
+  Controller,
+  useForm,
+  useWatch,
+  type Control,
+} from "react-hook-form";
 import { CircleHelp } from "lucide-react";
 import { toast } from "sonner";
 
+import {
+  AbsenceDeclareSubjectField,
+  type AbsenceSubjectFormValues,
+} from "@/components/features/time/requests/AbsenceDeclareSubjectField";
 import { applyAbsenceFormApiErrors } from "@/components/features/time/requests/absence-form-api-errors";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -34,6 +43,7 @@ import { parseIsoDate } from "@/lib/utils";
 import { useSessionRoles, useSessionUser } from "@/store/sessionUserStore";
 
 type FormValues = {
+  subjectUserId: string;
   startDate: string;
   endDate: string;
 };
@@ -66,6 +76,7 @@ export function DrawerAbsenceForm({
     formState: { errors, isDirty },
   } = useForm<FormValues>({
     defaultValues: {
+      subjectUserId: session?.userId ?? "",
       startDate: "",
       endDate: "",
     },
@@ -75,7 +86,11 @@ export function DrawerAbsenceForm({
 
   function close() {
     onOpenChange(false);
-    reset({ startDate: "", endDate: "" });
+    reset({
+      subjectUserId: session?.userId ?? "",
+      startDate: "",
+      endDate: "",
+    });
   }
 
   function requestClose() {
@@ -100,9 +115,14 @@ export function DrawerAbsenceForm({
     }
 
     const toastId = toast.loading(t("absence.form.creating"));
+    const userId =
+      values.subjectUserId && values.subjectUserId !== session?.userId
+        ? values.subjectUserId
+        : undefined;
     const res = await create.mutateAsync({
       startDate: values.startDate,
       ...(values.endDate ? { endDate: values.endDate } : {}),
+      ...(userId ? { userId } : {}),
     });
 
     if (res.error) {
@@ -131,12 +151,20 @@ export function DrawerAbsenceForm({
         }}
       >
         <DrawerContent className="data-[vaul-drawer-direction=right]:sm:max-w-md">
-          <form className="flex h-full min-h-0 flex-col" onSubmit={onSubmit}>
+          <form
+            key={open ? session?.userId ?? "open" : "closed"}
+            className="flex h-full min-h-0 flex-col"
+            onSubmit={onSubmit}
+          >
             <DrawerHeader className="border-b border-border px-4">
               <DrawerTitle>{t("absence.form.createTitle")}</DrawerTitle>
             </DrawerHeader>
 
             <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4">
+              <AbsenceDeclareSubjectField
+                control={control as unknown as Control<AbsenceSubjectFormValues>}
+                subjectUserIdError={errors.subjectUserId?.message}
+              />
               <div className="space-y-1.5">
                 <div className="flex items-center gap-1.5">
                   <Label htmlFor="absence-start">

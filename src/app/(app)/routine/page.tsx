@@ -1,7 +1,12 @@
-import { redirect } from "next/navigation";
+import type { Metadata } from "next";
 
-export const instant = false;
+import { RoutineClient } from "./RoutineClient";
+import { t } from "@/i18n/t";
+
+export const metadata: Metadata = {
+  title: `${t("routine.title")} | JBA Digital`,
+};
 
 export default function RoutinePage() {
-  redirect("/dashboard");
+  return <RoutineClient />;
 }

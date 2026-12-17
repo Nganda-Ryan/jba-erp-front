@@ -27,6 +27,7 @@ export type ProjectDto = {
   consumedDays: number;
   healthStatus: ProjectHealthStatusDto;
   phase: string | null;
+  gateTemplateId: string | null;
   redSinceAt: string | null;
   budgetAlertAt: string | null;
   createdAt: string;
@@ -55,6 +56,7 @@ export type CreateProjectBodyDto = {
   clientId?: string;
   contractId?: string;
   pmUserId: string;
+  gateTemplateId: string;
   soldDays?: number;
 };
 
@@ -66,8 +68,13 @@ export type PatchProjectBodyDto = {
   soldDays?: number | null;
 };
 
+export const PROJECT_MEMBER_STATUSES = ["ACTIVE", "REMOVED"] as const;
+
+export type ProjectMemberStatusDto = (typeof PROJECT_MEMBER_STATUSES)[number];
+
 export type PutProjectMemberBodyDto = {
-  projectRole: ProjectMemberRoleDto;
+  projectRole?: ProjectMemberRoleDto;
+  status?: ProjectMemberStatusDto;
 };
 
 export const PROJECT_MEMBER_ROLES = [
@@ -87,6 +94,7 @@ export type ProjectMemberDto = {
   email: string;
   projectRole: ProjectMemberRoleDto;
   isProjectManager: boolean;
+  status: ProjectMemberStatusDto;
   createdAt: string;
   updatedAt: string;
 };

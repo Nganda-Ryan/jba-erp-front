@@ -51,6 +51,7 @@ import {
   normalizeProjectPhase,
   projectNextPhase,
   projectPhaseIndex,
+  projectGateTypeLabel,
   projectPhaseLabel,
   projectPhaseRequiredDocumentLabel,
 } from "@/lib/projects/project-format";
@@ -130,18 +131,30 @@ function gateUploadTargetBase(gate: ProjectGateDto) {
   };
 }
 
+function gateSlotTarget(
+  gate: ProjectGateDto,
+  fileName: string,
+  ariaLabel: AttachmentUploadTarget["ariaLabel"],
+): AttachmentUploadTarget {
+  return {
+    ...gateUploadTargetBase(gate),
+    allowCustomFileName: false,
+    fileNameOverride: fileName,
+    ariaLabel,
+  };
+}
+
 /** Required proof: `fileName` = libellé métier du jalon (pas le nom du fichier déposé). */
 function gateRequiredProofTarget(
   gate: ProjectGateDto,
   code: ProjectPhaseRequirementCodeDto,
   ariaLabel: AttachmentUploadTarget["ariaLabel"],
 ): AttachmentUploadTarget {
-  return {
-    ...gateUploadTargetBase(gate),
-    allowCustomFileName: false,
-    fileNameOverride: projectPhaseRequiredDocumentLabel(code, gate.gateType),
+  return gateSlotTarget(
+    gate,
+    projectPhaseRequiredDocumentLabel(code, gate.gateType),
     ariaLabel,
-  };
+  );
 }
 
 /** Extra gate documents: user-chosen `fileName`, same entity as the gate. */
@@ -184,6 +197,9 @@ function isRequiredProofAttachment(
   proofItems: ProjectPhaseRequirementDto[],
 ): boolean {
   if (attachment.fileName === GATE_REQUIRED_PROOF_FILE_NAME) return true;
+  if (gate?.requiredDocuments.some((slot) => slot.fileName === attachment.fileName)) {
+    return true;
+  }
   if (gate == null || proofItems.length === 0) return false;
   const expectedNames = new Set(
     proofItems.map((requirement) =>
@@ -369,6 +385,7 @@ function GateMilestoneDocuments({
   const additionalItems = items.filter(
     (item) => !isRequiredProofAttachment(item, gate, proofItems),
   );
+  const requiredSlots = gate?.requiredDocuments ?? [];
 
   if (gate == null && proofItems.length === 0) {
     return (
@@ -378,7 +395,8 @@ function GateMilestoneDocuments({
     );
   }
 
-  const listEmpty = proofItems.length === 0 && additionalItems.length === 0;
+  const listEmpty =
+    requiredSlots.length === 0 && proofItems.length === 0 && additionalItems.length === 0;
   const actionsDisabled = deleteAttachment.isPending;
 
   async function confirmDelete() {
@@ -407,7 +425,40 @@ function GateMilestoneDocuments({
           </p>
         ) : (
           <ul className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {proofItems.map((requirement) => {
+            {requiredSlots.length > 0
+              ? requiredSlots.map((slot) => {
+                  const attachment =
+                    items.find((item) => item.fileName === slot.fileName) ?? null;
+                  const attachTarget =
+                    gate != null
+                      ? gateSlotTarget(
+                          gate,
+                          slot.fileName,
+                          "projects.phasePath.attachGateDocumentAria",
+                        )
+                      : null;
+                  const title =
+                    slot.fileName === GATE_REQUIRED_PROOF_FILE_NAME
+                      ? projectGateTypeLabel(gate?.gateType ?? gateType ?? "SPECS_APPROVED")
+                      : slot.fileName;
+                  return (
+                    <GateDocumentRow
+                      key={slot.fileName}
+                      title={title}
+                      satisfied={slot.isSatisfied || attachment != null}
+                      showRequirementBadge
+                      attachment={attachment}
+                      canWrite={canWrite}
+                      isPastTarget={isPastTarget}
+                      attachTarget={attachTarget}
+                      onRequestUpload={onRequestUpload}
+                      onRequestDelete={setDeleteTarget}
+                      actionsDisabled={actionsDisabled}
+                      canAttachDocuments={canAttachDocuments}
+                    />
+                  );
+                })
+              : proofItems.map((requirement) => {
               const attachTarget = attachmentTargetForRequirement(requirement.code, { gate });
               const title = requiredDocumentRowTitle(requirement, gateType);
               const satisfied = requirement.satisfied || requiredProof != null;
