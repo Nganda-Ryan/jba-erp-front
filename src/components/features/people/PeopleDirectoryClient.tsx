@@ -9,16 +9,13 @@ import {
   UserRoundX,
 } from "lucide-react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import { CanCatalog } from "@/components/auth/CanCatalog";
 import { AccountStatusBadge } from "@/components/common/AccountStatusBadge";
-import { DrawerCreateAccount } from "@/components/features/people/DrawerCreateAccount";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { DrawerUserAccountForm } from "@/components/features/people/DrawerUserAccountForm";
-import { DrawerUserProfileForm } from "@/components/features/people/DrawerUserProfileForm";
-import { UserAccountStatusConfirm } from "@/components/features/people/UserAccountStatusConfirm";
 import { UserChip } from "@/components/features/organization/departments/UserChip";
 import {
   ResponsiveTable,
@@ -31,16 +28,45 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useCompetencyPoleList } from "@/hooks/useCompetencyPoles";
 import { useUserList } from "@/hooks/useUsers";
 import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
+import { replaceSearchParams } from "@/lib/navigation/replace-search-params";
 import { USER_SHEET_ACTION } from "@/lib/people/user-actions";
 import { canPerform } from "@/lib/rbac/allowed-actions";
 import { CATALOG_PERMISSION } from "@/lib/rbac/catalog-permission-codes";
 import { useSessionUser } from "@/store/sessionUserStore";
 import type { OrgMemberProfileDto } from "@/types/dto/organization/org-member-profile.dto";
 import type { UserResponseDto } from "@/types/dto/users/users.dto";
+
+const DrawerCreateAccount = dynamic(
+  () =>
+    import("@/components/features/people/DrawerCreateAccount").then(
+      (module) => module.DrawerCreateAccount,
+    ),
+  { ssr: false },
+);
+const DrawerUserAccountForm = dynamic(
+  () =>
+    import("@/components/features/people/DrawerUserAccountForm").then(
+      (module) => module.DrawerUserAccountForm,
+    ),
+  { ssr: false },
+);
+const DrawerUserProfileForm = dynamic(
+  () =>
+    import("@/components/features/people/DrawerUserProfileForm").then(
+      (module) => module.DrawerUserProfileForm,
+    ),
+  { ssr: false },
+);
+const UserAccountStatusConfirm = dynamic(
+  () =>
+    import("@/components/features/people/UserAccountStatusConfirm").then(
+      (module) => module.UserAccountStatusConfirm,
+    ),
+  { ssr: false },
+);
 
 type PeopleDirectoryClientProps = {
   onListMeta?: (total: number | null, error: string | null) => void;
@@ -64,7 +90,6 @@ function orgProfileFromUser(user: UserResponseDto): OrgMemberProfileDto | null {
   return {
     userId: user.userId,
     poleId: user.org.poleId,
-    leadUserId: user.org.leadUserId,
     scheduleProfileId,
     remoteSuspendedUntil: user.org.remoteSuspendedUntil,
     onboardingCompletedAt: user.org.onboardingCompletedAt ?? null,
@@ -84,34 +109,19 @@ export function PeopleDirectoryClient({ onListMeta }: PeopleDirectoryClientProps
   const [statusOpen, setStatusOpen] = useState(false);
 
   const page = Math.max(1, Number.parseInt(searchParams.get("page") ?? "1", 10) || 1);
-  const pageSize = Math.max(10, Number.parseInt(searchParams.get("limit") ?? "20", 10) || 20,);
+  const pageSize = Math.min(
+    100,
+    Math.max(10, Number.parseInt(searchParams.get("limit") ?? "20", 10) || 20),
+  );
   const q = searchParams.get("q") ?? "";
   const poleId = searchParams.get("poleId") ?? "";
   const status = parseStatusParam(searchParams.get("status"));
   const isActive = statusToIsActive(status);
   const replaceParams = useCallback(
     (patch: Record<string, string | null>) => {
-      const params = new URLSearchParams(searchParams.toString());
-      for (const [key, value] of Object.entries(patch)) {
-        if (!value) params.delete(key);
-        else params.set(key, value);
-      }
-      router.replace(
-        params.toString() ? `${pathname}?${params.toString()}` : pathname,
-        { scroll: false },
-      );
+      replaceSearchParams(pathname, patch);
     },
-    [pathname, router, searchParams],
-  );
-
-  const polesQuery = useCompetencyPoleList();
-  const poles = useMemo(
-    () => polesQuery.data?.data ?? [],
-    [polesQuery.data?.data],
-  );
-  const poleNameById = useMemo(
-    () => new Map(poles.map((pole) => [pole.id, pole.name])),
-    [poles],
+    [pathname],
   );
 
   const listQuery = useUserList({
@@ -125,6 +135,7 @@ export function PeopleDirectoryClient({ onListMeta }: PeopleDirectoryClientProps
   });
 
   const users = listQuery.data?.error ? null : listQuery.data?.data;
+  const poles = useMemo(() => users?.poles ?? [], [users?.poles]);
   const listError =
     listQuery.data?.error === true
       ? getApiErrorMessage(listQuery.data, t("errors.users.list"))
@@ -183,10 +194,17 @@ export function PeopleDirectoryClient({ onListMeta }: PeopleDirectoryClientProps
         render: (_value, row) => (
           <span className="inline-flex min-w-0 items-center gap-2">
             <Avatar name={row.fullName} size="sm" />
-            <UserChip user={row} variant="name" />
-            {row.isLead ? (
-              <Badge variant="info">{t("people.badge.lead")}</Badge>
-            ) : null}
+            <span className="flex min-w-0 flex-col">
+              <span className="inline-flex min-w-0 items-center gap-2">
+                <UserChip user={row} variant="name" />
+                {row.isPoleLead ? (
+                  <Badge variant="info">{t("people.badge.lead")}</Badge>
+                ) : null}
+              </span>
+              <span className="truncate text-xs text-muted-foreground" title={row.email}>
+                {row.email}
+              </span>
+            </span>
           </span>
         ),
       },
@@ -194,7 +212,7 @@ export function PeopleDirectoryClient({ onListMeta }: PeopleDirectoryClientProps
         key: "org",
         label: t("people.table.pole"),
         priority: "high",
-        render: (_value, row) => row.org.poleId ? (poleNameById.get(row.org.poleId) ?? row.org.poleId) : t("people.poleUnset"),
+        render: (_value, row) => row.org.poleName ?? t("people.poleUnset"),
       },
       {
         key: "isActive",
@@ -294,7 +312,7 @@ export function PeopleDirectoryClient({ onListMeta }: PeopleDirectoryClientProps
         },
       },
     ],
-    [poleNameById, session?.userId],
+    [session?.userId],
   );
 
   return (
@@ -303,7 +321,7 @@ export function PeopleDirectoryClient({ onListMeta }: PeopleDirectoryClientProps
         columns={columns}
         data={users?.items ?? []}
         keyField="userId"
-        isLoading={listQuery.isPending}
+        isLoading={listQuery.isPending || listQuery.isPlaceholderData}
         searchPlaceholder={t("people.search")}
         searchDebounceMs={PEOPLE_SEARCH_DEBOUNCE_MS}
         initialSearch={q}
@@ -336,11 +354,18 @@ export function PeopleDirectoryClient({ onListMeta }: PeopleDirectoryClientProps
           onPageChange: (nextPage) => replaceParams({ page: String(nextPage) }),
           onPageSizeChange: (size) =>
             replaceParams({ limit: String(size), page: "1" }),
-          onSearchChange: (term) => replaceParams({ q: term || null, page: "1" }),
+          onSearchChange: (term) => {
+            const currentQ =
+              typeof window === "undefined"
+                ? q
+                : new URLSearchParams(window.location.search).get("q") ?? "";
+            if (term === currentQ) return;
+            replaceParams({ q: term || null, page: "1" });
+          },
           onFilterChange: (next) => {
-            const raw = next.status ?? "";
+            const statusValue = "status" in next ? (next.status ? next.status : "all") : null;
             replaceParams({
-              status: raw === "" ? "all" : raw,
+              status: statusValue,
               poleId: next.poleId || null,
               page: "1",
             });

@@ -30,19 +30,14 @@ import {
   canDownloadAbsenceJustification,
   canUploadAbsenceJustification,
 } from "@/lib/absence/absence-actions";
+import { ABSENCE_JUSTIFICATION_MIME_TYPES } from "@/lib/absence/justification-file";
 import { toAbsenceDomainStatus } from "@/lib/absence/status";
 import {
   formatBusinessDate,
   formatBusinessDateTime,
   formatPeriod,
 } from "@/lib/time";
-import { useSessionLedUserIds, useSessionUser } from "@/store/sessionUserStore";
-
-const ACCEPTED_TYPES = new Set([
-  "application/pdf",
-  "image/jpeg",
-  "image/png",
-]);
+import { useSessionUser } from "@/store/sessionUserStore";
 
 export function DrawerAbsenceDetail({
   open,
@@ -54,7 +49,6 @@ export function DrawerAbsenceDetail({
   absenceId: string | null;
 }) {
   const session = useSessionUser();
-  const ledUserIds = useSessionLedUserIds();
   const permissions = useEffectivePermissions();
   const detail = useAbsence(absenceId, open && Boolean(absenceId));
   const absence = detail.data?.error ? null : detail.data?.data;
@@ -66,7 +60,7 @@ export function DrawerAbsenceDetail({
   const timezone = session?.timezone ?? "UTC";
   const currentUserId = session?.userId ?? "";
   const canCancel = absence
-    ? canCancelAbsence(absence, currentUserId, ledUserIds, permissions)
+    ? canCancelAbsence(absence, currentUserId, permissions)
     : false;
   const canUpload = absence
     ? canUploadAbsenceJustification(absence, currentUserId, permissions)
@@ -98,7 +92,7 @@ export function DrawerAbsenceDetail({
 
   async function onFileChange(file: File | undefined) {
     if (!file || !absenceId) return;
-    if (!ACCEPTED_TYPES.has(file.type)) {
+    if (!ABSENCE_JUSTIFICATION_MIME_TYPES.has(file.type)) {
       toast.error(t("errors.absence.fileInvalid"));
       return;
     }

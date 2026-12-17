@@ -169,40 +169,7 @@ export function PeopleUserProfileTab({
             label={t("people.profile.field.schedule")}
             value={org.scheduleName ?? unset}
           />
-          <DetailFieldRow
-            icon={User}
-            label={t("people.profile.field.lead")}
-            value={
-              org.leadUserId ? (
-                <UserChip userId={org.leadUserId} variant="name" />
-              ) : (
-                unset
-              )
-            }
-          />
         </DetailCard>
-
-        {(user.ledUsers?.length ?? 0) > 0 ? (
-          <DetailCard
-            title={t("people.profile.ledTitle")}
-            icon={UserCheck}
-            contentLayout="list"
-            className="md:col-span-2"
-          >
-            <ul className="space-y-2">
-              {user.ledUsers?.map((member) => (
-                <li key={member.userId}>
-                  <UserChip
-                    user={{
-                      fullName: member.fullName,
-                    }}
-                    variant="chip"
-                  />
-                </li>
-              ))}
-            </ul>
-          </DetailCard>
-        ) : null}
 
         <UserRoleAssignmentsCard
           className="md:col-span-2"

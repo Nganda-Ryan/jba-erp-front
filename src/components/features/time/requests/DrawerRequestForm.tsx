@@ -14,6 +14,7 @@ import {
   AbsenceDeclareSubjectField,
   type AbsenceSubjectFormValues,
 } from "@/components/features/time/requests/AbsenceDeclareSubjectField";
+import { AbsenceJustificationFileField } from "@/components/features/time/requests/AbsenceJustificationFileField";
 import { applyAbsenceFormApiErrors } from "@/components/features/time/requests/absence-form-api-errors";
 import { applyLeaveFormApiErrors } from "@/components/features/time/requests/leave-form-api-errors";
 import { Button } from "@/components/ui/button";
@@ -39,9 +40,15 @@ import {
   useLeaveRequestCreate,
   useLeaveRequestUpdate,
 } from "@/hooks/useLeaveRequests";
+import { useProjectList } from "@/hooks/useProjects";
 import { useRemoteRequestCreate } from "@/hooks/useRemoteRequests";
 import { t } from "@/i18n/t";
-import { isRegieCollaborator } from "@/lib/absence/absence-actions";
+import {
+  canDeclareAbsenceForAnyUser,
+  isRegieCollaborator,
+} from "@/lib/absence/absence-actions";
+import { isAllowedAbsenceJustificationFile } from "@/lib/absence/justification-file";
+import { uploadAbsenceJustificationAfterCreate } from "@/lib/absence/upload-justification-after-create";
 import { ErrorCode } from "@/lib/constants/error-codes.enum";
 import {
   compareBusinessDates,
@@ -50,8 +57,10 @@ import {
   todayBusinessDateInTimeZone,
 } from "@/lib/time";
 import { parseIsoDate } from "@/lib/utils";
+import { useEffectivePermissions } from "@/hooks/useMyPermissions";
 import { useSessionRoles, useSessionUser } from "@/store/sessionUserStore";
 import type { LeaveRequestDto } from "@/types/dto/leave/leave-requests.dto";
+import type { ProjectDto } from "@/types/dto/projects/projects.dto";
 import {
   REQUEST_TYPES,
   type RequestTypeDto,
@@ -62,7 +71,20 @@ type FormValues = {
   subjectUserId: string;
   startDate: string;
   endDate: string;
+  projectId: string;
 };
+
+function distinctPmProjects(
+  items: ProjectDto[],
+  userId: string,
+): ProjectDto[] {
+  const byPm = new Map<string, ProjectDto>();
+  for (const project of items) {
+    if (project.pmUserId === userId) continue;
+    if (!byPm.has(project.pmUserId)) byPm.set(project.pmUserId, project);
+  }
+  return [...byPm.values()];
+}
 
 function requestTypeLabel(type: RequestTypeDto): string {
   if (type === "LEAVE") return t("leave.requests.typeLeave");
@@ -85,6 +107,7 @@ export function DrawerRequestForm({
 }) {
   const session = useSessionUser();
   const roles = useSessionRoles();
+  const permissions = useEffectivePermissions();
   const isEdit = Boolean(editing);
   const todayYmd = todayBusinessDateInTimeZone(session?.timezone ?? "UTC");
   const startMinYmd =
@@ -96,7 +119,13 @@ export function DrawerRequestForm({
   const leaveUpdate = useLeaveRequestUpdate(editing?.id ?? "");
   const absenceCreate = useAbsenceCreate();
   const remoteCreate = useRemoteRequestCreate();
+  const projectsQuery = useProjectList(
+    { limit: 100, orderBy: "name", order: "ASC", mine: true },
+    open && !isEdit,
+  );
   const [discardOpen, setDiscardOpen] = useState(false);
+  const [justificationFile, setJustificationFile] = useState<File | undefined>();
+  const [justificationFieldKey, setJustificationFieldKey] = useState(0);
   const showRegieHelp = isRegieCollaborator(roles);
 
   const typeOptions: Option[] = REQUEST_TYPES.map((value) => ({
@@ -118,11 +147,21 @@ export function DrawerRequestForm({
       subjectUserId: session?.userId ?? "",
       startDate: editing?.startDate ?? "",
       endDate: editing?.endDate ?? "",
+      projectId: "",
     },
   });
 
   const requestType = useWatch({ control, name: "requestType" });
   const startDate = useWatch({ control, name: "startDate" });
+  const memberships =
+    projectsQuery.data?.error || !projectsQuery.data?.data
+      ? []
+      : projectsQuery.data.data.items;
+  const pmChoices = distinctPmProjects(
+    memberships,
+    session?.userId ?? "",
+  );
+  const needsProject = !isEdit && pmChoices.length > 1;
   const pending =
     leaveCreate.isPending ||
     leaveUpdate.isPending ||
@@ -132,11 +171,13 @@ export function DrawerRequestForm({
   function close() {
     onOpenChange(false);
     reset();
+    setJustificationFile(undefined);
+    setJustificationFieldKey((key) => key + 1);
   }
 
   function requestClose() {
     if (pending) return;
-    if (isDirty) {
+    if (isDirty || justificationFile) {
       setDiscardOpen(true);
       return;
     }
@@ -170,11 +211,18 @@ export function DrawerRequestForm({
       return;
     }
 
+    if (needsProject && !values.projectId) {
+      setError("projectId", { message: t("leave.form.projectRequired") });
+      return;
+    }
+    const projectId = needsProject ? values.projectId : undefined;
+
     if (values.requestType === "LEAVE") {
       const toastId = toast.loading(t("leave.form.creating"));
       const res = await leaveCreate.mutateAsync({
         startDate: values.startDate,
         endDate: values.endDate,
+        ...(projectId ? { projectId } : {}),
       });
       if (res.error) {
         applyLeaveFormApiErrors(res, setError, toastId);
@@ -186,29 +234,56 @@ export function DrawerRequestForm({
     }
 
     if (values.requestType === "ABSENCE") {
+      if (
+        justificationFile &&
+        !isAllowedAbsenceJustificationFile(justificationFile)
+      ) {
+        toast.error(t("absence.form.justificationInvalid"));
+        return;
+      }
       const toastId = toast.loading(t("absence.form.creating"));
       const userId =
         values.subjectUserId && values.subjectUserId !== session?.userId
           ? values.subjectUserId
           : undefined;
+      const absenceUserId = userId ?? session?.userId ?? "";
       const res = await absenceCreate.mutateAsync({
         startDate: values.startDate,
         ...(values.endDate ? { endDate: values.endDate } : {}),
         ...(userId ? { userId } : {}),
+        ...(projectId ? { projectId } : {}),
       });
       if (res.error) {
         applyAbsenceFormApiErrors(res, setError, toastId);
         return;
       }
       const notified = res.data?.notifiedOnTime;
-      toast.success(
-        notified === true
-          ? t("absence.form.createdNotified")
-          : notified === false
-            ? t("absence.form.createdUnnotified")
-            : t("absence.form.created"),
-        { id: toastId },
-      );
+      let uploadFailed = false;
+      if (
+        justificationFile &&
+        res.data?.id &&
+        (absenceUserId === session?.userId ||
+          canDeclareAbsenceForAnyUser(permissions))
+      ) {
+        toast.loading(t("absence.detail.uploading"), { id: toastId });
+        const uploadRes = await uploadAbsenceJustificationAfterCreate(
+          res.data.id,
+          justificationFile,
+        );
+        uploadFailed = Boolean(uploadRes.error);
+      }
+      if (uploadFailed) {
+        toast.warning(t("absence.form.createdUploadFailed"), { id: toastId });
+      } else {
+        toast.success(
+          notified === true
+            ? t("absence.form.createdNotified")
+            : notified === false
+              ? t("absence.form.createdUnnotified")
+              : t("absence.form.created"),
+          { id: toastId },
+        );
+      }
       close();
       return;
     }
@@ -217,6 +292,7 @@ export function DrawerRequestForm({
     const res = await remoteCreate.mutateAsync({
       startDate: values.startDate,
       ...(values.endDate ? { endDate: values.endDate } : {}),
+      ...(projectId ? { projectId } : {}),
     });
     if (res.error) {
       if (res.code === ErrorCode.DATE_ORDER_INVALID) {
@@ -311,6 +387,58 @@ export function DrawerRequestForm({
                   }
                   subjectUserIdError={errors.subjectUserId?.message}
                 />
+              ) : null}
+
+              {needsProject ? (
+                <div className="space-y-1.5">
+                  <div className="flex items-center gap-1.5">
+                    <Label htmlFor="request-project">
+                      <span className="text-destructive" aria-hidden>
+                        *
+                      </span>{" "}
+                      {t("leave.form.project")}
+                    </Label>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <button
+                          type="button"
+                          aria-label={t("leave.form.projectHelp")}
+                        >
+                          <CircleHelp size={14} aria-hidden />
+                        </button>
+                      </TooltipTrigger>
+                      <TooltipContent className="z-[100010]">
+                        {t("leave.form.projectHelp")}
+                      </TooltipContent>
+                    </Tooltip>
+                  </div>
+                  <Controller
+                    name="projectId"
+                    control={control}
+                    rules={{
+                      validate: (value) =>
+                        !needsProject ||
+                        Boolean(value) ||
+                        t("leave.form.projectRequired"),
+                    }}
+                    render={({ field }) => (
+                      <Combobox
+                        value={field.value}
+                        options={pmChoices.map((project) => ({
+                          value: project.id,
+                          label: project.name,
+                        }))}
+                        className="w-full"
+                        onChange={(value) => field.onChange(value ?? "")}
+                      />
+                    )}
+                  />
+                  {errors.projectId ? (
+                    <p className="text-sm text-destructive" role="alert">
+                      {errors.projectId.message}
+                    </p>
+                  ) : null}
+                </div>
               ) : null}
 
               <div className="space-y-1.5">
@@ -447,6 +575,15 @@ export function DrawerRequestForm({
                   </p>
                 ) : null}
               </div>
+
+              {requestType === "ABSENCE" && !isEdit ? (
+                <AbsenceJustificationFileField
+                  key={justificationFieldKey}
+                  id="request-absence-justification"
+                  disabled={pending}
+                  onChange={setJustificationFile}
+                />
+              ) : null}
             </div>
 
             <DrawerFooter className="flex-row justify-end gap-2">

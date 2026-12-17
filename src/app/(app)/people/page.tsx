@@ -1,29 +1,55 @@
 "use client";
 
 import { List, Network } from "lucide-react";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import dynamic from "next/dynamic";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import PageBreadcrumb from "@/components/common/PageBreadcrumb";
 import { QueryTabNav } from "@/components/common/QueryTabNav";
-import { OrganizationChartTab } from "@/components/features/organization/chart/OrganizationChartTab";
 import { PeopleDirectoryClient } from "@/components/features/people/PeopleDirectoryClient";
+import { Skeleton } from "@/components/ui/skeleton";
 import { t } from "@/i18n/t";
 
+const OrganizationChartTab = dynamic(
+  () =>
+    import("@/components/features/organization/chart/OrganizationChartTab").then(
+      (module) => module.OrganizationChartTab,
+    ),
+  {
+    ssr: false,
+    loading: () => <Skeleton className="h-120 w-full" />,
+  },
+);
+
 const PEOPLE_VIEW_TABS = [
-  { id: "list", labelKey: "people.view.list", href: "/people", icon: List },
+  { id: "list", labelKey: "people.view.list", icon: List },
   {
     id: "chart",
     labelKey: "people.view.chart",
-    href: "/people?view=chart",
     icon: Network,
   },
 ] as const;
 
 export default function PeoplePage() {
   const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
   const view = searchParams.get("view") === "chart" ? "chart" : "list";
+
+  const tabHrefs = useMemo(() => {
+    const preserved = new URLSearchParams(searchParams.toString());
+    preserved.delete("view");
+    preserved.delete("chartView");
+    preserved.delete("tab");
+    const listQuery = preserved.toString();
+    const listHref = listQuery ? `${pathname}?${listQuery}` : pathname;
+    preserved.set("view", "chart");
+    return {
+      list: listHref,
+      chart: `${pathname}?${preserved.toString()}`,
+    } as const;
+  }, [pathname, searchParams]);
 
   const [listTotal, setListTotal] = useState<number | null>(null);
   const [listError, setListError] = useState<string | null>(null);
@@ -65,7 +91,7 @@ export default function PeoplePage() {
         tabs={PEOPLE_VIEW_TABS.map((tab) => ({
           id: tab.id,
           label: t(tab.labelKey),
-          href: tab.href,
+          href: tabHrefs[tab.id],
           icon: tab.icon,
         }))}
       />

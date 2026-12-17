@@ -24,7 +24,7 @@ export interface MenuItem {
   requiredAccess?: readonly RoleMatcher[];
   /** Au moins une permission catalogue (OR), via `isSamePermissionCode`. */
   requiredPermissionsAny?: readonly string[];
-  /** Avec `requiredPermissionsAny`, ouvre aussi aux N+1 (`ledUserIds`). */
+  /** Avec `requiredPermissionsAny`, ouvre aussi aux PM / leads de pôle. */
   allowWhenLead?: boolean;
   /** Entrée `/time/team` : au moins un onglet présence / demandes / timesheets autorisé. */
   requiredTimeTeamAccess?: boolean;

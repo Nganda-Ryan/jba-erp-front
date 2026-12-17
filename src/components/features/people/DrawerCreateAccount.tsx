@@ -44,7 +44,6 @@ type FormValues = {
   timezone: string;
   roleCodes: string[];
   poleId: string | null;
-  leadUserId: string | null;
   scheduleProfileId: string;
 };
 
@@ -106,7 +105,6 @@ export function DrawerCreateAccount({
       timezone: DEFAULT_IANA_TIMEZONE,
       roleCodes: [],
       poleId: null,
-      leadUserId: null,
       scheduleProfileId: "schedule_standard",
     },
   });
@@ -138,7 +136,6 @@ export function DrawerCreateAccount({
       timezone: values.timezone,
       roleCodes: values.roleCodes,
       poleId: values.poleId,
-      leadUserId: values.leadUserId,
       scheduleProfileId: values.scheduleProfileId,
     });
 
@@ -334,20 +331,6 @@ export function DrawerCreateAccount({
                   control={control}
                   render={({ field }) => (
                     <PoleByDepartmentPicker
-                      value={field.value}
-                      onChange={field.onChange}
-                      disabled={pending}
-                    />
-                  )}
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label>{t("people.profile.field.lead")}</Label>
-                <Controller
-                  name="leadUserId"
-                  control={control}
-                  render={({ field }) => (
-                    <PersonUserPicker
                       value={field.value}
                       onChange={field.onChange}
                       disabled={pending}

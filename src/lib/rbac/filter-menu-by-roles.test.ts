@@ -76,7 +76,8 @@ describe("filterMenuByRoles", () => {
         { code: "timesheets.read", scopeType: "global", scopeId: null },
         { code: "timesheets.write", scopeType: "global", scopeId: null },
       ],
-      ledUserIds: [],
+      isProjectManager: false,
+      isPoleLead: false,
     });
     assert.equal(filtered.length, 1);
     assert.equal(filtered[0]?.href, "/time/me");
@@ -100,7 +101,8 @@ describe("filterMenuByRoles", () => {
     ];
     const filtered = filterMenuByRoles(temps, ["DEV"], [], {
       permissions: [{ code: "attendance.write", scopeType: "global", scopeId: null }],
-      ledUserIds: [],
+      isProjectManager: false,
+      isPoleLead: false,
     });
     assert.equal(filtered.length, 1);
     assert.equal(filtered[0]?.href, "/time/me");

@@ -18,29 +18,38 @@ function department(code: string): EffectivePermissionLike {
   return { code, scopeType: "department", scopeId: "dep-1" };
 }
 
+const none = { isProjectManager: false, isPoleLead: false };
+
 describe("team-requests-access", () => {
-  it("denies team requests tab without N-1 or global catalogue leave permission", () => {
-    assert.equal(canAccessTeamRequests([], []), false);
+  it("denies team requests tab without holder flags or global leave read", () => {
+    assert.equal(canAccessTeamRequests([], none), false);
     assert.equal(
-      canAccessTeamRequests([department("leave_requests:read")], []),
+      canAccessTeamRequests([department("leave_requests:read")], none),
       false,
     );
   });
 
-  it("allows team requests tab for N+1 with direct reports", () => {
-    assert.equal(canAccessTeamRequests([], ["usr-1"]), true);
+  it("allows team requests tab for a project manager or pole lead", () => {
+    assert.equal(
+      canAccessTeamRequests([], { isProjectManager: true, isPoleLead: false }),
+      true,
+    );
+    assert.equal(
+      canAccessTeamRequests([], { isProjectManager: false, isPoleLead: true }),
+      true,
+    );
   });
 
-  it("allows team requests tab with global leave write only", () => {
-    assert.equal(canAccessTeamRequests([global("leave_requests:read")], []), false);
-    assert.equal(canAccessTeamRequests([global("leave_requests:write")], []), true);
+  it("allows team requests tab with global leave read, not write alone", () => {
+    assert.equal(canAccessTeamRequests([global("leave_requests:write")], none), false);
+    assert.equal(canAccessTeamRequests([global("leave_requests:read")], none), true);
   });
 
   it("hides time team page when no tab applies", () => {
-    assert.equal(canAccessTimeTeamPage([department("timesheets:read")], []), false);
-    assert.equal(canAccessTimeTeamPage([global("attendance:write")], []), false);
+    assert.equal(canAccessTimeTeamPage([department("timesheets:read")], none), false);
+    assert.equal(canAccessTimeTeamPage([global("attendance:write")], none), false);
     assert.equal(
-      canAccessTimeTeamPage([global("attendance.n1.validate")], []),
+      canAccessTimeTeamPage([global("attendance.n1.validate")], none),
       true,
     );
   });
@@ -58,7 +67,7 @@ describe("team-requests-access", () => {
     assert.equal(
       canAccessTimeTeamPage(
         [global("timesheets:read"), global("timesheets:write")],
-        [],
+        none,
         assignments,
         [ROLE.DEV],
       ),
@@ -77,7 +86,7 @@ describe("team-requests-access", () => {
     ];
     assert.equal(canAccessTeamTimesheetsTab(assignments, [ROLE.LEAD_COMP]), true);
     assert.equal(
-      canAccessTimeTeamPage([], [], assignments, [ROLE.LEAD_COMP]),
+      canAccessTimeTeamPage([], none, assignments, [ROLE.LEAD_COMP]),
       true,
     );
   });

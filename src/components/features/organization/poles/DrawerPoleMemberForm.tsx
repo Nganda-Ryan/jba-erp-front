@@ -60,7 +60,6 @@ export function DrawerPoleMemberForm({
     defaultValues: {
       userId: null,
       poleId,
-      leadUserId: poleLeadUserId,
       scheduleProfileId: "schedule_standard",
     },
   });
@@ -109,7 +108,6 @@ export function DrawerPoleMemberForm({
       userId,
       body: {
         poleId,
-        leadUserId: poleLeadUserId,
         scheduleProfileId: profile.scheduleProfileId || "schedule_standard",
         remoteSuspendedUntil: profile.remoteSuspendedUntil,
         onboardingCompletedAt: profile.onboardingCompletedAt,

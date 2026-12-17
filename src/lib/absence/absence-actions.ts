@@ -10,13 +10,6 @@ import { hasGlobalCatalogPermission } from "@/lib/requests/team-requests-access"
 import { ROLE } from "@/lib/rbac/roles";
 import type { AbsenceDto } from "@/types/dto/absence/absences.dto";
 
-export function isLeadOfUser(
-  ledUserIds: readonly string[],
-  subjectUserId: string,
-): boolean {
-  return ledUserIds.includes(subjectUserId);
-}
-
 /** `leave_requests:write` au périmètre global : déclaration pour tout collaborateur (catalogue). */
 export function canDeclareAbsenceForAnyUser(
   permissions: readonly EffectivePermissionLike[],
@@ -26,44 +19,39 @@ export function canDeclareAbsenceForAnyUser(
   ]);
 }
 
-/** Affiche le sélecteur collaborateur (soi + N-1 ou annuaire catalogue). */
+/** Affiche le sélecteur collaborateur (annuaire catalogue). */
 export function canDeclareAbsenceForOthers(
-  ledUserIds: readonly string[],
   permissions: readonly EffectivePermissionLike[],
 ): boolean {
-  return (
-    ledUserIds.length > 0 || canDeclareAbsenceForAnyUser(permissions)
-  );
+  return canDeclareAbsenceForAnyUser(permissions);
 }
 
-/** Cible autorisée côté UI ; l’API applique N+1 ou catalogue. */
+/** Cible autorisée côté UI ; l’API applique soi-même ou ASS_ADMIN / GERANT. */
 export function canDeclareAbsenceForUser(
   targetUserId: string,
   currentUserId: string,
-  ledUserIds: readonly string[],
   permissions: readonly EffectivePermissionLike[],
 ): boolean {
   if (targetUserId === currentUserId) return true;
-  if (isLeadOfUser(ledUserIds, targetUserId)) return true;
   return canDeclareAbsenceForAnyUser(permissions);
 }
 
 export function canProxyAbsenceCreate(
   permissions: readonly EffectivePermissionLike[],
-  ledUserIds: readonly string[] = [],
 ): boolean {
-  return canDeclareAbsenceForOthers(ledUserIds, permissions);
+  return canDeclareAbsenceForOthers(permissions);
 }
 
-/** Annulation d’une déclaration erronée : N+1 ou écriture catalogue globale (pas le titulaire). */
+/** Annulation : titulaire actuel (`assignedToUserId`) ou écriture catalogue globale. */
 export function canCancelAbsence(
   absence: AbsenceDto,
-  _currentUserId: string,
-  ledUserIds: readonly string[],
+  currentUserId: string,
   permissions: readonly EffectivePermissionLike[],
 ): boolean {
   if (absence.status !== "DECLARED") return false;
-  if (isLeadOfUser(ledUserIds, absence.userId)) return true;
+  if (absence.assignedToUserId && absence.assignedToUserId === currentUserId) {
+    return true;
+  }
   return canDeclareAbsenceForAnyUser(permissions);
 }
 
@@ -85,6 +73,7 @@ export function canDownloadAbsenceJustification(
   permissions: readonly EffectivePermissionLike[],
 ): boolean {
   const hasFile =
+    absence.hasJustificationAttached ||
     absence.justificationState === "RECEIVED" ||
     Boolean(absence.justificationUploadedAt);
   if (!hasFile) return false;

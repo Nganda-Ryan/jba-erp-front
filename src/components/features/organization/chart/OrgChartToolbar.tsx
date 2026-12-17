@@ -19,20 +19,24 @@ export function OrgChartToolbar({
   departmentId,
   departmentOptions,
   chartLevel,
+  showInactive,
   onViewChange,
   onDepartmentChange,
   onQueryChange,
   onLevelChange,
+  onShowInactiveChange,
 }: {
   query: string;
   view: "tree" | "list" | "table";
   departmentId: string;
   departmentOptions: { value: string; label: string }[];
   chartLevel: number;
+  showInactive: boolean;
   onViewChange: (value: "tree" | "list" | "table") => void;
   onDepartmentChange: (value: string) => void;
   onQueryChange: (value: string) => void;
   onLevelChange: (level: number) => void;
+  onShowInactiveChange: (value: boolean) => void;
 }) {
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card p-3">
@@ -92,6 +96,16 @@ export function OrgChartToolbar({
       {view === "tree" ? (
         <OrgChartLevelSelector value={chartLevel} onChange={onLevelChange} />
       ) : null}
+
+      <label className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-2 text-sm text-muted-foreground">
+        <input
+          type="checkbox"
+          checked={showInactive}
+          onChange={(event) => onShowInactiveChange(event.target.checked)}
+          className="size-4 accent-primary"
+        />
+        {t("org.chart.filter.showInactive")}
+      </label>
 
       <Button
         type="button"

@@ -46,13 +46,17 @@ function toListData(
   const departments: ListNode[] = tree.departments.map((department) => ({
     id: `department:${department.id}`,
     label: department.name,
-    detail: index.get(department.headUserId ?? "")?.fullName ?? undefined,
+    detail:
+      department.headName ??
+      index.get(department.headUserId ?? "")?.fullName ??
+      undefined,
     kind: "department",
     count: department.poles.reduce((total, pole) => total + pole.members.length, 0),
     children: department.poles.map((pole) => ({
       id: `pole:${pole.id}`,
       label: pole.name,
-      detail: index.get(pole.leadUserId ?? "")?.fullName ?? undefined,
+      detail:
+        pole.leadName ?? index.get(pole.leadUserId ?? "")?.fullName ?? undefined,
       kind: "pole",
       leadUserId: pole.leadUserId,
       count: pole.members.length,

@@ -78,7 +78,7 @@ function departmentDescendantCount(
   return poles.reduce((sum, pole) => sum + 1 + pole.members.length, 0);
 }
 
-function memberHeight(_member: OrgTreeMemberDto): number {
+function memberHeight(): number {
   return CARD_HEIGHT;
 }
 
@@ -146,7 +146,7 @@ function memberNode(
   selectedMemberId: string | null,
 ): LayoutItem {
   const width = MEMBER_WIDTH;
-  const height = memberHeight(member);
+  const height = memberHeight();
   return {
     node: {
       id: `member:${member.userId}`,
@@ -185,14 +185,16 @@ export function buildOrgFlowGraph(input: {
 }): OrgFlowGraph {
   const roots: LayoutItem[] = input.tree.departments.map((department) => {
     const expanded = input.expandedDepartmentIds.has(department.id);
-    const headName = resolvePersonName(input.index, department.headUserId);
+    const headName =
+      department.headName ?? resolvePersonName(input.index, department.headUserId);
     const width = DEPARTMENT_WIDTH;
     const height = CARD_HEIGHT;
     const descendantCount = departmentDescendantCount(department.poles);
     const children: LayoutItem[] = expanded
       ? department.poles.map((pole) => {
           const poleExpanded = input.expandedPoleIds.has(pole.id);
-          const leadName = resolvePersonName(input.index, pole.leadUserId);
+          const leadName =
+            pole.leadName ?? resolvePersonName(input.index, pole.leadUserId);
           const poleWidth = POLE_WIDTH;
           const poleNodeHeight = CARD_HEIGHT;
           return {

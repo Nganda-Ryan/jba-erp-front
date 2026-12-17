@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { OrgChartExpandToggle } from "@/components/features/organization/chart/OrgChartExpandToggle";
+import { useOrgChartFlowHoverPathIds } from "@/components/features/organization/chart/org-chart-flow-context";
 import { t } from "@/i18n/t";
 import { orgChartInitials } from "@/lib/org-chart/org-chart-initials";
 import { cn } from "@/lib/utils";
@@ -18,7 +19,6 @@ type OrgChartFlowCardProps = {
   detail?: string | null;
   highlighted: boolean;
   selected: boolean;
-  hoverPathIds: Set<string> | null;
   onTitleClick?: () => void;
   expand?: {
     expanded: boolean;
@@ -51,12 +51,12 @@ export function OrgChartFlowCard({
   detail,
   highlighted,
   selected,
-  hoverPathIds,
   onTitleClick,
   expand,
   handles,
   footer,
 }: OrgChartFlowCardProps) {
+  const hoverPathIds = useOrgChartFlowHoverPathIds();
   const onPath = !hoverPathIds || hoverPathIds.has(nodeId);
   const summary =
     childCount > 0 && childSummaryKey

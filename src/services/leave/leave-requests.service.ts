@@ -50,6 +50,7 @@ export async function postLeaveRequest(
     endDate: body.endDate,
   };
   if (body.userId) payload.userId = body.userId;
+  if (body.projectId) payload.projectId = body.projectId;
   if (body.noticeOverrideReason) {
     payload.noticeOverrideReason = body.noticeOverrideReason;
   }
@@ -82,6 +83,14 @@ export async function postLeaveDecision(
   return data;
 }
 
+export async function postLeaveForward(id: string): Promise<LeaveRequestDto> {
+  const { data } = await apiPrivate.post<LeaveRequestDto>(
+    `api/v1/leave-requests/${id}/forward`,
+    {},
+  );
+  return data;
+}
+
 export async function postLeaveCancel(id: string): Promise<LeaveRequestDto> {
   const { data } = await apiPrivate.post<LeaveRequestDto>(
     `api/v1/leave-requests/${id}/cancel`,
@@ -95,5 +104,6 @@ export const leaveRequestsService = {
   create: postLeaveRequest,
   update: patchLeaveRequest,
   decide: postLeaveDecision,
+  forward: postLeaveForward,
   cancel: postLeaveCancel,
 };

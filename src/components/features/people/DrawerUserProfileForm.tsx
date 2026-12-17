@@ -36,7 +36,6 @@ type DrawerUserProfileFormProps = {
 
 type FormValues = {
   poleId: string | null;
-  leadUserId: string | null;
   scheduleProfileId: string;
 };
 
@@ -65,7 +64,6 @@ export function DrawerUserProfileForm({
   } = useForm<FormValues>({
     defaultValues: {
       poleId: profile.poleId,
-      leadUserId: profile.leadUserId,
       scheduleProfileId: profile.scheduleProfileId,
     },
   });
@@ -85,15 +83,9 @@ export function DrawerUserProfileForm({
   }
 
   async function onSubmit(values: FormValues) {
-    if (values.leadUserId === userId) {
-      setError("leadUserId", { message: t("errors.USER_1111") });
-      return;
-    }
-
     const toastId = toast.loading(t("people.profile.form.updating"));
     const res = await updateProfile.mutateAsync({
       poleId: values.poleId,
-      leadUserId: values.leadUserId,
       scheduleProfileId: values.scheduleProfileId,
       remoteSuspendedUntil: profile.remoteSuspendedUntil,
       onboardingCompletedAt: profile.onboardingCompletedAt,
@@ -144,26 +136,6 @@ export function DrawerUserProfileForm({
               />
               {errors.poleId ? (
                 <p className="text-sm text-destructive">{errors.poleId.message}</p>
-              ) : null}
-            </div>
-
-            <div className="flex flex-col gap-1.5">
-              <Label>{t("people.profile.field.lead")}</Label>
-              <Controller
-                name="leadUserId"
-                control={control}
-                render={({ field }) => (
-                  <PersonUserPicker
-                    value={field.value}
-                    excludeUserId={userId}
-                    roleCodesAny={[ROLE.LEAD_COMP]}
-                    onChange={field.onChange}
-                    placeholder={t("people.profile.picker.lead")}
-                  />
-                )}
-              />
-              {errors.leadUserId ? (
-                <p className="text-sm text-destructive">{errors.leadUserId.message}</p>
               ) : null}
             </div>
 

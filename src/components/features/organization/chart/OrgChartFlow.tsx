@@ -13,10 +13,11 @@ import {
 import "@xyflow/react/dist/style.css";
 import "./org-chart-flow.css";
 
+import { orgChartNodeTypes } from "@/components/features/organization/chart/OrgChartFlowNodes";
 import {
   OrgChartFlowActionsContext,
-  orgChartNodeTypes,
-} from "@/components/features/organization/chart/OrgChartFlowNodes";
+  OrgChartFlowHoverContext,
+} from "@/components/features/organization/chart/org-chart-flow-context";
 import { useTheme } from "@/context/ThemeContext";
 import { t } from "@/i18n/t";
 import type { OrgChartPersonIndex } from "@/lib/org-chart/build-org-index";
@@ -112,25 +113,33 @@ export function OrgChartFlow({
   }, [graph, setEdges, setNodes]);
 
   useEffect(() => {
-    setEdges((current) =>
-      current.map((edge) => {
+    setEdges((current) => {
+      let changed = false;
+      const next = current.map((edge) => {
         const onPath = hoverPathIds?.has(edge.target) ?? false;
         const dimmed = Boolean(hoverPathIds) && !onPath;
-        return {
-          ...edge,
-          style: {
-            stroke: onPath && hoverPathIds ? "var(--primary)" : "var(--border)",
-            strokeWidth: onPath && hoverPathIds ? 2.5 : 1.5,
-            opacity: dimmed ? 0.4 : 1,
-          },
-        };
-      }),
-    );
+        const stroke = onPath && hoverPathIds ? "var(--primary)" : "var(--border)";
+        const strokeWidth = onPath && hoverPathIds ? 2.5 : 1.5;
+        const opacity = dimmed ? 0.4 : 1;
+        const style = edge.style as
+          | { stroke?: string; strokeWidth?: number; opacity?: number }
+          | undefined;
+        if (
+          style?.stroke === stroke &&
+          style?.strokeWidth === strokeWidth &&
+          style?.opacity === opacity
+        ) {
+          return edge;
+        }
+        changed = true;
+        return { ...edge, style: { stroke, strokeWidth, opacity } };
+      });
+      return changed ? next : current;
+    });
   }, [hoverPathIds, setEdges]);
 
   const actions = useMemo(
     () => ({
-      hoverPathIds,
       onToggleDepartment,
       onTogglePole,
       onOpenDepartment,
@@ -138,7 +147,6 @@ export function OrgChartFlow({
       onSelectMember,
     }),
     [
-      hoverPathIds,
       onOpenDepartment,
       onOpenPole,
       onSelectMember,
@@ -149,6 +157,7 @@ export function OrgChartFlow({
 
   return (
     <OrgChartFlowActionsContext.Provider value={actions}>
+      <OrgChartFlowHoverContext.Provider value={hoverPathIds}>
       <div className="org-chart-flow relative h-[640px] min-w-0 flex-1 overflow-hidden rounded-xl border border-border bg-muted/30">
         <ReactFlow
           nodes={nodes}
@@ -184,6 +193,7 @@ export function OrgChartFlow({
           {t("org.chart.panHint")}
         </p> */}
       </div>
+      </OrgChartFlowHoverContext.Provider>
     </OrgChartFlowActionsContext.Provider>
   );
 }

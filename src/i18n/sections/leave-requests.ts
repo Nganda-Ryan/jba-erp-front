@@ -23,6 +23,17 @@ export const leaveRequestsMessages = {
   "leave.requests.undecided": "Non décidée",
   "leave.requests.approve": "Approuver",
   "leave.requests.reject": "Refuser",
+  "leave.requests.forward": "Faire remonter",
+  "leave.requests.forwardTitle": "Faire remonter au lead de pôle ?",
+  "leave.requests.forwardDescription":
+    "Le lead de pôle du collaborateur pourra alors approuver ou refuser cette demande.",
+  "leave.requests.forwarding": "Transmission au lead de pôle…",
+  "leave.requests.forwarded": "Demande transmise au lead de pôle.",
+  "leave.form.project": "Projet",
+  "leave.form.projectRequired":
+    "Choisissez le projet dont le chef de projet doit traiter la demande.",
+  "leave.form.projectHelp":
+    "Plusieurs chefs de projet : indiquez le projet concerné.",
   "leave.requests.cancel": "Annuler",
   "leave.requests.edit": "Modifier",
   "leave.requests.comingSoonRemote":

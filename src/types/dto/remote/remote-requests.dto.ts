@@ -17,11 +17,17 @@ export type RemoteRequestDto = {
   decidedAt: string | null;
   createdAt: string;
   updatedAt: string;
+  projectId?: string | null;
+  assignedToUserId?: string;
+  assignmentLevel?: "PM" | "POLE";
+  canDecide?: boolean;
+  canForward?: boolean;
 };
 
 export type CreateRemoteRequestBodyDto = {
   startDate: string;
   endDate?: string;
+  projectId?: string;
 };
 
 export type RemoteDecisionBodyDto = LeaveDecisionBodyDto;

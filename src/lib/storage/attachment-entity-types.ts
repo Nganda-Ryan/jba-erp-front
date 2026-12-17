@@ -11,8 +11,13 @@ export const ATTACHMENT_ENTITY_TYPE_PROJECT = "PROJECT" as const;
 export const ATTACHMENT_ENTITY_TYPE_TASK = "TASK" as const;
 /** Pole-shared documents (`entityId` = `competency_poles.id`). Lead manages; members read. */
 export const ATTACHMENT_ENTITY_TYPE_COMPETENCY_POLE = "COMPETENCY_POLE" as const;
+/** Absence justification (`entityId` = `leave_remote_requests.id`, type ABSENCE). */
+export const ATTACHMENT_ENTITY_TYPE_ABSENCE = "ABSENCE" as const;
+export const ABSENCE_JUSTIFICATION_ATTACHMENT_FILE_NAME = "JUSTIFICATION" as const;
 /** One attachment entity type per project gate: `PROJECT_GATE.<GATE_TYPE>`. */
 export const ATTACHMENT_ENTITY_TYPE_PROJECT_GATE_PREFIX = "PROJECT_GATE." as const;
+/** Custom phase-gate document. `entityId` is the snapshot row, `fileName` is the gate name. */
+export const ATTACHMENT_ENTITY_TYPE_PROJECT_PHASE_GATE = "PROJECT_PHASE_GATE" as const;
 
 export function projectGateAttachmentEntityType(gateType: string): string {
   return `${ATTACHMENT_ENTITY_TYPE_PROJECT_GATE_PREFIX}${gateType}`;

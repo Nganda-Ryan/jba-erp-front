@@ -19,8 +19,10 @@ export type AbsenceDto = {
   justificationDueAt: string;
   justificationState: AbsenceJustificationState;
   justificationUploadedAt: string | null;
+  hasJustificationAttached: boolean;
   createdAt: string;
   updatedAt: string;
+  assignedToUserId?: string;
   /** Présent surtout à la création (déclaration avant l’heure limite). */
   notifiedOnTime?: boolean;
 };
@@ -42,6 +44,7 @@ export type CreateAbsenceBodyDto = {
   startDate: string;
   endDate?: string;
   userId?: string;
+  projectId?: string;
 };
 
 export type AbsenceJustificationBinaryDto = {

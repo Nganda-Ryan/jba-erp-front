@@ -14,6 +14,7 @@ import {
   AbsenceDeclareSubjectField,
   type AbsenceSubjectFormValues,
 } from "@/components/features/time/requests/AbsenceDeclareSubjectField";
+import { AbsenceJustificationFileField } from "@/components/features/time/requests/AbsenceJustificationFileField";
 import { applyAbsenceFormApiErrors } from "@/components/features/time/requests/absence-form-api-errors";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -32,8 +33,14 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useAbsenceCreate } from "@/hooks/useAbsences";
+import { useEffectivePermissions } from "@/hooks/useMyPermissions";
 import { t } from "@/i18n/t";
-import { isRegieCollaborator } from "@/lib/absence/absence-actions";
+import {
+  canDeclareAbsenceForAnyUser,
+  isRegieCollaborator,
+} from "@/lib/absence/absence-actions";
+import { isAllowedAbsenceJustificationFile } from "@/lib/absence/justification-file";
+import { uploadAbsenceJustificationAfterCreate } from "@/lib/absence/upload-justification-after-create";
 import {
   isBusinessDateOnOrAfter,
   isValidInclusiveBusinessDateRange,
@@ -59,8 +66,11 @@ export function DrawerAbsenceForm({
 }) {
   const session = useSessionUser();
   const roles = useSessionRoles();
+  const permissions = useEffectivePermissions();
   const create = useAbsenceCreate();
   const [discardOpen, setDiscardOpen] = useState(false);
+  const [justificationFile, setJustificationFile] = useState<File | undefined>();
+  const [justificationFieldKey, setJustificationFieldKey] = useState(0);
   const pending = create.isPending;
   const showRegieHelp = isRegieCollaborator(roles);
   const todayYmd = todayBusinessDateInTimeZone(session?.timezone ?? "UTC");
@@ -91,11 +101,13 @@ export function DrawerAbsenceForm({
       startDate: "",
       endDate: "",
     });
+    setJustificationFile(undefined);
+    setJustificationFieldKey((key) => key + 1);
   }
 
   function requestClose() {
     if (pending) return;
-    if (isDirty) {
+    if (isDirty || justificationFile) {
       setDiscardOpen(true);
       return;
     }
@@ -114,11 +126,20 @@ export function DrawerAbsenceForm({
       return;
     }
 
+    if (
+      justificationFile &&
+      !isAllowedAbsenceJustificationFile(justificationFile)
+    ) {
+      toast.error(t("absence.form.justificationInvalid"));
+      return;
+    }
+
     const toastId = toast.loading(t("absence.form.creating"));
     const userId =
       values.subjectUserId && values.subjectUserId !== session?.userId
         ? values.subjectUserId
         : undefined;
+    const absenceUserId = userId ?? session?.userId ?? "";
     const res = await create.mutateAsync({
       startDate: values.startDate,
       ...(values.endDate ? { endDate: values.endDate } : {}),
@@ -131,14 +152,32 @@ export function DrawerAbsenceForm({
     }
 
     const notified = res.data?.notifiedOnTime;
-    toast.success(
-      notified === true
-        ? t("absence.form.createdNotified")
-        : notified === false
-          ? t("absence.form.createdUnnotified")
-          : t("absence.form.created"),
-      { id: toastId },
-    );
+    let uploadFailed = false;
+    if (
+      justificationFile &&
+      res.data?.id &&
+      (absenceUserId === session?.userId ||
+        canDeclareAbsenceForAnyUser(permissions))
+    ) {
+      toast.loading(t("absence.detail.uploading"), { id: toastId });
+      const uploadRes = await uploadAbsenceJustificationAfterCreate(
+        res.data.id,
+        justificationFile,
+      );
+      uploadFailed = Boolean(uploadRes.error);
+    }
+    if (uploadFailed) {
+      toast.warning(t("absence.form.createdUploadFailed"), { id: toastId });
+    } else {
+      toast.success(
+        notified === true
+          ? t("absence.form.createdNotified")
+          : notified === false
+            ? t("absence.form.createdUnnotified")
+            : t("absence.form.created"),
+        { id: toastId },
+      );
+    }
     close();
   });
 
@@ -289,6 +328,12 @@ export function DrawerAbsenceForm({
                   </p>
                 ) : null}
               </div>
+
+              <AbsenceJustificationFileField
+                key={justificationFieldKey}
+                disabled={pending}
+                onChange={setJustificationFile}
+              />
             </div>
 
             <DrawerFooter className="flex-row justify-end gap-2">

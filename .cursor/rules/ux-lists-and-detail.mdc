@@ -7,6 +7,7 @@ alwaysApply: true
 
 ## Tableaux
 
+- **Un seul appel API** pour les lignes (voir `list-single-fetch.mdc`). Pas de fetch catalogue / détail pour enrichir une colonne. Champ absent du DTO de liste → ne pas l’afficher.
 - Listes métier paginées : `ResponsiveTable` (filtres / tri API). Pas de `<table>` HTML dupliqué.
 - Colonnes : `label` via `t()`. Statuts : `Badge` + helper de variante (`taskStatusBadgeVariant`), pas de texte brut.
 - Dates : `formatShortDate(value, t("…noDueDate"))`.

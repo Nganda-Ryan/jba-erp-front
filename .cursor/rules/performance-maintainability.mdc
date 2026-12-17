@@ -7,6 +7,7 @@ alwaysApply: true
 
 - Treat this project as a SaaS product: avoid unnecessary network calls, duplicate fetches, avoidable re-renders, and unbounded client work.
 - Prefer one clear data owner per global domain. Load shared app scope data once near the shell/bootstrap layer, then let feature components read from stores or scoped query keys.
+- List UIs: one list request only. Do not add a second query to resolve labels missing from the list DTO (`list-single-fetch.mdc`).
 - Before adding a hook that fetches data, check whether an existing store, bootstrap, server payload, or React Query cache already owns that data.
 - Keep components simple: UI components should read state and render; fetching, normalization, and cache invalidation should live in hooks/services/stores.
 - The browser never calls the Hono API directly: pages and hooks use Server Actions; actions use `handleApi` + `services/*`.

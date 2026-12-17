@@ -12,6 +12,10 @@ import {
 } from "@/services/attachments/attachments.service";
 import type { AttachmentListQueryDto } from "@/types/dto/attachments/attachments.dto";
 import type { ApiResponse } from "@/types/api-response";
+import {
+  ABSENCE_JUSTIFICATION_ATTACHMENT_FILE_NAME,
+  ATTACHMENT_ENTITY_TYPE_ABSENCE,
+} from "@/lib/storage/attachment-entity-types";
 import type {
   AttachmentDto,
   AttachmentEntityTypeDto,
@@ -29,6 +33,19 @@ export async function listAttachmentsAction(
   query: AttachmentListQueryDto,
 ): Promise<ApiResponse<AttachmentListResponseDto>> {
   return handleApi(() => getAttachments(query));
+}
+
+/** Absence justification via `file_attachments` (`entityType` ABSENCE, `fileName` JUSTIFICATION). */
+export async function uploadAbsenceJustificationAttachmentAction(
+  absenceId: string,
+  formData: FormData,
+): Promise<ApiResponse<AttachmentDto>> {
+  return uploadAttachmentAction(
+    ATTACHMENT_ENTITY_TYPE_ABSENCE,
+    absenceId,
+    ABSENCE_JUSTIFICATION_ATTACHMENT_FILE_NAME,
+    formData,
+  );
 }
 
 export async function uploadAttachmentAction(

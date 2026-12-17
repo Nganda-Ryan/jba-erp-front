@@ -59,13 +59,19 @@ export type ProjectPhaseRequirementsDto = {
   gate: ProjectGateDto | null;
   canAttachGateDocuments: boolean;
   requirements: ProjectPhaseRequirementDto[];
+  phaseGates?: Array<{
+    id: string;
+    name: string;
+    systemCode: ProjectGateTypeDto | null;
+    satisfied: boolean;
+  }>;
   enforcementMode: GateEnforcementModeDto;
   /** True only when `isImmediateNext` and STRICT_BLOCK with unsatisfied requirements. */
   isBlocked: boolean;
 };
 
 export type ProjectGateWarningDto = {
-  gateType: ProjectGateTypeDto;
+  gateType: ProjectGateTypeDto | null;
   mode: "WARN_ONLY";
   message: string;
 };

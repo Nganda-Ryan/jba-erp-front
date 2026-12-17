@@ -11,26 +11,55 @@ import { t } from "@/i18n/t";
 import type { OrgChartPersonIndex } from "@/lib/org-chart/build-org-index";
 import type { OrgTreeDto } from "@/types/dto/organization/org-tree.dto";
 
+function applyAccordionChange(
+  previous: Set<string>,
+  next: string[],
+  toggle: (id: string) => void,
+) {
+  const nextSet = new Set(next);
+  for (const id of previous) {
+    if (!nextSet.has(id)) toggle(id);
+  }
+  for (const id of nextSet) {
+    if (!previous.has(id)) toggle(id);
+  }
+}
+
 export function OrgChartMobileAccordion({
   tree,
   index,
   className,
+  expandedDepartmentIds,
+  expandedPoleIds,
   highlightMemberIds,
   selectedMemberId,
+  onToggleDepartment,
+  onTogglePole,
   onOpenDepartment,
   onSelectMember,
 }: {
   tree: OrgTreeDto;
   index: Map<string, OrgChartPersonIndex>;
   className?: string;
+  expandedDepartmentIds: Set<string>;
+  expandedPoleIds: Set<string>;
   highlightMemberIds: Set<string>;
   selectedMemberId: string | null;
+  onToggleDepartment: (id: string) => void;
+  onTogglePole: (id: string) => void;
   onOpenDepartment: (id: string) => void;
   onSelectMember: (userId: string) => void;
 }) {
   return (
     <div className={className ?? "md:hidden"}>
-      <Accordion type="multiple" className="w-full">
+      <Accordion
+        type="multiple"
+        className="w-full"
+        value={Array.from(expandedDepartmentIds)}
+        onValueChange={(next) =>
+          applyAccordionChange(expandedDepartmentIds, next, onToggleDepartment)
+        }
+      >
         {tree.departments.map((department) => (
           <AccordionItem key={department.id} value={department.id}>
             <AccordionTrigger className="min-h-11 text-left">
@@ -56,7 +85,13 @@ export function OrgChartMobileAccordion({
               </span>
             </AccordionTrigger>
             <AccordionContent>
-              <Accordion type="multiple">
+              <Accordion
+                type="multiple"
+                value={Array.from(expandedPoleIds)}
+                onValueChange={(next) =>
+                  applyAccordionChange(expandedPoleIds, next, onTogglePole)
+                }
+              >
                 {department.poles.map((pole) => (
                   <AccordionItem key={pole.id} value={pole.id}>
                     <AccordionTrigger className="min-h-11 pl-2 text-left">

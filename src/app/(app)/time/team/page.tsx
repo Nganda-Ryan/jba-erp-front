@@ -9,14 +9,14 @@ import { TimeTeamClient } from "@/components/features/time/TimeTeamClient";
 import { useMyPermissions } from "@/hooks/useMyPermissions";
 import { canAccessTimeTeamPage } from "@/lib/requests/team-requests-access";
 import {
-  useSessionLedUserIds,
+  useSessionRequestHolderFlags,
   useSessionRoleAssignments,
   useSessionRoles,
 } from "@/store/sessionUserStore";
 
 export default function TimeTeamPage() {
   const router = useRouter();
-  const ledUserIds = useSessionLedUserIds();
+  const holderFlags = useSessionRequestHolderFlags();
   const roles = useSessionRoles();
   const assignments = useSessionRoleAssignments();
   const permissionsQuery = useMyPermissions();
@@ -34,7 +34,7 @@ export default function TimeTeamPage() {
     if (
       !canAccessTimeTeamPage(
         permissionsQuery.data.data.permissions,
-        ledUserIds,
+        holderFlags,
         assignments,
         roles,
       )
@@ -43,7 +43,7 @@ export default function TimeTeamPage() {
     }
   }, [
     assignments,
-    ledUserIds,
+    holderFlags,
     permissionsQuery.data,
     permissionsQuery.isError,
     permissionsQuery.isPending,
@@ -59,7 +59,13 @@ export default function TimeTeamPage() {
       />
       <Suspense fallback={<CatalogPageFallback />}>
         <TimeTeamClient
-          access={{ permissions: [], ledUserIds, roles, assignments }}
+          access={{
+            permissions: [],
+            isProjectManager: holderFlags.isProjectManager,
+            isPoleLead: holderFlags.isPoleLead,
+            roles,
+            assignments,
+          }}
         />
       </Suspense>
     </>

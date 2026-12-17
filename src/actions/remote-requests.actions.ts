@@ -6,6 +6,7 @@ import {
   postRemoteRequest,
   postRemoteRequestCancel,
   postRemoteRequestDecision,
+  postRemoteRequestForward,
 } from "@/services/remote/remote-requests.service";
 import type { ApiResponse } from "@/types/api-response";
 import type {
@@ -37,4 +38,10 @@ export async function cancelRemoteRequestAction(
   id: string,
 ): Promise<ApiResponse<RemoteRequestDto>> {
   return handleApi(() => postRemoteRequestCancel(id));
+}
+
+export async function forwardRemoteRequestAction(
+  id: string,
+): Promise<ApiResponse<RemoteRequestDto>> {
+  return handleApi(() => postRemoteRequestForward(id));
 }

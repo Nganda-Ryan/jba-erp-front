@@ -1,15 +1,21 @@
 import type { EffectivePermissionLike } from "@/lib/permissions/effective-permission";
 import { isSamePermissionCode } from "@/lib/permissions/permission-code";
-import { PERMISSION_LEAVE_REQUESTS_WRITE } from "@/lib/permissions/request-permissions";
+import { PERMISSION_LEAVE_REQUESTS_READ } from "@/lib/permissions/request-permissions";
 import { hasAnyRole } from "@/lib/rbac/access";
 import { ROUTE_ACCESS } from "@/lib/rbac/route-access";
 import type { RoleAssignmentSummaryDto } from "@/types/dto/users/users.dto";
 
 export type { EffectivePermissionLike };
 
+export type RequestHolderFlags = {
+  isProjectManager: boolean;
+  isPoleLead: boolean;
+};
+
 export type TimeTeamAccessSnapshot = {
   permissions: EffectivePermissionLike[];
-  ledUserIds: string[];
+  isProjectManager: boolean;
+  isPoleLead: boolean;
   roles: string[];
   assignments: RoleAssignmentSummaryDto[];
 };
@@ -39,19 +45,23 @@ export function hasGlobalCatalogPermission(
   );
 }
 
-/** Voir et traiter toutes les demandes équipe (validation catalogue globale). */
+/** Lecture RH de toutes les demandes (sans décider). */
 export function canViewAllTeamRequests(
   permissions: readonly EffectivePermissionLike[],
 ): boolean {
-  return hasGlobalCatalogPermission(permissions, [PERMISSION_LEAVE_REQUESTS_WRITE]);
+  return hasGlobalCatalogPermission(permissions, [PERMISSION_LEAVE_REQUESTS_READ]);
 }
 
-/** Onglet Demandes : droit catalogue global ou au moins un N-1 direct. */
+export function isRequestInboxHolder(flags: RequestHolderFlags): boolean {
+  return flags.isProjectManager || flags.isPoleLead;
+}
+
+/** Onglet Demandes : titulaire PM / lead de pôle, ou lecture globale RH. */
 export function canAccessTeamRequests(
   permissions: readonly EffectivePermissionLike[],
-  ledUserIds: readonly string[],
+  flags: RequestHolderFlags,
 ): boolean {
-  if (ledUserIds.length > 0) return true;
+  if (isRequestInboxHolder(flags)) return true;
   return canViewAllTeamRequests(permissions);
 }
 
@@ -75,12 +85,12 @@ export function canAccessTeamTimesheetsTab(
 /** Au moins un onglet de `/time/team` (menu + garde de page). */
 export function canAccessTimeTeamPage(
   permissions: readonly EffectivePermissionLike[],
-  ledUserIds: readonly string[],
+  flags: RequestHolderFlags,
   assignments: readonly RoleAssignmentSummaryDto[] = [],
   roles: readonly string[] = [],
 ): boolean {
   return (
-    canAccessTeamRequests(permissions, ledUserIds) ||
+    canAccessTeamRequests(permissions, flags) ||
     canAccessTeamPresenceTab(permissions) ||
     canAccessTeamTimesheetsTab(assignments, roles)
   );

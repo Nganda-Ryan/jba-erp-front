@@ -32,6 +32,7 @@ export function useRoleDelegationCreate() {
         queryClient.invalidateQueries({ queryKey: rootKey }),
         queryClient.invalidateQueries({ queryKey: ["users"] }),
         queryClient.invalidateQueries({ queryKey: ["role-assignments"] }),
+        queryClient.invalidateQueries({ queryKey: ["org-tree"] }),
       ]);
     },
   });

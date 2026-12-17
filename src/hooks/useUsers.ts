@@ -30,6 +30,7 @@ const ORG_STALE_MS = 30_000;
 function invalidateAllUsers(queryClient: QueryClient) {
   void queryClient.invalidateQueries({ queryKey: [...usersRootKey] });
   void queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
+  void queryClient.invalidateQueries({ queryKey: ["org-tree"] });
 }
 
 export async function invalidateAuthSession(queryClient: QueryClient) {

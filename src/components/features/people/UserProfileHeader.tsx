@@ -68,7 +68,7 @@ export function UserProfileHeader({
         <div className="min-w-0 flex-1 space-y-1.5">
           <h1 className="flex flex-wrap items-center gap-2 text-lg font-medium text-foreground">
             {[user.firstName, user.lastName].filter(Boolean).join(" ") || user.fullName}
-            {user.isLead ? (
+            {user.isPoleLead ? (
               <span className="rounded-md bg-sky-100 px-2 py-0.5 text-xs font-medium text-sky-900 dark:bg-sky-950 dark:text-sky-200">
                 {t("people.badge.lead")}
               </span>

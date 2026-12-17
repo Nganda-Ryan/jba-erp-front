@@ -1,27 +1,86 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import {
+  useCallback,
+  useDeferredValue,
+  useMemo,
+  useState,
+} from "react";
 
-import { DrawerDepartmentDetail } from "@/components/features/organization/departments/DrawerDepartmentDetail";
-import { DrawerOrgMemberQuick } from "@/components/features/organization/chart/DrawerOrgMemberQuick";
-import { OrgChartFlow } from "@/components/features/organization/chart/OrgChartFlow";
-import { OrgChartListTree } from "@/components/features/organization/chart/OrgChartListTree";
-import { OrgChartPeopleTable } from "@/components/features/organization/chart/OrgChartPeopleTable";
-import { OrgChartMobileAccordion } from "@/components/features/organization/chart/OrgChartMobileAccordion";
 import { OrgChartToolbar } from "@/components/features/organization/chart/OrgChartToolbar";
 import { Button } from "@/components/ui/button";
 import type { Option } from "@/components/ui/combobox";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useOrgTree } from "@/hooks/useOrgTree";
 import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
+import { replaceSearchParams } from "@/lib/navigation/replace-search-params";
 import { buildOrgIndex } from "@/lib/org-chart/build-org-index";
 import { expandedSetsForLevel } from "@/lib/org-chart/chart-level";
 import { filterOrgTree } from "@/lib/org-chart/filter-org-tree";
+import type { DepartmentDetailDto } from "@/types/dto/organization/departments.dto";
 import type { OrgTreeDto } from "@/types/dto/organization/org-tree.dto";
 
+const OrgChartFlow = dynamic(
+  () =>
+    import("@/components/features/organization/chart/OrgChartFlow").then(
+      (module) => module.OrgChartFlow,
+    ),
+  {
+    ssr: false,
+    loading: () => <Skeleton className="h-[640px] w-full flex-1" />,
+  },
+);
+const OrgChartListTree = dynamic(
+  () =>
+    import("@/components/features/organization/chart/OrgChartListTree").then(
+      (module) => module.OrgChartListTree,
+    ),
+  {
+    ssr: false,
+    loading: () => <Skeleton className="h-[480px] w-full" />,
+  },
+);
+const OrgChartPeopleTable = dynamic(
+  () =>
+    import("@/components/features/organization/chart/OrgChartPeopleTable").then(
+      (module) => module.OrgChartPeopleTable,
+    ),
+  {
+    ssr: false,
+    loading: () => <Skeleton className="h-[480px] w-full" />,
+  },
+);
+const OrgChartMobileAccordion = dynamic(
+  () =>
+    import("@/components/features/organization/chart/OrgChartMobileAccordion").then(
+      (module) => module.OrgChartMobileAccordion,
+    ),
+  {
+    ssr: false,
+    loading: () => <Skeleton className="h-[480px] w-full" />,
+  },
+);
+const DrawerOrgMemberQuick = dynamic(
+  () =>
+    import("@/components/features/organization/chart/DrawerOrgMemberQuick").then(
+      (module) => module.DrawerOrgMemberQuick,
+    ),
+  { ssr: false },
+);
+const DrawerDepartmentDetail = dynamic(
+  () =>
+    import("@/components/features/organization/departments/DrawerDepartmentDetail").then(
+      (module) => module.DrawerDepartmentDetail,
+    ),
+  { ssr: false },
+);
+
 const EMPTY_ORG_TREE: OrgTreeDto = { departments: [], unassignedMembers: [] };
+const EMPTY_SET = new Set<string>();
 
 export function OrganizationChartTab() {
   const router = useRouter();
@@ -29,28 +88,40 @@ export function OrganizationChartTab() {
   const searchParams = useSearchParams();
   const requestedView = searchParams.get("chartView");
   const view = requestedView === "list" || requestedView === "table" ? requestedView : "tree";
+  const isDesktopLayout = useMediaQuery("(min-width: 768px)");
+  const isLargeLayout = useMediaQuery("(min-width: 1024px)");
+
   const treeQuery = useOrgTree();
   const source = treeQuery.data?.error ? null : treeQuery.data?.data;
 
   const [query, setQuery] = useState("");
+  const deferredQuery = useDeferredValue(query);
   const [departmentId, setDepartmentId] = useState("");
+  const [showInactive, setShowInactive] = useState(false);
   const [chartLevel, setChartLevel] = useState(2);
   const [expandedDepartments, setExpandedDepartments] = useState<Set<string>>(new Set());
   const [expandedPoles, setExpandedPoles] = useState<Set<string>>(new Set());
+  const [expansionsInitialized, setExpansionsInitialized] = useState(false);
   const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
   const [quickOpen, setQuickOpen] = useState(false);
   const [departmentDetailId, setDepartmentDetailId] = useState<string | null>(null);
 
-  function openPole(poleId: string) {
-    router.push(`/poles/${poleId}`);
-  }
+  const openPole = useCallback(
+    (poleId: string) => {
+      router.push(`/poles/${poleId}`);
+    },
+    [router],
+  );
 
-  const index = useMemo(() => (source ? buildOrgIndex(source) : new Map()), [source]);
+  const index = useMemo(
+    () => (source ? buildOrgIndex(source) : new Map()),
+    [source],
+  );
 
   const filtered = useMemo(() => {
     if (!source) return null;
-    return filterOrgTree(source, query, false, departmentId, index);
-  }, [source, query, departmentId, index]);
+    return filterOrgTree(source, deferredQuery, showInactive, departmentId, index);
+  }, [source, deferredQuery, showInactive, departmentId, index]);
 
   const searchActive = Boolean(filtered?.hasQuery);
   const treeData = source ?? EMPTY_ORG_TREE;
@@ -58,12 +129,14 @@ export function OrganizationChartTab() {
   const chartTree = useMemo(
     (): OrgTreeDto => ({
       departments: tree.departments,
-      unassignedMembers: [],
+      unassignedMembers: tree.unassignedMembers,
     }),
     [tree],
   );
-  const flatIndex = useMemo(() => buildOrgIndex(tree), [tree]);
-  const people = useMemo(() => Array.from(flatIndex.values()), [flatIndex]);
+  const people = useMemo(() => {
+    if (view !== "table" || !filtered) return [];
+    return Array.from(buildOrgIndex(filtered.tree).values());
+  }, [view, filtered]);
 
   const effectiveExpandedDepartments = useMemo(() => {
     if (searchActive) {
@@ -83,22 +156,85 @@ export function OrganizationChartTab() {
     return set;
   }, [expandedPoles, filtered?.expandedPoleIds, searchActive]);
 
-  const [expandedSyncedSource, setExpandedSyncedSource] = useState(source);
-  if (source !== expandedSyncedSource) {
-    setExpandedSyncedSource(source);
-    if (source) {
-      const { departmentIds, poleIds } = expandedSetsForLevel(chartLevel, source);
-      setExpandedDepartments(departmentIds);
-      setExpandedPoles(poleIds);
-    }
-  }
-
-  function applyChartLevel(level: number) {
-    setChartLevel(level);
-    const { departmentIds, poleIds } = expandedSetsForLevel(level, treeData);
+  // Initialize expansions on the first loaded tree only; a background refetch
+  // returns a new object and must not reset the user's manual toggles.
+  if (source && !expansionsInitialized) {
+    setExpansionsInitialized(true);
+    const { departmentIds, poleIds } = expandedSetsForLevel(chartLevel, source);
     setExpandedDepartments(departmentIds);
     setExpandedPoles(poleIds);
   }
+
+  const applyChartLevel = useCallback(
+    (level: number) => {
+      setChartLevel(level);
+      const { departmentIds, poleIds } = expandedSetsForLevel(level, treeData);
+      setExpandedDepartments(departmentIds);
+      setExpandedPoles(poleIds);
+    },
+    [treeData],
+  );
+
+  const toggleDepartment = useCallback((id: string) => {
+    setChartLevel(-1);
+    setExpandedDepartments((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }, []);
+
+  const togglePole = useCallback((id: string) => {
+    setChartLevel(-1);
+    setExpandedPoles((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }, []);
+
+  const selectMember = useCallback((userId: string) => {
+    setSelectedMemberId(userId);
+    setQuickOpen(true);
+  }, []);
+
+  const initialDepartment = useMemo<DepartmentDetailDto | null>(() => {
+    if (!departmentDetailId || !source) return null;
+    const department = source.departments.find(
+      (item) => item.id === departmentDetailId,
+    );
+    if (!department) return null;
+    const head = department.headUserId ? index.get(department.headUserId) : undefined;
+    const headFullName = department.headName ?? head?.fullName ?? null;
+    return {
+      id: department.id,
+      code: department.code,
+      name: department.name,
+      headUserId: department.headUserId,
+      createdAt: "",
+      updatedAt: "",
+      head:
+        department.headUserId && headFullName
+          ? {
+              id: department.headUserId,
+              firstName: headFullName.split(" ")[0] ?? "",
+              lastName: headFullName.split(" ").slice(1).join(" "),
+              fullName: headFullName,
+              email: head?.email ?? "",
+              isActive: head?.isActive ?? true,
+            }
+          : null,
+      poles: department.poles.map((pole) => ({
+        id: pole.id,
+        code: pole.code,
+        name: pole.name,
+        departmentId: department.id,
+        leadUserId: pole.leadUserId,
+      })),
+    };
+  }, [departmentDetailId, source, index]);
 
   if (treeQuery.isPending) {
     return <Skeleton className="h-[480px] w-full" />;
@@ -132,39 +268,21 @@ export function OrganizationChartTab() {
   ];
 
   function setView(nextView: "tree" | "list" | "table") {
-    const params = new URLSearchParams(searchParams.toString());
-    if (nextView === "tree") params.delete("chartView");
-    else params.set("chartView", nextView);
-    const queryString = params.toString();
-    router.replace(queryString ? `${pathname}?${queryString}` : pathname, { scroll: false });
-  }
-
-  function toggleDepartment(id: string) {
-    setChartLevel(-1);
-    setExpandedDepartments((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
+    replaceSearchParams(pathname, {
+      chartView: nextView === "tree" ? null : nextView,
     });
-  }
-
-  function togglePole(id: string) {
-    setChartLevel(-1);
-    setExpandedPoles((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }
-
-  function selectMember(userId: string) {
-    setSelectedMemberId(userId);
-    setQuickOpen(true);
   }
 
   const selectedPerson = selectedMemberId ? index.get(selectedMemberId) ?? null : null;
+  const quickPanel = (
+    <DrawerOrgMemberQuick
+      person={selectedPerson}
+      index={index}
+      open={quickOpen}
+      onOpenChange={setQuickOpen}
+      variant={isLargeLayout ? "panel" : "drawer"}
+    />
+  );
 
   return (
     <div className="flex flex-col gap-3">
@@ -174,6 +292,7 @@ export function OrganizationChartTab() {
         departmentId={departmentId}
         departmentOptions={departmentOptions}
         chartLevel={chartLevel}
+        showInactive={showInactive}
         onViewChange={setView}
         onDepartmentChange={setDepartmentId}
         onQueryChange={(value) => {
@@ -183,6 +302,7 @@ export function OrganizationChartTab() {
           }
         }}
         onLevelChange={applyChartLevel}
+        onShowInactiveChange={setShowInactive}
       />
 
       {filtered?.isEmpty ? (
@@ -193,16 +313,16 @@ export function OrganizationChartTab() {
 
       <div className="flex min-h-[480px] min-w-0 gap-0">
         {view === "tree" ? (
-          <>
-            <div className="hidden min-w-0 flex-1 flex-col md:flex">
+          isDesktopLayout ? (
+            <div className="flex min-w-0 flex-1 flex-col">
               <OrgChartFlow
                 tree={chartTree}
                 index={index}
                 expandedDepartmentIds={effectiveExpandedDepartments}
                 expandedPoleIds={effectiveExpandedPoles}
-                highlightDepartmentIds={filtered?.highlightDepartmentIds ?? new Set()}
-                highlightPoleIds={filtered?.highlightPoleIds ?? new Set()}
-                highlightMemberIds={filtered?.highlightMemberIds ?? new Set()}
+                highlightDepartmentIds={filtered?.highlightDepartmentIds ?? EMPTY_SET}
+                highlightPoleIds={filtered?.highlightPoleIds ?? EMPTY_SET}
+                highlightMemberIds={filtered?.highlightMemberIds ?? EMPTY_SET}
                 selectedMemberId={selectedMemberId}
                 onToggleDepartment={toggleDepartment}
                 onTogglePole={togglePole}
@@ -211,15 +331,20 @@ export function OrganizationChartTab() {
                 onSelectMember={selectMember}
               />
             </div>
+          ) : (
             <OrgChartMobileAccordion
               tree={chartTree}
               index={index}
-              highlightMemberIds={filtered?.highlightMemberIds ?? new Set()}
+              expandedDepartmentIds={effectiveExpandedDepartments}
+              expandedPoleIds={effectiveExpandedPoles}
+              highlightMemberIds={filtered?.highlightMemberIds ?? EMPTY_SET}
               selectedMemberId={selectedMemberId}
+              onToggleDepartment={toggleDepartment}
+              onTogglePole={togglePole}
               onOpenDepartment={setDepartmentDetailId}
               onSelectMember={selectMember}
             />
-          </>
+          )
         ) : view === "list" ? (
           <OrgChartListTree
             tree={chartTree}
@@ -232,30 +357,17 @@ export function OrganizationChartTab() {
           <OrgChartPeopleTable people={people} index={index} onSelect={selectMember} />
         )}
 
-        <div className="hidden shrink-0 lg:block">
-          <DrawerOrgMemberQuick
-            person={selectedPerson}
-            index={index}
-            open={quickOpen}
-            onOpenChange={setQuickOpen}
-            variant="panel"
-          />
-        </div>
+        {isLargeLayout ? (
+          <div className="hidden shrink-0 lg:block">{quickPanel}</div>
+        ) : null}
       </div>
 
-      <div className="lg:hidden">
-        <DrawerOrgMemberQuick
-          person={selectedPerson}
-          index={index}
-          open={quickOpen}
-          onOpenChange={setQuickOpen}
-          variant="drawer"
-        />
-      </div>
+      {!isLargeLayout ? <div className="lg:hidden">{quickPanel}</div> : null}
 
       <DrawerDepartmentDetail
         open={Boolean(departmentDetailId)}
         departmentId={departmentDetailId}
+        initialDepartment={initialDepartment}
         onOpenChange={(open) => {
           if (!open) setDepartmentDetailId(null);
         }}
@@ -263,7 +375,6 @@ export function OrganizationChartTab() {
         onDeleted={() => setDepartmentDetailId(null)}
         onMissing={() => setDepartmentDetailId(null)}
       />
-
     </div>
   );
 }

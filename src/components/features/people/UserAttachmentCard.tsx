@@ -27,14 +27,12 @@ function UnsetValue({ showAdminHint }: { showAdminHint: boolean }) {
 export function UserAttachmentCard({
   poleLabel,
   departmentLabel,
-  leadUserId,
   scheduleName,
   allowedActions,
   onEditProfile,
 }: {
   poleLabel: string | null;
   departmentLabel: string | null;
-  leadUserId: string | null;
   scheduleName: string | null;
   allowedActions: string[];
   onEditProfile: () => void;
@@ -76,16 +74,6 @@ export function UserAttachmentCard({
           <dt className="text-muted-foreground">{t("people.profile.field.schedule")}</dt>
           <dd className="mt-0.5">
             {scheduleName ?? <UnsetValue showAdminHint={showAdminHint} />}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-muted-foreground">{t("people.profile.field.lead")}</dt>
-          <dd className="mt-0.5">
-            {leadUserId ? (
-              <UserChip userId={leadUserId} variant="name" />
-            ) : (
-              <UnsetValue showAdminHint={showAdminHint} />
-            )}
           </dd>
         </div>
       </dl>

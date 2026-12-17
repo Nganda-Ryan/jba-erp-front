@@ -7,6 +7,7 @@ import {
   patchLeaveRequest,
   postLeaveCancel,
   postLeaveDecision,
+  postLeaveForward,
   postLeaveRequest,
 } from "@/services/leave/leave-requests.service";
 import type { ApiResponse } from "@/types/api-response";
@@ -55,4 +56,10 @@ export async function cancelLeaveRequestAction(
   id: string,
 ): Promise<ApiResponse<LeaveRequestDto>> {
   return handleApi(() => postLeaveCancel(id));
+}
+
+export async function forwardLeaveRequestAction(
+  id: string,
+): Promise<ApiResponse<LeaveRequestDto>> {
+  return handleApi(() => postLeaveForward(id));
 }

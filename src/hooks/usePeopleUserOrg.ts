@@ -16,7 +16,6 @@ export type PeopleUserOrg = {
   poleName: string | null;
   departmentName: string | null;
   scheduleName: string | null;
-  leadUserId: string | null;
   isPending: boolean;
   isForbidden: boolean;
 };
@@ -57,7 +56,6 @@ export function usePeopleUserOrg(user: PeopleUserOrgSource): PeopleUserOrg {
     poleName: pole?.name ?? null,
     departmentName,
     scheduleName,
-    leadUserId: profile?.leadUserId ?? user.org.leadUserId,
     isPending: profileQuery.isPending,
     isForbidden,
   };

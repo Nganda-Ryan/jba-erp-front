@@ -29,7 +29,7 @@ export function DrawerOrgMemberQuick({
 }) {
   if (!person) return null;
 
-  const leadName = resolvePersonName(index, person.leadUserId);
+  const leadName = person.leadName ?? resolvePersonName(index, person.leadUserId);
 
   const body = (
     <>

@@ -684,9 +684,11 @@ export const ResponsiveTable = <T extends object>({
 
   const [searchInput, setSearchInput] = useState(initialSearch);
   const [prevInitialSearch, setPrevInitialSearch] = useState(initialSearch);
+  const [lastNotifiedSearch, setLastNotifiedSearch] = useState(initialSearch);
   if (initialSearch !== prevInitialSearch) {
     setPrevInitialSearch(initialSearch);
     setSearchInput(initialSearch);
+    setLastNotifiedSearch(initialSearch);
   }
   const initialFiltersKey = JSON.stringify(initialSelectedFilters);
   const [selectedFilters, setSelectedFilters] = useState<Record<string, string>>(
@@ -732,13 +734,17 @@ export const ResponsiveTable = <T extends object>({
   }, [selectedFilters]);
 
   // Debounce recherche → callback parent
+  // Skip the initial value (already reflected in URL/props) to avoid a useless
+  // navigation on mount and preserve pagination on deep links.
   useEffect(() => {
     if (!onSearchChangeRef.current) return;
+    if (searchInput === lastNotifiedSearch) return;
     const timer = setTimeout(() => {
+      setLastNotifiedSearch(searchInput);
       onSearchChangeRef.current?.(searchInput);
     }, searchDebounceMs);
     return () => clearTimeout(timer);
-  }, [searchInput, searchDebounceMs]);
+  }, [searchInput, lastNotifiedSearch, searchDebounceMs]);
 
   const toggleExpand = useCallback((key: string, e: React.MouseEvent) => {
     e.stopPropagation();

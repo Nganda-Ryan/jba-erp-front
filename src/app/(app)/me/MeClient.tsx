@@ -175,13 +175,6 @@ export function MeClient() {
               <InfoRow label={t("me.info.department")}>
                 {department?.name ?? t("me.info.unset")}
               </InfoRow>
-              <InfoRow label={t("me.info.lead")}>
-                {me.org.leadUserId ? (
-                  <UserChip userId={me.org.leadUserId} variant="name" />
-                ) : (
-                  t("me.info.unset")
-                )}
-              </InfoRow>
               <InfoRow label={t("me.info.schedule")}>
                 <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
                   <span>{schedule?.name ?? t("me.info.unset")}</span>

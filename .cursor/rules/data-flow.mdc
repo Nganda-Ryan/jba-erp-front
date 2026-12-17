@@ -34,3 +34,4 @@ export async function getDepartments() {
 
 - Un propriétaire de données par domaine. Avant un nouveau hook, vérifier bootstrap, store, cache React Query.
 - Query keys : inclure les params (`page`, `q`, `orderBy`). Ne pas inventer de filtres / tris absents du DTO.
+- Liste paginée : **un hook, un appel**. Libellés (pôle, département, …) dans le DTO de liste ou absents de l’UI — jamais un second fetch pour « décorer » les lignes (`list-single-fetch.mdc`).

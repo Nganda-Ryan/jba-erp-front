@@ -1,9 +1,12 @@
 "use client";
 
-import { createContext, useContext } from "react";
 import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
 
 import { OrgChartFlowCard } from "@/components/features/organization/chart/OrgChartFlowCard";
+import {
+  useOrgChartFlowActions,
+  useOrgChartFlowHoverPathIds,
+} from "@/components/features/organization/chart/org-chart-flow-context";
 import { t } from "@/i18n/t";
 import { ROLE_LABELS } from "@/lib/rbac/roles";
 import { cn } from "@/lib/utils";
@@ -13,27 +16,6 @@ import type {
   PoleNodeData,
   UnassignedNodeData,
 } from "@/lib/org-chart/build-flow-layout";
-
-type OrgChartFlowActions = {
-  hoverPathIds: Set<string> | null;
-  onToggleDepartment: (id: string) => void;
-  onTogglePole: (id: string) => void;
-  onOpenDepartment: (id: string) => void;
-  onOpenPole: (id: string) => void;
-  onSelectMember: (userId: string) => void;
-};
-
-export const OrgChartFlowActionsContext = createContext<OrgChartFlowActions | null>(
-  null,
-);
-
-function useOrgChartFlowActions(): OrgChartFlowActions {
-  const actions = useContext(OrgChartFlowActionsContext);
-  if (!actions) {
-    throw new Error("OrgChartFlowActions manquant");
-  }
-  return actions;
-}
 
 function roleDetail(roles: string[]): string | null {
   if (roles.length === 0) {
@@ -70,7 +52,6 @@ export function DepartmentFlowNode({
       detail={data.headName ? labeledPerson("org.chart.field.head", data.headName) : null}
       highlighted={data.highlighted}
       selected={false}
-      hoverPathIds={actions.hoverPathIds}
       onTitleClick={() => actions.onOpenDepartment(data.departmentId)}
       expand={
         hasChildren
@@ -121,7 +102,6 @@ export function PoleFlowNode({
       detail={data.leadName ? labeledPerson("org.chart.field.lead", data.leadName) : null}
       highlighted={data.highlighted}
       selected={false}
-      hoverPathIds={actions.hoverPathIds}
       onTitleClick={() => actions.onOpenPole(data.poleId)}
       expand={
         hasChildren
@@ -200,7 +180,6 @@ export function MemberFlowNode({
           detail={detailParts.filter(Boolean).join(", ")}
           highlighted={data.highlighted}
           selected={data.selected}
-          hoverPathIds={actions.hoverPathIds}
         />
       </button>
     </div>
@@ -211,13 +190,13 @@ export function UnassignedFlowNode({
   id,
   data,
 }: NodeProps<Node<UnassignedNodeData, "unassigned">>) {
-  const actions = useOrgChartFlowActions();
+  const hoverPathIds = useOrgChartFlowHoverPathIds();
 
   return (
     <div
       className={cn(
         "flex h-[84px] items-center rounded-[14px] border border-dashed border-border bg-card px-4 text-sm font-semibold",
-        actions.hoverPathIds && !actions.hoverPathIds.has(id) && "opacity-40",
+        hoverPathIds && !hoverPathIds.has(id) && "opacity-40",
       )}
       style={{ width: data.width }}
     >

@@ -13,15 +13,20 @@ type MenuFilterContext = {
   assignments: readonly RoleAssignmentSummaryDto[];
   permissionCodes?: readonly string[];
   permissions?: readonly EffectivePermissionLike[];
-  ledUserIds?: readonly string[];
+  isProjectManager?: boolean;
+  isPoleLead?: boolean;
 };
 
 function itemAllowed(item: MenuItem, ctx: MenuFilterContext): boolean {
+  const holderFlags = {
+    isProjectManager: ctx.isProjectManager ?? false,
+    isPoleLead: ctx.isPoleLead ?? false,
+  };
   if (item.requiredTimeTeamAccess) {
     if (
       !canAccessTimeTeamPage(
         ctx.permissions ?? [],
-        ctx.ledUserIds ?? [],
+        holderFlags,
         ctx.assignments,
         ctx.roles,
       )
@@ -32,8 +37,10 @@ function itemAllowed(item: MenuItem, ctx: MenuFilterContext): boolean {
   if (item.requiredPermissionsAny?.length) {
     const codes = ctx.permissionCodes ?? [];
     const catalogOk = hasAnyCatalogPermission(codes, item.requiredPermissionsAny);
-    const leadOk = Boolean(item.allowWhenLead && (ctx.ledUserIds?.length ?? 0) > 0);
-    if (!catalogOk && !leadOk) return false;
+    const holderOk = Boolean(
+      item.allowWhenLead && (holderFlags.isProjectManager || holderFlags.isPoleLead),
+    );
+    if (!catalogOk && !holderOk) return false;
   }
   if (item.requiredAccess?.length) {
     if (!hasAnyRole(ctx.assignments, ctx.roles, item.requiredAccess)) return false;
@@ -53,7 +60,7 @@ export function filterMenuByRoles(
   assignments: readonly RoleAssignmentSummaryDto[] = [],
   options?: Pick<
     MenuFilterContext,
-    "permissionCodes" | "permissions" | "ledUserIds"
+    "permissionCodes" | "permissions" | "isProjectManager" | "isPoleLead"
   >,
 ): MenuItem[] {
   const ctx: MenuFilterContext = {
@@ -61,7 +68,8 @@ export function filterMenuByRoles(
     assignments,
     permissionCodes: options?.permissionCodes,
     permissions: options?.permissions,
-    ledUserIds: options?.ledUserIds,
+    isProjectManager: options?.isProjectManager,
+    isPoleLead: options?.isPoleLead,
   };
   return items
     .map((item) => {

@@ -11,6 +11,7 @@ import {
   cancelRemoteRequestAction,
   createRemoteRequestAction,
   decideRemoteRequestAction,
+  forwardRemoteRequestAction,
   findOneRemoteRequestAction,
 } from "@/actions/remote-requests.actions";
 import { invalidateRequests } from "@/hooks/useRequests";
@@ -53,6 +54,16 @@ export function useRemoteRequestDecide(id: string) {
   return useMutation({
     mutationFn: (body: RemoteDecisionBodyDto) =>
       decideRemoteRequestAction(id, body),
+    onSuccess: (res) => {
+      if (!res.error) invalidateRemoteRequests(queryClient);
+    },
+  });
+}
+
+export function useRemoteRequestForward() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => forwardRemoteRequestAction(id),
     onSuccess: (res) => {
       if (!res.error) invalidateRemoteRequests(queryClient);
     },

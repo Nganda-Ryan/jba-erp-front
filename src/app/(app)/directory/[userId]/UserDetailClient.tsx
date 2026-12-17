@@ -45,10 +45,6 @@ export function UserDetailClient({ userId }: { userId: string }) {
             <dt className="text-muted-foreground">Pôle</dt>
             <dd>{user.org.poleId ?? "-"}</dd>
           </div>
-          <div>
-            <dt className="text-muted-foreground">N+1</dt>
-            <dd>{user.org.leadUserId ?? "-"}</dd>
-          </div>
         </dl>
       </CompactContentLayout>
     </div>

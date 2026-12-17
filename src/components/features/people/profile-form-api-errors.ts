@@ -14,14 +14,12 @@ import type { ApiResponse } from "@/types/api-response";
 
 export type ProfileFormValues = {
   poleId: string | null;
-  leadUserId: string | null;
   scheduleProfileId: string;
 };
 
 function asProfileField(field: string | null): OrgProfileFormField | null {
   if (
     field === "poleId" ||
-    field === "leadUserId" ||
     field === "scheduleProfileId"
   ) {
     return field;

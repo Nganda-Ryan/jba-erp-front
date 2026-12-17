@@ -1,0 +1,22 @@
+---
+description: List screens must use a single API call; never enrich rows with extra fetches
+alwaysApply: true
+---
+
+# Listes — un seul appel
+
+Obligatoire pour tout écran de **liste** (tableau paginé, annuaire, kanban alimenté par une liste API).
+
+- **Un seul fetch** pour afficher les lignes : le hook de liste du domaine (`useUserList`, `useProjectList`, …). Pas de second `useQuery` / action pour résoudre un libellé (pôle, département, statut, nom d’utilisateur, etc.).
+- Si le DTO de liste **ne contient pas** le champ d’affichage, **ne pas l’afficher** (libellé « non renseigné » / colonne absente). Interdit : UUID en attendant un autre appel, `useUser` / `useCompetencyPoleList` par ligne ou pour toute la page, N+1.
+- Filtres de la liste : options **dans la même réponse** (ex. `poles` à côté de `items` + `meta`). Pas d’appel catalogue séparé « pour le tableau ».
+- Fiche détail, drawer, formulaire : hors de cette règle (appels dédiés autorisés).
+
+```tsx
+// ❌ deuxième requête pour le nom du pôle
+const poles = useCompetencyPoleList();
+const name = poleNameById.get(row.org.poleId) ?? row.org.poleId;
+
+// ✅ une liste, champs déjà sur la ligne (sinon unset)
+row.org.poleName ?? t("people.poleUnset")
+```

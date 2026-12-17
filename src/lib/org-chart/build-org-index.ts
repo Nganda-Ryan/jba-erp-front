@@ -1,3 +1,5 @@
+import { normalizeOrgSearch } from "@/lib/org-chart/normalize-search";
+import { ROLE_LABELS } from "@/lib/rbac/roles";
 import type {
   OrgTreeDto,
   OrgTreeMemberDto,
@@ -13,8 +15,18 @@ export type OrgChartPersonIndex = {
   poleId: string | null;
   poleName: string | null;
   leadUserId: string | null;
+  leadName: string | null;
   roles: string[];
+  /** Pre-normalized search haystack (name, email, role codes + labels). */
+  searchText: string;
 };
+
+function memberSearchText(member: OrgTreeMemberDto): string {
+  const roleLabels = member.roles.map((code) => ROLE_LABELS[code] ?? code).join(" ");
+  return normalizeOrgSearch(
+    `${member.fullName} ${member.email} ${member.roles.join(" ")} ${roleLabels}`,
+  );
+}
 
 export function buildOrgIndex(tree: OrgTreeDto): Map<string, OrgChartPersonIndex> {
   const index = new Map<string, OrgChartPersonIndex>();
@@ -25,6 +37,8 @@ export function buildOrgIndex(tree: OrgTreeDto): Map<string, OrgChartPersonIndex
     departmentName: string | null,
     poleId: string | null,
     poleName: string | null,
+    leadUserId: string | null,
+    leadName: string | null,
   ) => {
     index.set(member.userId, {
       userId: member.userId,
@@ -35,21 +49,31 @@ export function buildOrgIndex(tree: OrgTreeDto): Map<string, OrgChartPersonIndex
       departmentName,
       poleId,
       poleName,
-      leadUserId: member.leadUserId,
+      leadUserId,
+      leadName,
       roles: member.roles,
+      searchText: memberSearchText(member),
     });
   };
 
   for (const department of tree.departments) {
     for (const pole of department.poles) {
       for (const member of pole.members) {
-        setMember(member, department.id, department.name, pole.id, pole.name);
+        setMember(
+          member,
+          department.id,
+          department.name,
+          pole.id,
+          pole.name,
+          pole.leadUserId,
+          pole.leadName ?? null,
+        );
       }
     }
   }
 
   for (const member of tree.unassignedMembers) {
-    setMember(member, null, null, null, null);
+    setMember(member, null, null, null, null, null, null);
   }
 
   return index;

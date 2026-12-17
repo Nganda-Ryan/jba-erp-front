@@ -51,6 +51,7 @@ export async function postAbsence(
   };
   if (body.endDate) payload.endDate = body.endDate;
   if (body.userId) payload.userId = body.userId;
+  if (body.projectId) payload.projectId = body.projectId;
   const { data } = await apiPrivate.post<AbsenceDto>(
     "api/v1/absences",
     payload,

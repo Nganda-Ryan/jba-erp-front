@@ -17,7 +17,9 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from "@/components/ui/drawer";
+import { useHasPermission } from "@/hooks/useMyPermissions";
 import { usePermissionCatalog } from "@/hooks/usePermissionCatalog";
+import { CATALOG_PERMISSION } from "@/lib/rbac/catalog-permission-codes";
 import { useRole, useRoleDelete } from "@/hooks/useRoles";
 import { applyApiMutationError } from "@/hooks/useApiMutationError";
 import { t } from "@/i18n/t";
@@ -45,7 +47,8 @@ export function DrawerRoleDetail({
   const router = useRouter();
   const id = roleId ?? "";
   const roleQuery = useRole(id);
-  const catalogQuery = usePermissionCatalog(open);
+  const canReadCatalog = useHasPermission(CATALOG_PERMISSION.rolesRead);
+  const catalogQuery = usePermissionCatalog(open && canReadCatalog);
   const removeRole = useRoleDelete();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const reportedMissingFor = useRef<string | null>(null);
@@ -170,9 +173,11 @@ export function DrawerRoleDetail({
                   />
                 ) : (
                   <p className="text-sm text-muted-foreground">
-                    {catalogQuery.isPending
-                      ? t("admin.roles.permissions.loading")
-                      : t("admin.roles.permissions.loadError")}
+                    {!canReadCatalog
+                      ? t("admin.roles.permissions.forbidden")
+                      : catalogQuery.isPending
+                        ? t("admin.roles.permissions.loading")
+                        : t("admin.roles.permissions.loadError")}
                   </p>
                 )}
               </div>

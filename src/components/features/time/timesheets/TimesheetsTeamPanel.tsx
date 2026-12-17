@@ -46,7 +46,6 @@ import { timesheetStatusLabel } from "@/lib/timesheets/timesheet-status-label";
 import { timesheetTaskStatusLabel } from "@/lib/timesheets/timesheet-task-status-label";
 import { formatShortDate } from "@/lib/utils";
 import {
-  useSessionLedUserIds,
   useSessionRoleAssignments,
   useSessionRoles,
   useSessionUser,
@@ -111,7 +110,6 @@ export function TimesheetsTeamPanel() {
   const session = useSessionUser();
   const roles = useSessionRoles();
   const assignments = useSessionRoleAssignments();
-  const ledUserIds = useSessionLedUserIds();
 
   const teamView = parseTeamView(searchParams.get("tsView"));
   const today = todayBusinessDateInTimeZone(session?.timezone ?? "UTC");
@@ -199,14 +197,6 @@ export function TimesheetsTeamPanel() {
   const validateWeek = useTimesheetValidateWeek();
   const clientValidate = useTimesheetClientValidate();
   const runChecks = useTimesheetDailyChecksRun();
-
-  const userOptions: Option[] = useMemo(() => {
-    const options: Option[] = [{ value: "", label: t("timesheets.userAll") }];
-    for (const id of ledUserIds) {
-      options.push({ value: id, label: id });
-    }
-    return options;
-  }, [ledUserIds]);
 
   const projectOptions: Option[] = [
     { value: "", label: t("timesheets.projectAll") },
@@ -417,38 +407,10 @@ export function TimesheetsTeamPanel() {
           onChange={(value) => patchParams({ projectId: value || null })}
         />
       </div>
-      {ledUserIds.length > 0 ? (
-        <div className="flex w-44 flex-col gap-1">
-          <Label className="text-xs font-medium text-muted-foreground">
-            {t("timesheets.userFilter")}
-          </Label>
-          <Combobox
-            options={userOptions}
-            value={userFilter}
-            placeholder={t("timesheets.userAll")}
-            className="h-8 w-full"
-            onChange={(value) => patchParams({ userId: value || null })}
-          />
-        </div>
-      ) : null}
     </div>
   );
 
-  const monitoringFilterBar =
-    ledUserIds.length > 0 ? (
-      <div className="flex w-44 flex-col gap-1">
-        <Label className="text-xs font-medium text-muted-foreground">
-          {t("timesheets.userFilter")}
-        </Label>
-        <Combobox
-          options={userOptions}
-          value={userFilter}
-          placeholder={t("timesheets.userAll")}
-          className="h-8 w-full"
-          onChange={(value) => patchParams({ userId: value || null })}
-        />
-      </div>
-    ) : null;
+  const monitoringFilterBar = null;
 
   if (!navItems.length) {
     return (

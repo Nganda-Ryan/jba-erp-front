@@ -17,6 +17,11 @@ export type LeaveRequestDto = {
   decidedAt: string | null;
   createdAt: string;
   updatedAt: string;
+  projectId?: string | null;
+  assignedToUserId?: string;
+  assignmentLevel?: "PM" | "POLE";
+  canDecide?: boolean;
+  canForward?: boolean;
 };
 
 export type LeaveRequestListQueryDto = {
@@ -34,7 +39,8 @@ export type CreateLeaveRequestBodyDto = {
   startDate: string;
   endDate: string;
   userId?: string;
-  /** Motif de dérogation au préavis (N+1 / ASS_ADMIN / GERANT). */
+  projectId?: string;
+  /** Motif de dérogation au préavis (ASS_ADMIN / GERANT). */
   noticeOverrideReason?: string;
 };
 

@@ -1,17 +1,23 @@
 import type { PaginationMetaDto } from "@/types/dto/users/users.dto";
 import type { ProjectGateTypeDto } from "@/types/dto/projects/project-gates.dto";
-import type { ProjectTypeDto } from "@/types/dto/projects/projects.dto";
+import type { ProjectPhaseDto, ProjectTypeDto } from "@/types/dto/projects/projects.dto";
 
-export type ProjectGateTemplateGateDto = {
-  gateType: ProjectGateTypeDto;
-  requiredDocuments: string[];
+export type ProjectGateTemplatePhaseGateDto = {
+  id: string;
+  name: string;
+  systemCode: ProjectGateTypeDto | null;
+};
+
+export type ProjectGateTemplatePhaseDto = {
+  phase: ProjectPhaseDto;
+  gates: ProjectGateTemplatePhaseGateDto[];
 };
 
 export type ProjectGateTemplateDto = {
   id: string;
   name: string;
   projectType: ProjectTypeDto;
-  gates: ProjectGateTemplateGateDto[];
+  phases: ProjectGateTemplatePhaseDto[];
   createdAt: string;
   updatedAt: string;
 };
@@ -32,11 +38,11 @@ export type ProjectGateTemplateListResponseDto = {
 export type CreateProjectGateTemplateBodyDto = {
   name: string;
   projectType: ProjectTypeDto;
-  gates: ProjectGateTemplateGateDto[];
+  phases: Array<{ phase: ProjectPhaseDto; gateIds: string[] }>;
 };
 
 export type PatchProjectGateTemplateBodyDto = {
   name?: string;
   projectType?: ProjectTypeDto;
-  gates?: ProjectGateTemplateGateDto[];
+  phases?: Array<{ phase: ProjectPhaseDto; gateIds: string[] }>;
 };

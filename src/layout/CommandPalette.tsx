@@ -18,7 +18,7 @@ import { flattenMenuItems } from "@/lib/layout/menu-groups";
 import { useMyPermissions } from "@/hooks/useMyPermissions";
 import { filterMenuByRoles } from "@/lib/rbac/filter-menu-by-roles";
 import {
-  useSessionLedUserIds,
+  useSessionRequestHolderFlags,
   useSessionRoleAssignments,
   useSessionRoles,
 } from "@/store/sessionUserStore";
@@ -27,7 +27,7 @@ export default function CommandPalette() {
   const router = useRouter();
   const roles = useSessionRoles();
   const roleAssignments = useSessionRoleAssignments();
-  const ledUserIds = useSessionLedUserIds();
+  const holderFlags = useSessionRequestHolderFlags();
   const permissionsQuery = useMyPermissions();
   const permissions = useMemo(
     () =>
@@ -47,15 +47,15 @@ export default function CommandPalette() {
       filterMenuByRoles(buildAppMenuConfig(), roles, roleAssignments, {
         permissionCodes,
         permissions,
-        ledUserIds,
+        isProjectManager: holderFlags.isProjectManager,
+        isPoleLead: holderFlags.isPoleLead,
       }),
     ).filter((item) => {
       if (seen.has(item.href)) return false;
       seen.add(item.href);
       return true;
     });
-  }, [ledUserIds, permissionCodes, permissions, roleAssignments, roles]);
-
+  }, [holderFlags, permissionCodes, permissions, roleAssignments, roles]);
   return (
     <CommandDialog
       open={open}

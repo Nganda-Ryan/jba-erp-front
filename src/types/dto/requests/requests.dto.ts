@@ -34,8 +34,12 @@ type RequestBaseDto = {
   decidedAt: string | null;
   createdAt: string;
   updatedAt: string;
+  projectId?: string | null;
+  assignedToUserId?: string;
+  assignmentLevel?: "PM" | "POLE";
   /** Team list: server-computed approve/reject for this row. */
   canDecide?: boolean;
+  canForward?: boolean;
 };
 
 /** Union discriminée : le type détermine les statuts possibles de la demande. */
@@ -51,6 +55,7 @@ export type RequestDto =
   | (RequestBaseDto & {
       type: "ABSENCE";
       status: RequestAbsenceStatusDto;
+      hasJustificationAttached?: boolean;
     });
 
 export type RequestListMode = "self" | "team";

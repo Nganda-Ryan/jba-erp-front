@@ -27,9 +27,9 @@ export function DetailCard({
         className,
       )}
     >
-      <header className="flex items-center gap-2.5 border-b border-border bg-muted px-4 py-3">
+      <header className="flex items-center gap-2.5 border-b border-border bg-muted px-4 py-2">
         {Icon ? (
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-background text-muted-foreground shadow-sm ring-1 ring-border/80">
+          <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-background text-muted-foreground shadow-sm ring-1 ring-border/80">
             <Icon className="size-4" aria-hidden />
           </span>
         ) : null}
@@ -40,9 +40,9 @@ export function DetailCard({
       </header>
 
       {contentLayout === "list" ? (
-        <div className="p-3">{children}</div>
+        <div className="p-2">{children}</div>
       ) : (
-        <div className="p-3">
+        <div className="p-2">
           <div
             className={cn(
               "rounded-lg border border-border/70 bg-muted/20 px-3",
@@ -75,7 +75,7 @@ export function DetailFieldRow({
   className?: string;
 }) {
   return (
-    <div className={cn("flex items-start gap-3 py-2.5", className)}>
+    <div className={cn("flex items-start gap-2 py-2", className)}>
       <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md bg-muted/40 text-muted-foreground ring-1 ring-border/60">
         <Icon className="size-3.5" aria-hidden />
       </span>

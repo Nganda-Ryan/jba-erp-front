@@ -11,19 +11,16 @@ export type RoleAssignmentSummaryDto = {
 
 export type OrgProfileDto = {
   poleId: string | null;
-  leadUserId: string | null;
+  poleName: string | null;
   scheduleProfileId: string | null;
   remoteSuspendedUntil: string | null;
   /** Présent quand l’API expose la fin d’intégration (ERP-5 / ERP-4). */
   onboardingCompletedAt?: string | null;
 };
 
-export type LedUserDto = {
-  userId: string;
-  firstName: string;
-  lastName: string;
-  fullName: string;
-  email: string;
+export type UserListPoleOptionDto = {
+  id: string;
+  name: string;
 };
 
 export type UserResponseDto = {
@@ -35,9 +32,8 @@ export type UserResponseDto = {
   gender: "F" | "M" | null;
   timezone: string | null;
   isActive: boolean;
-  isLead: boolean;
-  ledUserIds: string[];
-  ledUsers?: LedUserDto[];
+  isProjectManager: boolean;
+  isPoleLead: boolean;
   roles: string[];
   roleAssignments: RoleAssignmentSummaryDto[];
   org: OrgProfileDto;
@@ -69,7 +65,6 @@ export type TelegramLinkStatusDto = {
 export type OrgMemberProfileDto = {
   userId: string;
   poleId: string | null;
-  leadUserId: string | null;
   scheduleProfileId: string;
   remoteSuspendedUntil: string | null;
   onboardingCompletedAt: string | null;
@@ -97,6 +92,7 @@ export type UserListQueryDto = {
 export type UserListResponseDto = {
   items: UserResponseDto[];
   meta: PaginationMetaDto;
+  poles: UserListPoleOptionDto[];
 };
 
 export type CreateUserBodyDto = {
@@ -107,7 +103,6 @@ export type CreateUserBodyDto = {
   timezone?: string | null;
   roleCodes: string[];
   poleId: string | null;
-  leadUserId: string | null;
   scheduleProfileId: string;
 };
 
@@ -118,7 +113,6 @@ export type PatchUserBodyDto = {
   gender?: "F" | "M" | null;
   timezone?: string | null;
   poleId?: string | null;
-  leadUserId?: string | null;
 };
 
 export type PatchUserStatusBodyDto = {

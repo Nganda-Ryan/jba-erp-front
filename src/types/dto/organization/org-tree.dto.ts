@@ -5,7 +5,6 @@ export type OrgTreeMemberDto = {
   fullName: string;
   email: string;
   isActive: boolean;
-  leadUserId: string | null;
   roles: string[];
 };
 
@@ -14,6 +13,7 @@ export type OrgTreePoleDto = {
   code: string;
   name: string;
   leadUserId: string | null;
+  leadName: string | null;
   members: OrgTreeMemberDto[];
 };
 
@@ -22,6 +22,7 @@ export type OrgTreeDepartmentDto = {
   code: string;
   name: string;
   headUserId: string | null;
+  headName: string | null;
   poles: OrgTreePoleDto[];
 };
 

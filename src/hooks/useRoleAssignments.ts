@@ -43,6 +43,7 @@ export function useRoleAssignmentCreate(userId: string) {
       if (!res.error) {
         await queryClient.invalidateQueries({ queryKey: ["role-assignments", userId] });
         await queryClient.invalidateQueries({ queryKey: ["users"] });
+        await queryClient.invalidateQueries({ queryKey: ["org-tree"] });
         await invalidateAuthSession(queryClient);
       }
     },
@@ -58,6 +59,7 @@ export function useRoleAssignmentUpdate(userId: string) {
       if (!res.error) {
         await queryClient.invalidateQueries({ queryKey: ["role-assignments", userId] });
         await queryClient.invalidateQueries({ queryKey: ["users"] });
+        await queryClient.invalidateQueries({ queryKey: ["org-tree"] });
         await invalidateAuthSession(queryClient);
       }
     },
@@ -72,6 +74,7 @@ export function useRoleAssignmentDelete(userId: string) {
       if (!res.error) {
         await queryClient.invalidateQueries({ queryKey: ["role-assignments", userId] });
         await queryClient.invalidateQueries({ queryKey: ["users"] });
+        await queryClient.invalidateQueries({ queryKey: ["org-tree"] });
         await invalidateAuthSession(queryClient);
       }
     },

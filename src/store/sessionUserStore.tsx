@@ -4,6 +4,7 @@ import {
   createContext,
   useContext,
   useLayoutEffect,
+  useMemo,
   useState,
   type ReactNode,
 } from "react";
@@ -14,7 +15,6 @@ import type { SessionUser } from "@/types/authTypes";
 /** Stable fallbacks — never inline `?? []` in hooks or deps churn every render. */
 const EMPTY_ROLES: string[] = [];
 const EMPTY_ROLE_ASSIGNMENTS: RoleAssignmentSummaryDto[] = [];
-const EMPTY_LED_USER_IDS: string[] = [];
 
 const SessionUserContext = createContext<SessionUser | null>(null);
 const SessionUserDispatchContext = createContext<
@@ -31,8 +31,8 @@ function toSessionUser(user: MeResponseDto): SessionUser {
     gender: user.gender,
     timezone: user.timezone,
     isActive: user.isActive,
-    isLead: user.isLead,
-    ledUserIds: user.ledUserIds,
+    isProjectManager: user.isProjectManager,
+    isPoleLead: user.isPoleLead,
     roles: user.roles,
     roleAssignments: user.roleAssignments,
     org: user.org,
@@ -81,6 +81,12 @@ export function useSessionRoleAssignments() {
   return useContext(SessionUserContext)?.roleAssignments ?? EMPTY_ROLE_ASSIGNMENTS;
 }
 
-export function useSessionLedUserIds(): string[] {
-  return useContext(SessionUserContext)?.ledUserIds ?? EMPTY_LED_USER_IDS;
+export function useSessionRequestHolderFlags() {
+  const user = useContext(SessionUserContext);
+  const isProjectManager = user?.isProjectManager ?? false;
+  const isPoleLead = user?.isPoleLead ?? false;
+  return useMemo(
+    () => ({ isProjectManager, isPoleLead }),
+    [isProjectManager, isPoleLead],
+  );
 }

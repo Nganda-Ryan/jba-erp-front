@@ -8,7 +8,7 @@ import {
 } from "@animateicons/react/lucide";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 
 import { buildAppMenuConfig } from "@/config/menus/app-menu.config";
 import type { MenuItem } from "@/config/menus/types";
@@ -19,25 +19,18 @@ import {
   isLeafActive,
   isMenuItemActive,
 } from "@/lib/layout/menu-groups";
+import { useIsHydrated } from "@/hooks/useIsHydrated";
 import { useMyPermissions } from "@/hooks/useMyPermissions";
 import type { EffectivePermissionLike } from "@/lib/permissions/effective-permission";
 import { filterMenuByRoles } from "@/lib/rbac/filter-menu-by-roles";
 import { cn } from "@/lib/utils";
 import {
-  useSessionLedUserIds,
+  useSessionRequestHolderFlags,
   useSessionRoleAssignments,
   useSessionRoles,
 } from "@/store/sessionUserStore";
 
 const EMPTY_PERMISSIONS: EffectivePermissionLike[] = [];
-
-/** Keeps the same array reference when `toOpen` is already covered by `prev`. */
-function mergeOpenParentHrefs(prev: string[], toOpen: string[]): string[] {
-  if (toOpen.length === 0) return prev;
-  const known = new Set(prev);
-  if (toOpen.every((href) => known.has(href))) return prev;
-  return Array.from(new Set([...prev, ...toOpen]));
-}
 
 function NavLink({
   item,
@@ -128,11 +121,8 @@ export default function AppSidebar() {
   const pathname = usePathname();
   const roles = useSessionRoles();
   const roleAssignments = useSessionRoleAssignments();
-  const ledUserIds = useSessionLedUserIds();
-  const [sidebarReady, setSidebarReady] = useState(false);
-  useEffect(() => {
-    setSidebarReady(true);
-  }, []);
+  const holderFlags = useSessionRequestHolderFlags();
+  const sidebarReady = useIsHydrated();
 
   const permissionsQuery = useMyPermissions();
   const permissions = useMemo(() => {
@@ -151,9 +141,10 @@ export default function AppSidebar() {
       filterMenuByRoles(buildAppMenuConfig(), roles, roleAssignments, {
         permissionCodes,
         permissions,
-        ledUserIds,
+        isProjectManager: holderFlags.isProjectManager,
+        isPoleLead: holderFlags.isPoleLead,
       }),
-    [ledUserIds, permissionCodes, permissions, roleAssignments, roles],
+    [holderFlags, permissionCodes, permissions, roleAssignments, roles],
   );
   const groups = useMemo(() => groupMenuItems(items), [items]);
   const leafHrefs = useMemo(
@@ -161,8 +152,11 @@ export default function AppSidebar() {
     [items],
   );
   const collapsed = !isExpanded;
-  const [openParents, setOpenParents] = useState<string[]>([]);
-  const collapseHover = useIconHover();
+  const [closedSnapshot, setClosedSnapshot] = useState<{
+    routeKey: string;
+    hrefs: Set<string>;
+  }>(() => ({ routeKey: "", hrefs: new Set() }));
+  const [extraOpenParents, setExtraOpenParents] = useState(() => new Set<string>());
 
   const activeParentHrefs = useMemo(
     () =>
@@ -175,9 +169,48 @@ export default function AppSidebar() {
     [items, leafHrefs, pathname],
   );
 
-  useEffect(() => {
-    setOpenParents((prev) => mergeOpenParentHrefs(prev, activeParentHrefs));
-  }, [activeParentHrefs]);
+  const activeParentKey = useMemo(
+    () => activeParentHrefs.slice().sort().join("\0"),
+    [activeParentHrefs],
+  );
+
+  const closedParents = useMemo(() => {
+    if (closedSnapshot.routeKey !== activeParentKey) return new Set<string>();
+    return closedSnapshot.hrefs;
+  }, [activeParentKey, closedSnapshot]);
+
+  const openParentHrefs = useMemo(() => {
+    const open = new Set(extraOpenParents);
+    for (const href of activeParentHrefs) {
+      if (!closedParents.has(href)) open.add(href);
+    }
+    return open;
+  }, [activeParentHrefs, closedParents, extraOpenParents]);
+
+  function toggleParentOpen(href: string) {
+    if (openParentHrefs.has(href)) {
+      if (activeParentHrefs.includes(href)) {
+        setClosedSnapshot({
+          routeKey: activeParentKey,
+          hrefs: new Set(closedParents).add(href),
+        });
+      }
+      setExtraOpenParents((prev) => {
+        if (!prev.has(href)) return prev;
+        const next = new Set(prev);
+        next.delete(href);
+        return next;
+      });
+      return;
+    }
+    if (closedParents.has(href)) {
+      setClosedSnapshot({
+        routeKey: activeParentKey,
+        hrefs: new Set([...closedParents].filter((item) => item !== href)),
+      });
+    }
+    setExtraOpenParents((prev) => new Set(prev).add(href));
+  }
 
   return (
     <aside
@@ -223,7 +256,7 @@ export default function AppSidebar() {
                 const active =
                   sidebarReady && isMenuItemActive(pathname, item, leafHrefs);
                 const hasChildren = Boolean(item.children?.length);
-                const childrenOpen = openParents.includes(item.href);
+                const childrenOpen = openParentHrefs.has(item.href);
 
                 return (
                   <li key={item.href}>
@@ -241,13 +274,7 @@ export default function AppSidebar() {
                           open={childrenOpen}
                           label={item.label}
                           collapsed={collapsed}
-                          onToggle={() =>
-                            setOpenParents((prev) =>
-                              prev.includes(item.href)
-                                ? prev.filter((href) => href !== item.href)
-                                : [...prev, item.href],
-                            )
-                          }
+                          onToggle={() => toggleParentOpen(item.href)}
                         />
                       ) : null}
                     </div>
@@ -282,45 +309,51 @@ export default function AppSidebar() {
         ))}
       </nav>
 
-      <div
-        className={cn(
-          "mt-auto hidden border-t border-white/10 p-2 lg:block",
-          collapsed && "lg:px-1",
-        )}
-      >
-        <button
-          type="button"
-          {...collapseHover.triggerProps}
-          onClick={toggleSidebar}
-          className={cn(
-            "flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-sm text-white/80 hover:bg-white/10 hover:text-white",
-            "focus-visible:ring-2 focus-visible:ring-jba-orange focus-visible:outline-none",
-            collapsed && "lg:justify-center lg:px-0",
-          )}
-          aria-label={isExpanded ? "Réduire le menu" : "Étendre le menu"}
-          aria-pressed={collapsed}
-        >
-          {isExpanded ? (
-            <PanelLeftCloseIcon
-              ref={collapseHover.ref}
-              size={18}
-              className="shrink-0"
-              aria-hidden
-            />
-          ) : (
-            <PanelLeftOpenIcon
-              ref={collapseHover.ref}
-              size={18}
-              className="shrink-0"
-              aria-hidden
-            />
-          )}
-          <span className={cn(collapsed && "lg:hidden")}>
-            {isExpanded ? "Réduire le menu" : "Étendre le menu"}
-          </span>
-        </button>
-      </div>
+      <SidebarCollapseButton
+        collapsed={collapsed}
+        isExpanded={isExpanded}
+        onToggle={toggleSidebar}
+      />
     </aside>
+  );
+}
+
+function SidebarCollapseButton({
+  collapsed,
+  isExpanded,
+  onToggle,
+}: {
+  collapsed: boolean;
+  isExpanded: boolean;
+  onToggle: () => void;
+}) {
+  const { ref, triggerProps } = useIconHover();
+  const label = isExpanded ? "Réduire le menu" : "Étendre le menu";
+  const Icon = isExpanded ? PanelLeftCloseIcon : PanelLeftOpenIcon;
+
+  return (
+    <div
+      className={cn(
+        "mt-auto hidden border-t border-white/10 p-2 lg:block",
+        collapsed && "lg:px-1",
+      )}
+    >
+      <button
+        type="button"
+        {...triggerProps}
+        onClick={onToggle}
+        className={cn(
+          "flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-sm text-white/80 hover:bg-white/10 hover:text-white",
+          "focus-visible:ring-2 focus-visible:ring-jba-orange focus-visible:outline-none",
+          collapsed && "lg:justify-center lg:px-0",
+        )}
+        aria-label={label}
+        aria-pressed={collapsed}
+      >
+        <Icon ref={ref} size={18} className="shrink-0" aria-hidden />
+        <span className={cn(collapsed && "lg:hidden")}>{label}</span>
+      </button>
+    </div>
   );
 }
 

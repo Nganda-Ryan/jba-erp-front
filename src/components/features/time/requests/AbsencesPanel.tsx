@@ -22,10 +22,7 @@ import { getApiErrorMessage } from "@/lib/api/api-error-message";
 import { canDeclareAbsenceForOthers } from "@/lib/absence/absence-actions";
 import { toAbsenceDomainStatus } from "@/lib/absence/status";
 import { formatBusinessDateTime, formatPeriod } from "@/lib/time";
-import {
-  useSessionLedUserIds,
-  useSessionUser,
-} from "@/store/sessionUserStore";
+import { useSessionUser } from "@/store/sessionUserStore";
 import type { AbsenceDto } from "@/types/dto/absence/absences.dto";
 
 type Mode = "self" | "team";
@@ -50,11 +47,7 @@ export function AbsencesPanel({ mode }: { mode: Mode }) {
   const [formOpen, setFormOpen] = useState(false);
   const [detailId, setDetailId] = useState<string | null>(null);
 
-  const ledUserIds = useSessionLedUserIds();
-  const canCreateForOthers = canDeclareAbsenceForOthers(
-    ledUserIds,
-    permissions,
-  );
+  const canCreateForOthers = canDeclareAbsenceForOthers(permissions);
   const timezone = session?.timezone ?? "UTC";
 
   const schedules = useScheduleProfiles();

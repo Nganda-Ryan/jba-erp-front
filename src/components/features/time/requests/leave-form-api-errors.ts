@@ -10,6 +10,7 @@ import type { ApiResponse } from "@/types/api-response";
 type LeaveFormValues = {
   startDate: string;
   endDate: string;
+  projectId?: string;
 };
 
 function validationReason(details: unknown): string | null {
@@ -52,6 +53,11 @@ export function applyLeaveFormApiErrors(
     const reason = validationReason(res.details);
     if (reason === "PAST_DATE") {
       setError("startDate", { message: t("leave.form.startNotPast") });
+      if (toastId !== undefined) toast.dismiss(toastId);
+      return true;
+    }
+    if (reason === "PROJECT_REQUIRED") {
+      setError("projectId", { message: t("leave.form.projectRequired") });
       if (toastId !== undefined) toast.dismiss(toastId);
       return true;
     }

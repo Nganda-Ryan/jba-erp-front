@@ -18,7 +18,7 @@ import {
   type TimeTeamAccessSnapshot,
 } from "@/lib/requests/team-requests-access";
 import {
-  useSessionLedUserIds,
+  useSessionRequestHolderFlags,
   useSessionRoleAssignments,
   useSessionRoles,
 } from "@/store/sessionUserStore";
@@ -38,7 +38,7 @@ type TimeTeamClientProps = {
 
 export function TimeTeamClient({ access }: TimeTeamClientProps) {
   const searchParams = useSearchParams();
-  const sessionLedUserIds = useSessionLedUserIds();
+  const sessionHolder = useSessionRequestHolderFlags();
   const sessionRoles = useSessionRoles();
   const sessionAssignments = useSessionRoleAssignments();
   const hydrated = useIsHydrated();
@@ -55,8 +55,10 @@ export function TimeTeamClient({ access }: TimeTeamClientProps) {
     }
     return access.permissions;
   }, [access.permissions, permissionsPending, permissionsQuery.data]);
-  const ledUserIds =
-    sessionLedUserIds.length > 0 ? sessionLedUserIds : access.ledUserIds;
+  const holderFlags = {
+    isProjectManager: sessionHolder.isProjectManager || access.isProjectManager,
+    isPoleLead: sessionHolder.isPoleLead || access.isPoleLead,
+  };
   const roles = sessionRoles.length > 0 ? sessionRoles : access.roles;
   const assignments =
     sessionAssignments.length > 0 ? sessionAssignments : access.assignments;
@@ -81,8 +83,8 @@ export function TimeTeamClient({ access }: TimeTeamClientProps) {
         icon: Inbox,
         title: "Demandes à décider",
         description:
-          "Congés, absences et télétravail de vos N-1. Validation N+1 ou droit catalogue.",
-        show: canAccessTeamRequests(permissions, ledUserIds),
+          "Congés, absences et télétravail assignés au chef de projet, puis au lead de pôle.",
+        show: canAccessTeamRequests(permissions, holderFlags),
       },
       {
         id: "timesheets" as const,
@@ -95,7 +97,7 @@ export function TimeTeamClient({ access }: TimeTeamClientProps) {
         show: canAccessTeamTimesheetsTab(assignments, roles),
       },
     ].filter((tab) => tab.show),
-    [assignments, ledUserIds, permissions, roles],
+    [assignments, holderFlags, permissions, roles],
   );
 
   const requested = normalizeTeamTab(searchParams.get("tab"));

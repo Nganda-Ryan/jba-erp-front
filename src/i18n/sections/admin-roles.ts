@@ -63,6 +63,8 @@ export const adminRolesMessages = {
   "admin.roles.permissions.empty": "Aucune permission ne correspond.",
   "admin.roles.permissions.loading": "Chargement du catalogue…",
   "admin.roles.permissions.loadError": "Catalogue des permissions indisponible.",
+  "admin.roles.permissions.forbidden":
+    "Le catalogue des permissions n’est visible qu’avec le droit de lecture des rôles.",
   "admin.roles.permissions.salaryHelp":
     "Réservée aux rôles SYS_ADMIN, Gérant ou DAF.",
   "admin.roles.permissions.moduleAll": "Tout",

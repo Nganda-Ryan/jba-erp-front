@@ -9,13 +9,13 @@ export type SessionUser = {
   gender?: "F" | "M" | null;
   timezone: string | null;
   isActive: boolean;
-  isLead: boolean;
-  ledUserIds: string[];
+  isProjectManager: boolean;
+  isPoleLead: boolean;
   roles: string[];
   roleAssignments: RoleAssignmentSummaryDto[];
   org: {
     poleId: string | null;
-    leadUserId: string | null;
+    poleName: string | null;
     scheduleProfileId: string | null;
     remoteSuspendedUntil: string | null;
     onboardingCompletedAt?: string | null;

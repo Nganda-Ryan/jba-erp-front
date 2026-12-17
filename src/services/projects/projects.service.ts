@@ -31,6 +31,7 @@ export async function getProjects(
       healthStatus: query?.healthStatus,
       pmUserId: query?.pmUserId,
       clientId: query?.clientId,
+      mine: query?.mine ? "true" : undefined,
     },
   });
   return data;

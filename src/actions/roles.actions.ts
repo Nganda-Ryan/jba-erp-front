@@ -23,11 +23,17 @@ async function assertRoleWrite() {
 }
 
 export async function findAllRolesAction(): Promise<ApiResponse<RoleListItemDto[]>> {
-  return handleApi(() => getRoles());
+  return handleApi(async () => {
+    await requireCatalogPermissionForAction(CATALOG_PERMISSION.rolesRead);
+    return getRoles();
+  });
 }
 
 export async function findOneRoleAction(id: string): Promise<ApiResponse<RoleDto>> {
-  return handleApi(() => getRole(id));
+  return handleApi(async () => {
+    await requireCatalogPermissionForAction(CATALOG_PERMISSION.rolesRead);
+    return getRole(id);
+  });
 }
 
 export async function createRoleAction(

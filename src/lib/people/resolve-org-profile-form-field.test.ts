@@ -5,14 +5,14 @@ import { ErrorCode } from "@/lib/constants/error-codes.enum";
 import { resolveOrgProfileFormField } from "./resolve-org-profile-form-field";
 
 describe("resolveOrgProfileFormField", () => {
-  it("mappe USER_1111 vers leadUserId via details", () => {
+  it("mappe USER_1111 vers poleId via details", () => {
     const field = resolveOrgProfileFormField({
       error: true,
       code: ErrorCode.INVALID_ORG_RELATION,
       detail: null,
       data: null,
-      details: { leadUserId: "x" },
+      details: { field: "poleId" },
     });
-    assert.equal(field, "leadUserId");
+    assert.equal(field, "poleId");
   });
 });

@@ -57,6 +57,7 @@ import {
 } from "@/lib/projects/project-format";
 import { LEGACY_PROJECT_FILE_NAME_LABEL_KEYS } from "@/lib/storage/attachment-entity-types";
 import {
+  ATTACHMENT_ENTITY_TYPE_PROJECT_PHASE_GATE,
   PROJECT_GATE_ATTACHMENT_ENTITY_TYPES,
   projectGateAttachmentEntityType,
 } from "@/lib/storage/attachment-entity-types";
@@ -770,6 +771,42 @@ function PhasePathGateDetail({
                 }
               }}
             />
+            {(activeRequirements.phaseGates ?? [])
+              .filter((gate) => gate.systemCode == null)
+              .map((gate) => (
+                <div
+                  key={gate.id}
+                  className="flex items-center justify-between gap-2 rounded-lg border border-border px-3 py-2"
+                >
+                  <span className="text-sm">{gate.name}</span>
+                  {gate.satisfied ? (
+                    <span className="text-xs text-muted-foreground">
+                      {t("projects.phasePath.phaseGateReady")}
+                    </span>
+                  ) : canWrite && !activeRequirements.isPastTarget ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() =>
+                        onRequestUpload({
+                          entityType: ATTACHMENT_ENTITY_TYPE_PROJECT_PHASE_GATE,
+                          entityId: gate.id,
+                          entityTypesWithoutDocumentType: [
+                            ATTACHMENT_ENTITY_TYPE_PROJECT_PHASE_GATE,
+                          ],
+                          allowCustomFileName: false,
+                          fileNameOverride: gate.name,
+                          ariaLabel: "projects.phasePath.attachPhaseGateAria",
+                        })
+                      }
+                    >
+                      <Paperclip size={16} aria-hidden />
+                      {t("projects.phasePath.attachPhaseGate")}
+                    </Button>
+                  ) : null}
+                </div>
+              ))}
             {!advanceTargetPhase && !activeRequirements.isPastTarget ? (
               <p className="text-xs text-muted-foreground">
                 {t("projects.phasePath.lastPhase")}

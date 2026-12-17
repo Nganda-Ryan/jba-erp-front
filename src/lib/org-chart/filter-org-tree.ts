@@ -16,9 +16,16 @@ function resolveName(
   return index.get(userId)?.fullName ?? "";
 }
 
-function memberHaystack(member: OrgTreeMemberDto): string {
+function memberSearchText(
+  member: OrgTreeMemberDto,
+  index?: Map<string, OrgChartPersonIndex>,
+): string {
+  const cached = index?.get(member.userId)?.searchText;
+  if (cached !== undefined) return cached;
   const roleLabels = member.roles.map((code) => ROLE_LABELS[code] ?? code).join(" ");
-  return `${member.fullName} ${member.email} ${member.roles.join(" ")} ${roleLabels}`;
+  return normalizeOrgSearch(
+    `${member.fullName} ${member.email} ${member.roles.join(" ")} ${roleLabels}`,
+  );
 }
 
 export type OrgTreeFilterResult = {
@@ -32,31 +39,37 @@ export type OrgTreeFilterResult = {
   isEmpty: boolean;
 };
 
-function memberMatches(member: OrgTreeMemberDto, needle: string, showInactive: boolean) {
+function memberMatches(
+  member: OrgTreeMemberDto,
+  needle: string,
+  showInactive: boolean,
+  index?: Map<string, OrgChartPersonIndex>,
+) {
   if (!showInactive && !member.isActive) return false;
   if (!needle) return true;
-  return normalizeOrgSearch(memberHaystack(member)).includes(needle);
+  return memberSearchText(member, index).includes(needle);
 }
 
 function poleMatches(
   pole: OrgTreePoleDto,
   needle: string,
   showInactive: boolean,
-  index?: Map<string, OrgChartPersonIndex>,
+  index: Map<string, OrgChartPersonIndex> | undefined,
+  departmentHit: boolean,
 ): { poleHit: boolean; members: OrgTreeMemberDto[] } {
-  const leadName = resolveName(index, pole.leadUserId);
+  const leadName = pole.leadName ?? resolveName(index, pole.leadUserId);
   const poleHit =
     needle.length === 0 ||
     normalizeOrgSearch(`${pole.name} ${pole.code} ${leadName}`).includes(needle);
+  const includeAllMembers = needle.length === 0 || poleHit || departmentHit;
   const members = pole.members.filter((member) => {
     if (!showInactive && !member.isActive) return false;
-    if (!needle) return true;
-    return poleHit || memberMatches(member, needle, showInactive);
+    if (includeAllMembers) return true;
+    return memberMatches(member, needle, showInactive, index);
   });
-  const hasMembers = members.length > 0;
   if (!needle) return { poleHit: true, members };
-  if (poleHit) return { poleHit: true, members: pole.members.filter((m) => showInactive || m.isActive) };
-  if (hasMembers) return { poleHit: false, members };
+  if (poleHit || departmentHit) return { poleHit, members };
+  if (members.length > 0) return { poleHit: false, members };
   return { poleHit: false, members: [] };
 }
 
@@ -72,7 +85,7 @@ function departmentMatches(
   highlightPoleIds: string[];
   highlightMemberIds: string[];
 } {
-  const headName = resolveName(index, department.headUserId);
+  const headName = department.headName ?? resolveName(index, department.headUserId);
   const departmentHit =
     needle.length === 0 ||
     normalizeOrgSearch(`${department.name} ${department.code} ${headName}`).includes(
@@ -84,11 +97,14 @@ function departmentMatches(
   const highlightMemberIds: string[] = [];
 
   for (const pole of department.poles) {
-    const { poleHit, members } = poleMatches(pole, needle, showInactive, index);
-    if (!needle && members.length === 0 && !showInactive) {
-      const activeMembers = pole.members.filter((m) => m.isActive);
-      if (activeMembers.length === 0) continue;
-    }
+    const { poleHit, members } = poleMatches(
+      pole,
+      needle,
+      showInactive,
+      index,
+      departmentHit,
+    );
+    if (!needle && !showInactive && members.length === 0) continue;
     if (needle && !departmentHit && !poleHit && members.length === 0) continue;
 
     poles.push({ ...pole, members });
@@ -96,24 +112,17 @@ function departmentMatches(
       expandedPoleIds.push(pole.id);
     }
     if (poleHit) highlightPoleIds.push(pole.id);
-    for (const member of members) {
-      if (needle && (departmentHit || poleHit || memberMatches(member, needle, showInactive))) {
-        highlightMemberIds.push(member.userId);
+    if (needle) {
+      for (const member of members) {
+        if (
+          departmentHit ||
+          poleHit ||
+          memberMatches(member, needle, showInactive, index)
+        ) {
+          highlightMemberIds.push(member.userId);
+        }
       }
     }
-  }
-
-  if (!needle) {
-    return {
-      departmentHit: true,
-      poles: department.poles.map((pole) => ({
-        ...pole,
-        members: pole.members.filter((m) => showInactive || m.isActive),
-      })),
-      expandedPoleIds: [],
-      highlightPoleIds: [],
-      highlightMemberIds: [],
-    };
   }
 
   return { departmentHit, poles, expandedPoleIds, highlightPoleIds, highlightMemberIds };
@@ -141,7 +150,10 @@ export function filterOrgTree(
     if (departmentId && department.id !== departmentId) continue;
     const matched = departmentMatches(department, needle, showInactive, index);
     if (!hasQuery) {
-      departments.push(matched.poles.length > 0 ? { ...department, poles: matched.poles } : { ...department, poles: matched.poles });
+      departments.push({
+        ...department,
+        poles: matched.poles,
+      });
       continue;
     }
     if (matched.poles.length === 0 && !matched.departmentHit) continue;
@@ -160,7 +172,7 @@ export function filterOrgTree(
     if (departmentId) return false;
     if (!showInactive && !member.isActive) return false;
     if (!hasQuery) return true;
-    return normalizeOrgSearch(memberHaystack(member)).includes(needle);
+    return memberSearchText(member, index).includes(needle);
   });
 
   for (const member of unassignedMembers) {

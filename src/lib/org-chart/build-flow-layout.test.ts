@@ -12,19 +12,20 @@ const tree: OrgTreeDto = {
       code: "TECH",
       name: "Direction Technique",
       headUserId: "u1",
+      headName: "Alice Dev",
       poles: [
         {
           id: "pole-back",
           code: "BACK",
           name: "Back-end",
           leadUserId: "u1",
+          leadName: "Alice Dev",
           members: [
             {
               userId: "u1",
               fullName: "Alice Dev",
               email: "a@example.com",
               isActive: true,
-              leadUserId: "u1",
               roles: ["DEV"],
             },
           ],
@@ -34,6 +35,7 @@ const tree: OrgTreeDto = {
           code: "FRONT",
           name: "Front-end",
           leadUserId: null,
+          leadName: null,
           members: [],
         },
       ],
@@ -45,7 +47,6 @@ const tree: OrgTreeDto = {
       fullName: "Sam Libre",
       email: "s@example.com",
       isActive: true,
-      leadUserId: null,
       roles: [],
     },
   ],

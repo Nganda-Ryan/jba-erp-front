@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { Check, X } from "lucide-react";
+import { ArrowUpFromLine, Check, X } from "lucide-react";
 
 import { DomainStatusBadge } from "@/components/common/DomainStatusBadge";
 import { DrawerApproveRequestForm } from "@/components/features/time/requests/DrawerApproveRequestForm";
@@ -22,8 +22,8 @@ import {
   type TableColumn,
 } from "@/components/tables/ResponsiveTable";
 import { useEffectivePermissions } from "@/hooks/useMyPermissions";
-import { useLeaveRequestDecide } from "@/hooks/useLeaveRequests";
-import { useRemoteRequestDecide } from "@/hooks/useRemoteRequests";
+import { useLeaveRequestDecide, useLeaveRequestForward } from "@/hooks/useLeaveRequests";
+import { useRemoteRequestDecide, useRemoteRequestForward } from "@/hooks/useRemoteRequests";
 import { useRequestList } from "@/hooks/useRequests";
 import { useScheduleProfiles } from "@/hooks/useScheduleProfiles";
 import { applyApiMutationError } from "@/hooks/useApiMutationError";
@@ -31,7 +31,10 @@ import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
 import { canDeclareAbsenceForOthers } from "@/lib/absence/absence-actions";
 import { canProxyLeaveCreate } from "@/lib/leave/leave-actions";
-import { canShowTeamRequestDecideActions } from "@/lib/requests/request-row-actions";
+import {
+  canShowTeamRequestDecideActions,
+  canShowTeamRequestForwardActions,
+} from "@/lib/requests/request-row-actions";
 import {
   compareBusinessDates,
   formatBusinessDateTime,
@@ -39,7 +42,6 @@ import {
 } from "@/lib/time";
 import { parseIsoDate } from "@/lib/utils";
 import {
-  useSessionLedUserIds,
   useSessionRoleAssignments,
   useSessionRoles,
   useSessionUser,
@@ -101,7 +103,6 @@ export function LeaveRequestsPanel({ mode }: { mode: RequestListMode }) {
   const session = useSessionUser();
   const roles = useSessionRoles();
   const assignments = useSessionRoleAssignments();
-  const ledUserIds = useSessionLedUserIds();
 
   const type = parseType(searchParams.get("type"));
   const status = parseStatus(searchParams.get("status"));
@@ -127,13 +128,14 @@ export function LeaveRequestsPanel({ mode }: { mode: RequestListMode }) {
     id: string;
     type: DecisableRequestType;
   } | null>(null);
+  const [forwardConfirm, setForwardConfirm] = useState<{
+    id: string;
+    type: DecisableRequestType;
+  } | null>(null);
 
   const permissions = useEffectivePermissions();
   const canProxyLeave = canProxyLeaveCreate(assignments, roles);
-  const canDeclareAbsenceProxy = canDeclareAbsenceForOthers(
-    ledUserIds,
-    permissions,
-  );
+  const canDeclareAbsenceProxy = canDeclareAbsenceForOthers(permissions);
   const currentUserId = session?.userId ?? "";
   const timezone = session?.timezone ?? "UTC";
 
@@ -166,6 +168,8 @@ export function LeaveRequestsPanel({ mode }: { mode: RequestListMode }) {
   const remoteDecide = useRemoteRequestDecide(
     rejectConfirm?.type === "REMOTE" ? rejectConfirm.id : "",
   );
+  const leaveForward = useLeaveRequestForward();
+  const remoteForward = useRemoteRequestForward();
 
   function replaceParams(patch: Record<string, string | null>) {
     const params = new URLSearchParams(searchParams.toString());
@@ -241,6 +245,17 @@ export function LeaveRequestsPanel({ mode }: { mode: RequestListMode }) {
         render: (_value, row) => <DomainStatusBadge code={row.status} />,
       },
       {
+        key: "hasJustificationAttached",
+        label: t("absence.requests.col.justification"),
+        priority: "medium",
+        render: (_value, row) => {
+          if (row.type !== "ABSENCE") return null;
+          return row.hasJustificationAttached
+            ? t("absence.requests.justificationReceived")
+            : t("absence.requests.justificationAwaiting");
+        },
+      },
+      {
         key: "createdAt",
         label: t("leave.requests.col.submittedAt"),
         priority: "medium",
@@ -271,51 +286,74 @@ export function LeaveRequestsPanel({ mode }: { mode: RequestListMode }) {
         priority: "high",
         render: (_value, row) => {
           if (row.type === "ABSENCE") return null;
-          if (!canShowTeamRequestDecideActions(row, ledUserIds)) return null;
+          const canDecide = canShowTeamRequestDecideActions(row);
+          const canForward = canShowTeamRequestForwardActions(row);
+          if (!canDecide && !canForward) return null;
           return (
             <div
               className="flex justify-end gap-1"
               onClick={(event) => event.stopPropagation()}
             >
-              <Button
-                type="button"
-                size="icon"
-                variant="ghost"
-                className="text-muted-foreground"
-                aria-label={t("leave.requests.approve")}
-                onClick={() =>
-                  setApproveTarget({
-                    id: row.id,
-                    type: row.type as DecisableRequestType,
-                    startDate: row.startDate,
-                    endDate: row.endDate,
-                  })
-                }
-              >
-                <Check size={16} aria-hidden />
-              </Button>
-              <Button
-                type="button"
-                size="icon"
-                variant="ghost"
-                className="text-destructive"
-                aria-label={t("leave.requests.reject")}
-                onClick={() =>
-                  setRejectConfirm({
-                    id: row.id,
-                    type: row.type as DecisableRequestType,
-                  })
-                }
-              >
-                <X size={16} aria-hidden />
-              </Button>
+              {canForward ? (
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="ghost"
+                  className="text-muted-foreground"
+                  aria-label={t("leave.requests.forward")}
+                  onClick={() =>
+                    setForwardConfirm({
+                      id: row.id,
+                      type: row.type as DecisableRequestType,
+                    })
+                  }
+                >
+                  <ArrowUpFromLine size={16} aria-hidden />
+                </Button>
+              ) : null}
+              {canDecide ? (
+                <>
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    className="text-muted-foreground"
+                    aria-label={t("leave.requests.approve")}
+                    onClick={() =>
+                      setApproveTarget({
+                        id: row.id,
+                        type: row.type as DecisableRequestType,
+                        startDate: row.startDate,
+                        endDate: row.endDate,
+                      })
+                    }
+                  >
+                    <Check size={16} aria-hidden />
+                  </Button>
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    className="text-destructive"
+                    aria-label={t("leave.requests.reject")}
+                    onClick={() =>
+                      setRejectConfirm({
+                        id: row.id,
+                        type: row.type as DecisableRequestType,
+                      })
+                    }
+                  >
+                    <X size={16} aria-hidden />
+                  </Button>
+                </>
+              ) : null}
             </div>
           );
         },
       });
     }
     return cols;
-  }, [ledUserIds, mode, timezone]);
+  }, [mode, timezone]);
 
   async function runReject() {
     if (!rejectConfirm) return;
@@ -333,6 +371,24 @@ export function LeaveRequestsPanel({ mode }: { mode: RequestListMode }) {
     }
     toast.success(t("leave.decision.rejected"), { id: toastId });
     setRejectConfirm(null);
+  }
+
+  async function runForward() {
+    if (!forwardConfirm) return;
+    const toastId = toast.loading(t("leave.requests.forwarding"));
+    const mutation =
+      forwardConfirm.type === "LEAVE" ? leaveForward : remoteForward;
+    const res = await mutation.mutateAsync(forwardConfirm.id);
+    if (res.error) {
+      applyApiMutationError({
+        res,
+        fallbackMessage: t("leave.requests.forwarding"),
+        toastId,
+      });
+      return;
+    }
+    toast.success(t("leave.requests.forwarded"), { id: toastId });
+    setForwardConfirm(null);
   }
 
   const filterBar = (
@@ -483,9 +539,7 @@ export function LeaveRequestsPanel({ mode }: { mode: RequestListMode }) {
         requestId={detail?.type === "LEAVE" ? detail.id : null}
         canProxy={canProxyLeave}
         canDecideRole={
-          detail
-            ? canShowTeamRequestDecideActions(detail, ledUserIds)
-            : false
+          detail ? canShowTeamRequestDecideActions(detail) : false
         }
         allowRequesterEdit={mode === "self"}
         onEdit={
@@ -524,9 +578,7 @@ export function LeaveRequestsPanel({ mode }: { mode: RequestListMode }) {
         }}
         requestId={detail?.type === "REMOTE" ? detail.id : null}
         canDecideRole={
-          detail
-            ? canShowTeamRequestDecideActions(detail, ledUserIds)
-            : false
+          detail ? canShowTeamRequestDecideActions(detail) : false
         }
         onApprove={(row) => {
           setDetail(null);
@@ -554,6 +606,17 @@ export function LeaveRequestsPanel({ mode }: { mode: RequestListMode }) {
             : leaveDecide.isPending
         }
         onConfirm={() => void runReject()}
+      />
+      <ConfirmDialog
+        open={Boolean(forwardConfirm)}
+        onOpenChange={(open) => {
+          if (!open) setForwardConfirm(null);
+        }}
+        title={t("leave.requests.forwardTitle")}
+        description={t("leave.requests.forwardDescription")}
+        confirmLabel={t("leave.requests.forward")}
+        pending={leaveForward.isPending || remoteForward.isPending}
+        onConfirm={() => void runForward()}
       />
     </>
   );

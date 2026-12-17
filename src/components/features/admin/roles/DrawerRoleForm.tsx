@@ -25,8 +25,10 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { useHasPermission } from "@/hooks/useMyPermissions";
 import { usePermissionCatalog } from "@/hooks/usePermissionCatalog";
 import { useRole, useRoleCreate, useRoleUpdate } from "@/hooks/useRoles";
+import { CATALOG_PERMISSION } from "@/lib/rbac/catalog-permission-codes";
 import { t } from "@/i18n/t";
 import type { PermissionCatalogResponseDto } from "@/types/dto/permissions/permission-catalog.dto";
 import type { RoleDto } from "@/types/dto/roles/roles.dto";
@@ -55,6 +57,7 @@ type RoleFormFieldsProps = {
   sourceRole: RoleDto | null | undefined;
   catalog: PermissionCatalogResponseDto | null;
   catalogPending: boolean;
+  catalogForbidden: boolean;
   formLoading: boolean;
   isEdit: boolean;
   onClose: () => void;
@@ -67,6 +70,7 @@ const RoleFormFields = forwardRef<RoleFormFieldsHandle, RoleFormFieldsProps>(
       sourceRole,
       catalog,
       catalogPending,
+      catalogForbidden,
       formLoading,
       isEdit,
       onClose,
@@ -267,9 +271,11 @@ const RoleFormFields = forwardRef<RoleFormFieldsHandle, RoleFormFieldsProps>(
             />
           ) : (
             <p className="text-sm text-muted-foreground">
-              {catalogPending
-                ? t("admin.roles.permissions.loading")
-                : t("admin.roles.permissions.loadError")}
+              {catalogForbidden
+                ? t("admin.roles.permissions.forbidden")
+                : catalogPending
+                  ? t("admin.roles.permissions.loading")
+                  : t("admin.roles.permissions.loadError")}
             </p>
           )}
         </div>
@@ -315,7 +321,8 @@ export function DrawerRoleForm({
   onOpenChange,
   onSaved,
 }: DrawerRoleFormProps) {
-  const catalogQuery = usePermissionCatalog(open);
+  const canReadCatalog = useHasPermission(CATALOG_PERMISSION.rolesRead);
+  const catalogQuery = usePermissionCatalog(open && canReadCatalog);
   const catalog = catalogQuery.data?.error ? null : catalogQuery.data?.data;
   const isEdit = Boolean(role);
   const editId = isEdit ? (role?.id ?? "") : "";
@@ -363,6 +370,7 @@ export function DrawerRoleForm({
             sourceRole={sourceRole}
             catalog={catalog ?? null}
             catalogPending={catalogQuery.isPending}
+            catalogForbidden={!canReadCatalog}
             formLoading={isEdit && detailQuery.isPending}
             isEdit={isEdit}
             onClose={close}

@@ -31,6 +31,12 @@ export const absencesMessages = {
     "Signalez l’absence au N+1 avant l’heure limite de présence ({deadline}).",
   "absence.form.regieHelp":
     "En régie, prévenez aussi votre client en plus de la déclaration ici.",
+  "absence.form.justification": "Justificatif",
+  "absence.form.justificationHint":
+    "Facultatif à la déclaration. Vous pourrez le déposer ou le remplacer ensuite.",
+  "absence.form.justificationInvalid": "Formats acceptés : PDF, JPEG ou PNG.",
+  "absence.form.createdUploadFailed":
+    "Absence déclarée, mais l’envoi du justificatif a échoué. Déposez-le depuis le détail.",
   "absence.form.create": "Déclarer",
   "absence.form.creating": "Déclaration de l’absence…",
   "absence.form.created": "Absence déclarée.",

@@ -43,6 +43,7 @@ export type ProjectListQueryDto = {
   healthStatus?: ProjectHealthStatusDto;
   pmUserId?: string;
   clientId?: string;
+  mine?: boolean;
 };
 
 export type ProjectListResponseDto = {

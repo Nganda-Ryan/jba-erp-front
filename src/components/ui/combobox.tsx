@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Check, ChevronsUpDown, Loader2 } from "lucide-react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -61,6 +61,110 @@ function selectedIdsFromValue(
   return typeof value === "string" && value ? [value] : [];
 }
 
+/** One-line selection: chips that fit, then a +N for the rest. */
+function MultipleValue({
+  options,
+  disabled,
+  placeholder,
+  onRemove,
+}: {
+  options: Option[];
+  disabled?: boolean;
+  placeholder: string;
+  onRemove: (id: string) => void;
+}) {
+  const containerRef = useRef<HTMLSpanElement>(null);
+  const measureRef = useRef<HTMLSpanElement>(null);
+  const [visibleCount, setVisibleCount] = useState(options.length);
+  const selectionKey = options.map((option) => `${option.value}:${option.label}`).join("\0");
+
+  useLayoutEffect(() => {
+    const container = containerRef.current;
+    const measure = measureRef.current;
+    if (!container || !measure) return;
+
+    const update = () => {
+      const chips = [...measure.querySelectorAll<HTMLElement>("[data-combobox-chip]")];
+      const badge = measure.querySelector<HTMLElement>("[data-combobox-overflow]");
+      const available = container.clientWidth;
+      if (chips.length === 0 || available <= 0) {
+        setVisibleCount(chips.length);
+        return;
+      }
+      const gap = Number.parseFloat(getComputedStyle(measure).columnGap) || 0;
+      const badgeWidth = badge?.offsetWidth ?? 0;
+      let used = 0;
+      let fit = chips.length;
+      for (let index = 0; index < chips.length; index += 1) {
+        const width = chips[index]?.offsetWidth ?? 0;
+        const next = used + (used > 0 ? gap : 0) + width;
+        const hiddenAfter = chips.length - index - 1;
+        const limit = hiddenAfter > 0 ? available - badgeWidth - gap : available;
+        if (next > limit) {
+          fit = index;
+          break;
+        }
+        used = next;
+      }
+      if (fit === 0 && chips.length > 0) fit = 1;
+      setVisibleCount((current) => (current === fit ? current : fit));
+    };
+
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, [selectionKey]);
+
+  const hiddenCount = Math.max(options.length - visibleCount, 0);
+
+  return (
+    <span ref={containerRef} className="relative flex min-w-0 flex-1 items-center">
+      <span
+        ref={measureRef}
+        className="pointer-events-none invisible absolute top-0 left-0 flex w-max gap-1"
+        aria-hidden
+      >
+        {options.map((option) => (
+          <ComboboxChip
+            key={option.value}
+            data-combobox-chip=""
+            label={option.label}
+            onRemove={() => undefined}
+          />
+        ))}
+        <span
+          data-combobox-overflow=""
+          className="inline-flex shrink-0 items-center rounded-md bg-muted px-1.5 py-0.5 text-xs font-medium"
+        >
+          +{Math.max(options.length, 1)}
+        </span>
+      </span>
+      {options.length === 0 ? (
+        <span className="truncate text-muted-foreground">{placeholder}</span>
+      ) : (
+        <span className="flex min-w-0 flex-1 flex-nowrap items-center gap-1 overflow-hidden">
+          {options.slice(0, visibleCount).map((option) => (
+            <ComboboxChip
+              key={option.value}
+              label={option.label}
+              disabled={disabled}
+              className="min-w-0 shrink"
+              removeLabel={`Retirer ${option.label}`}
+              onRemove={() => onRemove(option.value)}
+            />
+          ))}
+          {hiddenCount > 0 ? (
+            <span className="inline-flex shrink-0 items-center rounded-md bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground">
+              +{hiddenCount}
+            </span>
+          ) : null}
+        </span>
+      )}
+    </span>
+  );
+}
+
 export function Combobox(props: ComboboxProps) {
   const {
     options,
@@ -105,7 +209,7 @@ export function Combobox(props: ComboboxProps) {
 
   const triggerClassName = cn(
     "w-full min-w-0 max-w-full justify-between overflow-hidden font-normal shadow-none text-base md:text-sm",
-    multiple && "h-auto min-h-9 items-start whitespace-normal py-1.5",
+    multiple && "h-8 items-center overflow-hidden py-0 sm:h-8",
     className,
   );
 
@@ -140,21 +244,12 @@ export function Combobox(props: ComboboxProps) {
               }
             }}
           >
-            <span className="flex min-w-0 flex-1 flex-wrap items-center gap-1 text-left font-normal">
-              {selectedOptions.length > 0 ? (
-                selectedOptions.map((option) => (
-                  <ComboboxChip
-                    key={option.value}
-                    label={option.label}
-                    disabled={disabled}
-                    removeLabel={`Retirer ${option.label}`}
-                    onRemove={() => toggleId(option.value)}
-                  />
-                ))
-              ) : (
-                <span className="text-muted-foreground">{placeholder}</span>
-              )}
-            </span>
+            <MultipleValue
+              options={selectedOptions}
+              disabled={disabled}
+              placeholder={placeholder}
+              onRemove={toggleId}
+            />
             {triggerIcon}
           </div>
         ) : (

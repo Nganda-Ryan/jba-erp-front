@@ -12,6 +12,7 @@ import {
   cancelLeaveRequestAction,
   createLeaveRequestAction,
   decideLeaveRequestAction,
+  forwardLeaveRequestAction,
   findAllLeaveRequestsAction,
   findOneLeaveRequestAction,
   updateLeaveRequestAction,
@@ -79,6 +80,16 @@ export function useLeaveRequestDecide(id: string) {
   return useMutation({
     mutationFn: (body: LeaveDecisionBodyDto) =>
       decideLeaveRequestAction(id, body),
+    onSuccess: (res) => {
+      if (!res.error) invalidateLeave(queryClient);
+    },
+  });
+}
+
+export function useLeaveRequestForward() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => forwardLeaveRequestAction(id),
     onSuccess: (res) => {
       if (!res.error) invalidateLeave(queryClient);
     },

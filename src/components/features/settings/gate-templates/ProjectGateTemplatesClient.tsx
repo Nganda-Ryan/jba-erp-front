@@ -17,7 +17,7 @@ import {
 import { t } from "@/i18n/t";
 import { applyApiMutationError } from "@/hooks/useApiMutationError";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
-import { projectGateTypeLabel, projectTypeLabel } from "@/lib/projects/project-format";
+import { projectPhaseLabel, projectTypeLabel } from "@/lib/projects/project-format";
 import { CATALOG_PERMISSION } from "@/lib/rbac/catalog-permission-codes";
 import type { ProjectGateTemplateDto } from "@/types/dto/projects/project-gate-templates.dto";
 import { PROJECT_TYPES, type ProjectTypeDto } from "@/types/dto/projects/projects.dto";
@@ -76,7 +76,14 @@ export function ProjectGateTemplatesClient() {
         label: t("admin.gateTemplates.column.gates"),
         priority: "low",
         render: (_value, row) =>
-          row.gates.map((gate) => projectGateTypeLabel(gate.gateType)).join(", "),
+          row.phases.length === 0
+            ? t("admin.gateTemplates.noPhases")
+            : row.phases
+                .map(
+                  (phase) =>
+                    `${projectPhaseLabel(phase.phase)} : ${phase.gates.map((gate) => gate.name).join(", ")}`,
+                )
+                .join(" · "),
       },
       {
         key: "actions",

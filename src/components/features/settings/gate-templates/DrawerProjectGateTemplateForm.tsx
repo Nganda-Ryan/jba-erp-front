@@ -1,9 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, Trash2 } from "lucide-react";
-import { Controller, useForm } from "react-hook-form";
 import { useRouter } from "next/navigation";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -19,23 +18,28 @@ import {
 } from "@/components/ui/drawer";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
 import { applyApiMutationError } from "@/hooks/useApiMutationError";
+import { useProjectGateDefinitionList } from "@/hooks/useProjectGateDefinitions";
 import {
   useProjectGateTemplateCreate,
   useProjectGateTemplateUpdate,
 } from "@/hooks/useProjectGateTemplates";
 import { t } from "@/i18n/t";
 import { ErrorCode } from "@/lib/constants/error-codes.enum";
-import { projectGateTypeLabel, projectTypeLabel } from "@/lib/projects/project-format";
-import { PROJECT_GATE_TYPES } from "@/types/dto/projects/project-gates.dto";
+import { projectPhaseLabel, projectTypeLabel } from "@/lib/projects/project-format";
 import type { ProjectGateTemplateDto } from "@/types/dto/projects/project-gate-templates.dto";
-import { PROJECT_TYPES, type ProjectTypeDto } from "@/types/dto/projects/projects.dto";
+import {
+  PROJECT_PHASES,
+  PROJECT_TYPES,
+  type ProjectPhaseDto,
+  type ProjectTypeDto,
+} from "@/types/dto/projects/projects.dto";
 
 type FormValues = {
   name: string;
   projectType: ProjectTypeDto;
-  selectedGates: string[];
-  documents: Record<string, string[]>;
+  gatesByPhase: Record<ProjectPhaseDto, string[]>;
 };
 
 type DrawerProjectGateTemplateFormProps = {
@@ -44,16 +48,20 @@ type DrawerProjectGateTemplateFormProps = {
   onOpenChange: (open: boolean) => void;
 };
 
-function documentsFromTemplate(template?: ProjectGateTemplateDto | null): Record<string, string[]> {
-  const documents: Record<string, string[]> = {};
-  for (const gate of PROJECT_GATE_TYPES) {
-    documents[gate] = [];
+function emptyGates(): Record<ProjectPhaseDto, string[]> {
+  const gates = {} as Record<ProjectPhaseDto, string[]>;
+  for (const phase of PROJECT_PHASES) {
+    gates[phase] = [];
   }
-  if (!template) return documents;
-  for (const gate of template.gates) {
-    documents[gate.gateType] = [...gate.requiredDocuments];
+  return gates;
+}
+
+function gatesFromTemplate(template?: ProjectGateTemplateDto | null): Record<ProjectPhaseDto, string[]> {
+  const gates = emptyGates();
+  for (const phase of template?.phases ?? []) {
+    gates[phase.phase] = phase.gates.map((gate) => gate.id);
   }
-  return documents;
+  return gates;
 }
 
 export function DrawerProjectGateTemplateForm({
@@ -65,12 +73,18 @@ export function DrawerProjectGateTemplateForm({
   const router = useRouter();
   const create = useProjectGateTemplateCreate();
   const update = useProjectGateTemplateUpdate(template?.id ?? "");
+  const catalogQuery = useProjectGateDefinitionList({
+    page: 1,
+    limit: 100,
+    order: "ASC",
+    orderBy: "name",
+  });
+  const catalog = catalogQuery.data?.error ? [] : (catalogQuery.data?.data?.items ?? []);
   const [discardOpen, setDiscardOpen] = useState(false);
   const {
     register,
     control,
     handleSubmit,
-    watch,
     setValue,
     setError,
     formState: { errors, isDirty },
@@ -78,14 +92,14 @@ export function DrawerProjectGateTemplateForm({
     defaultValues: {
       name: template?.name ?? "",
       projectType: template?.projectType ?? "FIXED_PRICE",
-      selectedGates: template?.gates.map((gate) => gate.gateType) ?? ["CONTRACT_SIGNED"],
-      documents: documentsFromTemplate(template),
+      gatesByPhase: gatesFromTemplate(template),
     },
   });
 
-  const selectedGates = watch("selectedGates");
-  const documents = watch("documents");
+  const projectType = useWatch({ control, name: "projectType" });
+  const gatesByPhase = useWatch({ control, name: "gatesByPhase" });
   const pending = create.isPending || (isEdit && update.isPending);
+  const isStaffing = projectType === "STAFFING";
 
   function close() {
     onOpenChange(false);
@@ -100,36 +114,24 @@ export function DrawerProjectGateTemplateForm({
     close();
   }
 
-  function toggleGate(gateType: string, checked: boolean) {
-    const next = checked
-      ? [...selectedGates, gateType]
-      : selectedGates.filter((value) => value !== gateType);
-    setValue("selectedGates", next, { shouldDirty: true, shouldValidate: true });
-  }
+  const gateOptions = catalog.map((gate) => ({ value: gate.id, label: gate.name }));
 
   const onSubmit = handleSubmit(async (values) => {
-    if (values.selectedGates.length === 0) {
-      setError("selectedGates", { message: t("admin.gateTemplates.form.gatesRequired") });
-      return;
-    }
     const body = {
       name: values.name.trim(),
       projectType: values.projectType,
-      gates: PROJECT_GATE_TYPES.filter((gateType) => values.selectedGates.includes(gateType)).map(
-        (gateType) => ({
-          gateType,
-          requiredDocuments: (values.documents[gateType] ?? [])
-            .map((name) => name.trim())
-            .filter((name) => name.length > 0),
-        }),
-      ),
+      phases:
+        values.projectType === "STAFFING"
+          ? []
+          : PROJECT_PHASES.map((phase) => ({
+              phase,
+              gateIds: values.gatesByPhase[phase] ?? [],
+            })),
     };
     const toastId = toast.loading(
       isEdit ? t("admin.gateTemplates.form.saving") : t("admin.gateTemplates.form.creating"),
     );
-    const res = isEdit
-      ? await update.mutateAsync(body)
-      : await create.mutateAsync(body);
+    const res = isEdit ? await update.mutateAsync(body) : await create.mutateAsync(body);
     if (res.error || !res.data) {
       if (res.code === ErrorCode.RESOURCE_ALREADY_EXISTS) {
         toast.dismiss(toastId);
@@ -145,10 +147,9 @@ export function DrawerProjectGateTemplateForm({
       });
       return;
     }
-    toast.success(
-      isEdit ? t("admin.gateTemplates.updated") : t("admin.gateTemplates.created"),
-      { id: toastId },
-    );
+    toast.success(isEdit ? t("admin.gateTemplates.updated") : t("admin.gateTemplates.created"), {
+      id: toastId,
+    });
     close();
   });
 
@@ -160,7 +161,7 @@ export function DrawerProjectGateTemplateForm({
           if (!next) requestClose();
         }}
       >
-        <DrawerContent className="data-[vaul-drawer-direction=right]:sm:max-w-md">
+        <DrawerContent className="data-[vaul-drawer-direction=right]:sm:max-w-lg">
           <form
             key={template?.id ?? "create"}
             className="flex h-full min-h-0 flex-col"
@@ -229,96 +230,63 @@ export function DrawerProjectGateTemplateForm({
                 />
               </div>
 
-              <fieldset className="space-y-2">
-                <legend className="text-sm font-medium">
-                  <span className="text-destructive" aria-hidden>
-                    *
-                  </span>{" "}
-                  {t("admin.gateTemplates.form.gates")}
-                </legend>
-                {errors.selectedGates ? (
-                  <p className="text-sm text-destructive" role="alert">
-                    {errors.selectedGates.message}
+              {isStaffing ? (
+                <p className="text-sm text-muted-foreground">
+                  {t("admin.gateTemplates.form.staffingHint")}
+                </p>
+              ) : (
+                <fieldset className="space-y-2">
+                  <legend className="text-sm font-medium">
+                    {t("admin.gateTemplates.form.phases")}
+                  </legend>
+                  <p className="text-xs text-muted-foreground">
+                    {t("admin.gateTemplates.form.phaseHint")}
                   </p>
-                ) : null}
-                {PROJECT_GATE_TYPES.map((gateType) => {
-                  const checked = selectedGates.includes(gateType);
-                  return (
-                    <div key={gateType} className="space-y-2 rounded-lg border border-border p-3">
-                      <label className="flex items-center gap-2 text-sm">
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={(event) => toggleGate(gateType, event.target.checked)}
-                        />
-                        {projectGateTypeLabel(gateType)}
-                      </label>
-                      {checked ? (
-                        <div className="space-y-2 pl-6">
-                          <p className="text-xs text-muted-foreground">
-                            {t("admin.gateTemplates.form.documents")}
-                          </p>
-                          {(documents[gateType] ?? []).map((value, index) => (
-                            <div key={`${gateType}-${index}`} className="flex gap-2">
-                              <Input
-                                value={value}
-                                maxLength={100}
-                                aria-label={t("admin.gateTemplates.form.documentName")}
-                                onChange={(event) => {
-                                  const next = [...(documents[gateType] ?? [])];
-                                  next[index] = event.target.value;
-                                  setValue(
-                                    "documents",
-                                    { ...documents, [gateType]: next },
-                                    { shouldDirty: true },
-                                  );
-                                }}
-                              />
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon"
-                                className="shrink-0"
-                                aria-label={t("admin.gateTemplates.form.documentRemove")}
-                                onClick={() => {
-                                  const next = (documents[gateType] ?? []).filter(
-                                    (_, itemIndex) => itemIndex !== index,
-                                  );
-                                  setValue(
-                                    "documents",
-                                    { ...documents, [gateType]: next },
-                                    { shouldDirty: true },
-                                  );
-                                }}
-                              >
-                                <Trash2 size={16} className="text-destructive" aria-hidden />
-                              </Button>
-                            </div>
-                          ))}
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() =>
-                              setValue(
-                                "documents",
-                                {
-                                  ...documents,
-                                  [gateType]: [...(documents[gateType] ?? []), ""],
-                                },
-                                { shouldDirty: true },
-                              )
-                            }
-                          >
-                            <Plus size={16} aria-hidden />
-                            {t("admin.gateTemplates.form.documentAdd")}
-                          </Button>
-                        </div>
-                      ) : null}
+                  {catalogQuery.isPending ? (
+                    <div className="space-y-2" role="status" aria-label={t("layout.loading")}>
+                      <Skeleton className="h-16 w-full" />
+                      <Skeleton className="h-16 w-full" />
                     </div>
-                  );
-                })}
-              </fieldset>
+                  ) : catalog.length === 0 ? (
+                    <div className="space-y-2 rounded-lg border border-border p-3">
+                      <p className="text-sm text-muted-foreground">
+                        {t("admin.gateTemplates.form.catalogEmpty")}
+                      </p>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => {
+                          close();
+                          router.push("/admin/project-gate-templates?tab=gates");
+                        }}
+                      >
+                        {t("admin.gateTemplates.form.openGates")}
+                      </Button>
+                    </div>
+                  ) : (
+                    PROJECT_PHASES.map((phase) => (
+                      <div key={phase} className="space-y-1.5">
+                        <Label>{projectPhaseLabel(phase)}</Label>
+                        <Combobox
+                          multiple
+                          options={gateOptions}
+                          value={gatesByPhase[phase] ?? []}
+                          onChange={(gateIds) =>
+                            setValue(
+                              "gatesByPhase",
+                              { ...gatesByPhase, [phase]: gateIds },
+                              { shouldDirty: true },
+                            )
+                          }
+                          placeholder={t("admin.gateTemplates.form.phasePlaceholder")}
+                          emptyMessage={t("admin.gateTemplates.form.phaseEmpty")}
+                          popoverClassName="z-[100020]"
+                        />
+                      </div>
+                    ))
+                  )}
+                </fieldset>
+              )}
             </div>
             <DrawerFooter className="flex-row justify-end gap-2">
               <Button type="button" variant="outline" onClick={requestClose}>

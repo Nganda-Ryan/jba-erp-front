@@ -103,8 +103,7 @@ export function PeopleUserSheet({ user }: { user: UserResponseDto }) {
   >(undefined);
   const showInterimPanel =
     canDesignateInterim ||
-    user.isLead ||
-    (user.ledUsers?.length ?? 0) > 0;
+    user.isPoleLead;
   const openInterimDrawer = useCallback((roleAssignmentId?: string) => {
     setInterimRoleAssignmentId(roleAssignmentId);
     setInterimOpen(true);

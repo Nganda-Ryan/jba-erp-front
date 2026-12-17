@@ -37,6 +37,16 @@ export async function postRemoteRequestDecision(
   return data;
 }
 
+export async function postRemoteRequestForward(
+  id: string,
+): Promise<RemoteRequestDto> {
+  const { data } = await apiPrivate.post<RemoteRequestDto>(
+    `api/v1/remote-requests/${id}/forward`,
+    {},
+  );
+  return data;
+}
+
 export async function postRemoteRequestCancel(
   id: string,
 ): Promise<RemoteRequestDto> {

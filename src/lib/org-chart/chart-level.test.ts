@@ -11,12 +11,14 @@ const TREE: OrgTreeDto = {
       code: "TECH",
       name: "Tech",
       headUserId: null,
+      headName: null,
       poles: [
         {
           id: "p1",
           code: "BE",
           name: "Backend",
           leadUserId: null,
+          leadName: null,
           members: [
             {
               userId: "u1",
@@ -24,7 +26,6 @@ const TREE: OrgTreeDto = {
               email: "a@x",
               roles: [],
               isActive: true,
-              leadUserId: null,
             },
           ],
         },

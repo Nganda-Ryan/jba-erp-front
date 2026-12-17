@@ -31,7 +31,10 @@ import { applyApiMutationError } from "@/hooks/useApiMutationError";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
 import { ErrorCode } from "@/lib/constants/error-codes.enum";
 import { CATALOG_PERMISSION } from "@/lib/rbac/catalog-permission-codes";
-import type { DepartmentDto } from "@/types/dto/organization/departments.dto";
+import type {
+  DepartmentDetailDto,
+  DepartmentDto,
+} from "@/types/dto/organization/departments.dto";
 
 function polesDeleteBlockedHint(count: number): string {
   if (count <= 1) return t("org.poles.hint.one");
@@ -41,6 +44,7 @@ function polesDeleteBlockedHint(count: number): string {
 export function DrawerDepartmentDetail({
   open,
   departmentId,
+  initialDepartment = null,
   onOpenChange,
   onEdit,
   onDeleted,
@@ -48,6 +52,8 @@ export function DrawerDepartmentDetail({
 }: {
   open: boolean;
   departmentId: string | null;
+  /** Data already loaded by the caller (e.g. org tree) to avoid a second fetch. */
+  initialDepartment?: DepartmentDetailDto | null;
   onOpenChange: (open: boolean) => void;
   onEdit: (department: DepartmentDto) => void;
   onDeleted: () => void;
@@ -55,19 +61,23 @@ export function DrawerDepartmentDetail({
 }) {
   const router = useRouter();
   const id = departmentId ?? "";
-  const departmentQuery = useDepartment(id, open);
+  const prefetched =
+    initialDepartment && initialDepartment.id === id ? initialDepartment : null;
+  const departmentQuery = useDepartment(id, open && !prefetched);
   const removeDepartment = useDepartmentDelete();
   const [confirmForId, setConfirmForId] = useState<string | null>(null);
   const reportedMissingFor = useRef<string | null>(null);
 
+  const isPending = !prefetched && departmentQuery.isPending;
   const department =
-    departmentQuery.data?.error || !departmentQuery.data?.data
+    prefetched ??
+    (departmentQuery.data?.error || !departmentQuery.data?.data
       ? null
-      : departmentQuery.data.data;
+      : departmentQuery.data.data);
 
   const poles = department?.poles ?? [];
   const poleCount = poles.length;
-  const blocked = !departmentQuery.isPending && Boolean(department) && poleCount > 0;
+  const blocked = !isPending && Boolean(department) && poleCount > 0;
   const confirmOpen = confirmForId === id && id.length > 0;
 
   useEffect(() => {
@@ -120,8 +130,9 @@ export function DrawerDepartmentDetail({
     onDeleted();
   }
 
-  const loadError =
-    departmentQuery.data?.error === true
+  const loadError = prefetched
+    ? null
+    : departmentQuery.data?.error === true
       ? getApiErrorMessage(
           departmentQuery.data,
           t("errors.departments.unavailable"),
@@ -151,7 +162,7 @@ export function DrawerDepartmentDetail({
             </DrawerDescription>
           </DrawerHeader>
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
-            {departmentQuery.isPending ? (
+            {isPending ? (
               <p className="text-sm text-muted-foreground" role="status">
                 {t("org.department.detail.loading")}
               </p>
@@ -261,7 +272,7 @@ export function DrawerDepartmentDetail({
                 <Button
                   type="button"
                   variant="destructive"
-                  disabled={departmentQuery.isPending || removeDepartment.isPending}
+                  disabled={isPending || removeDepartment.isPending}
                   onClick={() => setConfirmForId(id)}
                 >
                   {t("org.department.detail.delete")}
