@@ -150,6 +150,32 @@ export function DrawerCashoutTypeForm({
             </DrawerHeader>
             <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4">
               <div className="space-y-1.5">
+                <Label htmlFor="cashout-type-name">
+                  <span className="text-destructive" aria-hidden>
+                    *
+                  </span>{" "}
+                  {t("cashoutTypes.form.name")}
+                </Label>
+                <Input
+                  id="cashout-type-name"
+                  maxLength={100}
+                  aria-required
+                  aria-invalid={Boolean(errors.name)}
+                  disabled={pending}
+                  {...register("name", {
+                    required: t("cashoutTypes.form.nameRequired"),
+                    validate: (value) =>
+                      value.trim().length > 0 ||
+                      t("cashoutTypes.form.nameRequired"),
+                  })}
+                />
+                {errors.name ? (
+                  <p className="text-sm text-destructive" role="alert">
+                    {errors.name.message}
+                  </p>
+                ) : null}
+              </div>
+              <div className="space-y-1.5">
                 <div className="flex items-center gap-1.5">
                   <Label htmlFor="cashout-type-code">
                     <span className="text-destructive" aria-hidden>
@@ -166,7 +192,7 @@ export function DrawerCashoutTypeForm({
                         <CircleHelp size={14} aria-hidden />
                       </button>
                     </TooltipTrigger>
-                    <TooltipContent className="z-[100010]">
+                    <TooltipContent className="z-100010">
                       {t("cashoutTypes.form.codeHelp")}
                     </TooltipContent>
                   </Tooltip>
@@ -194,32 +220,6 @@ export function DrawerCashoutTypeForm({
                 {errors.code ? (
                   <p className="text-sm text-destructive" role="alert">
                     {errors.code.message}
-                  </p>
-                ) : null}
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="cashout-type-name">
-                  <span className="text-destructive" aria-hidden>
-                    *
-                  </span>{" "}
-                  {t("cashoutTypes.form.name")}
-                </Label>
-                <Input
-                  id="cashout-type-name"
-                  maxLength={100}
-                  aria-required
-                  aria-invalid={Boolean(errors.name)}
-                  disabled={pending}
-                  {...register("name", {
-                    required: t("cashoutTypes.form.nameRequired"),
-                    validate: (value) =>
-                      value.trim().length > 0 ||
-                      t("cashoutTypes.form.nameRequired"),
-                  })}
-                />
-                {errors.name ? (
-                  <p className="text-sm text-destructive" role="alert">
-                    {errors.name.message}
                   </p>
                 ) : null}
               </div>
@@ -262,7 +262,7 @@ export function DrawerCashoutTypeForm({
                           <CircleHelp size={14} aria-hidden />
                         </button>
                       </TooltipTrigger>
-                      <TooltipContent className="z-[100010]">
+                      <TooltipContent className="z-100010">
                         {t("cashoutTypes.form.activeHelp")}
                       </TooltipContent>
                     </Tooltip>

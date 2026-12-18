@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Controller, useForm } from "react-hook-form";
+import { CircleHelp } from "lucide-react";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -19,10 +20,19 @@ import {
 } from "@/components/ui/drawer";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { applyApiMutationError } from "@/hooks/useApiMutationError";
 import { useActiveCashoutTypes } from "@/hooks/useCashoutTypes";
 import { useExpenseCreate, useExpenseUpdate } from "@/hooks/useExpenses";
 import { t } from "@/i18n/t";
+import {
+  expenseDateBounds,
+  isExpenseDateAllowed,
+} from "@/lib/finance/expense-date-rules";
 import { expenseKindLabel } from "@/lib/finance/expense-labels";
 import type {
   ExpenseDto,
@@ -59,12 +69,12 @@ export function DrawerExpenseForm({
   const types = typesQuery.data?.error ? [] : (typesQuery.data?.data ?? []);
   const typeOptions: Option[] = types.map((type) => ({
     value: type.id,
-    label: `${type.code} · ${type.name}`,
+    label: type.name,
   }));
   if (expense && !types.some((type) => type.id === expense.cashoutTypeId)) {
     typeOptions.push({
       value: expense.cashoutTypeId,
-      label: `${expense.cashoutTypeCode} · ${expense.cashoutTypeName} ${t("expenses.form.cashoutTypeInactive")}`,
+      label: `${expense.cashoutTypeName} ${t("expenses.form.cashoutTypeInactive")}`,
     });
   }
   const kindOptions: Option[] = [
@@ -77,6 +87,8 @@ export function DrawerExpenseForm({
     control,
     handleSubmit,
     setError,
+    setValue,
+    getValues,
     formState: { errors, isDirty },
   } = useForm<FormValues>({
     defaultValues: {
@@ -87,6 +99,8 @@ export function DrawerExpenseForm({
       expenseDate: expense?.expenseDate ?? "",
     },
   });
+  const kind = useWatch({ control, name: "kind" }) ?? expense?.kind ?? "ALREADY_PAID";
+  const dateBounds = expenseDateBounds(kind);
   const pending = create.isPending || update.isPending;
 
   function close() {
@@ -181,12 +195,31 @@ export function DrawerExpenseForm({
             </DrawerHeader>
             <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4">
               <div className="space-y-1.5">
-                <Label>
-                  <span className="text-destructive" aria-hidden>
-                    *
-                  </span>{" "}
-                  {t("expenses.form.kind")}
-                </Label>
+                <div className="flex items-center gap-1.5">
+                  <Label>
+                    <span className="text-destructive" aria-hidden>
+                      *
+                    </span>{" "}
+                    {t("expenses.form.kind")}
+                  </Label>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <button
+                        type="button"
+                        className="inline-flex text-muted-foreground hover:text-foreground"
+                        aria-label={t("expenses.form.kindHelp")}
+                      >
+                        <CircleHelp size={14} aria-hidden />
+                      </button>
+                    </TooltipTrigger>
+                    <TooltipContent
+                      className="z-[100010] max-w-xs text-pretty"
+                      side="top"
+                    >
+                      {t("expenses.form.kindHelp")}
+                    </TooltipContent>
+                  </Tooltip>
+                </div>
                 <Controller
                   name="kind"
                   control={control}
@@ -198,9 +231,17 @@ export function DrawerExpenseForm({
                       placeholder={t("expenses.form.kindPlaceholder")}
                       disabled={isEdit || pending}
                       popoverClassName="z-[100020]"
-                      onChange={(value) =>
-                        field.onChange(value as ExpenseKindDto)
-                      }
+                      onChange={(value) => {
+                        const nextKind = value as ExpenseKindDto;
+                        field.onChange(nextKind);
+                        const currentDate = getValues("expenseDate");
+                        if (
+                          currentDate &&
+                          !isExpenseDateAllowed(nextKind, currentDate)
+                        ) {
+                          setValue("expenseDate", "", { shouldValidate: true });
+                        }
+                      }}
                     />
                   )}
                 />
@@ -319,7 +360,17 @@ export function DrawerExpenseForm({
                   <Controller
                     name="expenseDate"
                     control={control}
-                    rules={{ required: t("expenses.form.expenseDateRequired") }}
+                    rules={{
+                      required: t("expenses.form.expenseDateRequired"),
+                      validate: (value) => {
+                        if (!isExpenseDateAllowed(kind, value)) {
+                          return kind === "ALREADY_PAID"
+                            ? t("expenses.form.expenseDateReimbursementOnly")
+                            : t("expenses.form.expenseDateAdvanceOnly");
+                        }
+                        return true;
+                      },
+                    }}
                     render={({ field }) => (
                       <DatePicker
                         id="expense-date"
@@ -327,6 +378,8 @@ export function DrawerExpenseForm({
                         onChange={field.onChange}
                         disabled={pending}
                         clearable={false}
+                        minDate={dateBounds.minDate}
+                        maxDate={dateBounds.maxDate}
                       />
                     )}
                   />

@@ -7,15 +7,12 @@ import {
   CircleCheck,
   Clock,
   FileText,
-  Pencil,
-  Receipt,
-  Tag,
   Trash2,
   User,
 } from "lucide-react";
 import { toast } from "sonner";
 
-import { DetailCard, DetailFieldRow } from "@/components/cards/detail-ui";
+import { DetailFieldRow } from "@/components/cards/detail-ui";
 import { ExpenseAttachmentsSection } from "@/components/features/finance/expenses/ExpenseAttachmentsSection";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -48,7 +45,6 @@ import {
   expenseStatusLabel,
 } from "@/lib/finance/expense-labels";
 import { formatPriceXaf, formatShortDate } from "@/lib/utils";
-import type { ExpenseDto } from "@/types/dto/finance/expenses.dto";
 
 type ConfirmKind = "submit" | "disburse" | "complete" | "accept" | "delete";
 
@@ -56,14 +52,12 @@ type DrawerExpenseDetailProps = {
   open: boolean;
   expenseId: string | null;
   onOpenChange: (open: boolean) => void;
-  onEdit: (expense: ExpenseDto) => void;
 };
 
 export function DrawerExpenseDetail({
   open,
   expenseId,
   onOpenChange,
-  onEdit,
 }: DrawerExpenseDetailProps) {
   const detail = useExpense(expenseId, open && Boolean(expenseId));
   const submit = useExpenseSubmit();
@@ -204,13 +198,43 @@ export function DrawerExpenseDetail({
     <>
       <Drawer open={open} onOpenChange={onOpenChange}>
         <DrawerContent className="data-[vaul-drawer-direction=right]:sm:max-w-lg">
-          <DrawerHeader className="border-b border-border px-4">
-            <DrawerTitle>{t("expenses.detail.title")}</DrawerTitle>
+          <DrawerHeader className="space-y-2 border-b border-border px-4 pb-3 text-left">
+            <div className="flex items-start justify-between gap-3">
+              <DrawerTitle>{t("expenses.detail.title")}</DrawerTitle>
+              {expense ? (
+                <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+                  <Badge variant={expenseStatusBadgeVariant(expense.status)}>
+                    {expenseStatusLabel(expense.status, expense.kind)}
+                  </Badge>
+                  <Badge variant={expenseKindBadgeVariant(expense.kind)}>
+                    {expenseKindLabel(expense.kind)}
+                  </Badge>
+                  {expense.abilities.canDelete ? (
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="ghost"
+                      className="size-8 text-muted-foreground"
+                      disabled={pending}
+                      aria-label={t("expenses.detail.delete")}
+                      onClick={() => setConfirm("delete")}
+                    >
+                      <Trash2 size={16} className="text-destructive" aria-hidden />
+                    </Button>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
             <DrawerDescription className="sr-only">
               {expense
                 ? `${expense.label} · ${expenseStatusLabel(expense.status, expense.kind)}`
                 : t("expenses.detail.loading")}
             </DrawerDescription>
+            {expense ? (
+              <p className="text-xs leading-snug text-muted-foreground">
+                {expense.cashoutTypeName}
+              </p>
+            ) : null}
           </DrawerHeader>
 
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
@@ -221,7 +245,7 @@ export function DrawerExpenseDetail({
                 aria-label={t("expenses.detail.loading")}
               >
                 <Skeleton className="h-8 w-48" />
-                <Skeleton className="h-40 w-full" />
+                <Skeleton className="h-32 w-full" />
                 <Skeleton className="h-24 w-full" />
               </div>
             ) : !expense ? (
@@ -232,61 +256,7 @@ export function DrawerExpenseDetail({
               </p>
             ) : (
               <>
-                <div className="space-y-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge variant={expenseStatusBadgeVariant(expense.status)}>
-                      {expenseStatusLabel(expense.status, expense.kind)}
-                    </Badge>
-                    <Badge variant={expenseKindBadgeVariant(expense.kind)}>
-                      {expenseKindLabel(expense.kind)}
-                    </Badge>
-                  </div>
-                  <p className="text-base font-semibold leading-snug">
-                    {expense.label}
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    {expense.abilities.canEdit ? (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        disabled={pending}
-                        onClick={() => onEdit(expense)}
-                      >
-                        <Pencil size={14} aria-hidden />
-                        {t("expenses.detail.edit")}
-                      </Button>
-                    ) : null}
-                    {expense.abilities.canDelete ? (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        disabled={pending}
-                        onClick={() => setConfirm("delete")}
-                      >
-                        <Trash2 size={14} className="text-destructive" aria-hidden />
-                        {t("expenses.detail.delete")}
-                      </Button>
-                    ) : null}
-                  </div>
-                </div>
-
-                <DetailCard
-                  title={t("expenses.detail.infoTitle")}
-                  icon={Receipt}
-                  contentColumns={2}
-                >
-                  <DetailFieldRow
-                    icon={Tag}
-                    label={t("expenses.detail.field.type")}
-                    value={`${expense.cashoutTypeCode} · ${expense.cashoutTypeName}`}
-                  />
-                  <DetailFieldRow
-                    icon={Receipt}
-                    label={t("expenses.detail.field.kind")}
-                    value={expenseKindLabel(expense.kind)}
-                  />
+                <div className="grid grid-cols-1 gap-x-6 sm:grid-cols-2">
                   <DetailFieldRow
                     icon={FileText}
                     label={t("expenses.detail.field.label")}
@@ -338,7 +308,7 @@ export function DrawerExpenseDetail({
                       value={formatShortDate(expense.acceptedAt, unset)}
                     />
                   ) : null}
-                </DetailCard>
+                </div>
 
                 <ExpenseAttachmentsSection
                   expenseId={expense.id}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Eye, FileText, Paperclip, Trash2, Upload } from "lucide-react";
+import { Eye, FileText, Paperclip, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { EmptyStatePanel } from "@/components/common/EmptyStatePanel";
@@ -75,12 +75,13 @@ export function ExpenseAttachmentsSection({
           {canManage ? (
             <Button
               type="button"
-              size="sm"
-              variant="outline"
+              size="icon"
+              variant="ghost"
+              className="size-8 shrink-0 text-muted-foreground"
+              aria-label={t("expenses.detail.addAttachment")}
               onClick={() => setUploadOpen(true)}
             >
-              <Upload className="size-4" aria-hidden />
-              {t("expenses.detail.addAttachment")}
+              <Paperclip size={16} aria-hidden />
             </Button>
           ) : null}
         </div>
@@ -92,12 +93,12 @@ export function ExpenseAttachmentsSection({
 
         {listQuery.isPending ? (
           <div
-            className="grid grid-cols-1 gap-2 sm:grid-cols-2"
+            className="grid grid-cols-2 gap-2"
             role="status"
             aria-label={t("expenses.detail.attachmentsLoading")}
           >
-            <Skeleton className="h-16 w-full rounded-lg" />
-            <Skeleton className="h-16 w-full rounded-lg" />
+            <Skeleton className="h-9 w-full rounded-md" />
+            <Skeleton className="h-9 w-full rounded-md" />
           </div>
         ) : listFailed ? (
           <p className="text-sm text-destructive" role="alert">
@@ -106,49 +107,49 @@ export function ExpenseAttachmentsSection({
         ) : items.length === 0 ? (
           <EmptyStatePanel message={t("expenses.detail.attachmentsEmpty")} />
         ) : (
-          <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <ul className="grid grid-cols-2 gap-2">
             {items.map((item) => (
               <li
                 key={item.id}
-                className="flex min-w-0 flex-col gap-2 rounded-lg border border-border/70 bg-muted/40 p-2.5 text-sm"
+                className="flex h-9 min-w-0 items-center gap-1 rounded-md border border-border/70 bg-muted/30 px-1.5"
               >
-                <div className="flex min-w-0 items-start gap-2">
-                  <FileText
-                    className="mt-0.5 size-4 shrink-0 text-muted-foreground"
-                    aria-hidden
-                  />
-                  <div className="min-w-0 flex-1">
-                    <p className="line-clamp-2 font-normal leading-snug">
-                      {item.fileName}
-                    </p>
-                    <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                      {item.originalFilename}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex justify-end gap-0.5">
+                <FileText
+                  className="size-3.5 shrink-0 text-muted-foreground"
+                  aria-hidden
+                />
+                <span
+                  className="min-w-0 flex-1 truncate text-sm leading-none"
+                  title={
+                    item.originalFilename !== item.fileName
+                      ? `${item.fileName} · ${item.originalFilename}`
+                      : item.fileName
+                  }
+                >
+                  {item.fileName}
+                </span>
+                <div className="flex shrink-0 items-center">
                   <Button
                     type="button"
                     size="icon"
                     variant="ghost"
-                    className="size-8"
+                    className="size-7 shrink-0"
                     aria-label={t("expenses.detail.viewAttachment")}
                     disabled={busy}
                     onClick={() => void openFile(item.id)}
                   >
-                    <Eye className="size-4 text-muted-foreground" aria-hidden />
+                    <Eye className="size-3.5 text-muted-foreground" aria-hidden />
                   </Button>
                   {canManage ? (
                     <Button
                       type="button"
                       size="icon"
                       variant="ghost"
-                      className="size-8"
+                      className="size-7 shrink-0"
                       aria-label={t("expenses.detail.deleteAttachment")}
                       disabled={busy}
                       onClick={() => setDeleteTarget(item)}
                     >
-                      <Trash2 className="size-4 text-destructive" aria-hidden />
+                      <Trash2 className="size-3.5 text-destructive" aria-hidden />
                     </Button>
                   ) : null}
                 </div>

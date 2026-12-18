@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { useMemo, useState } from "react";
+import { MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { Guard } from "@/components/auth/Guard";
@@ -10,6 +10,12 @@ import { DrawerCashoutTypeForm } from "@/components/features/settings/cashout-ty
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   ResponsiveTable,
   type TableColumn,
@@ -68,23 +74,27 @@ export default function AdminCashoutTypesPage() {
   const isForbidden = !access.allowed || denied;
   const isLoading = !access.loaded || (!isForbidden && listQuery.isPending);
 
+  const columnFilterSelection = useMemo(() => {
+    const next: Record<string, string> = {};
+    if (activeFilter) next.isActive = activeFilter;
+    return next;
+  }, [activeFilter]);
+
   const columns: TableColumn<CashoutTypeDto>[] = [
-    {
-      key: "code",
-      label: t("cashoutTypes.column.code"),
-      priority: "high",
-      sortable: true,
-      sortKey: "code",
-      render: (_value, row) => (
-        <span className="font-mono text-sm">{row.code}</span>
-      ),
-    },
     {
       key: "name",
       label: t("cashoutTypes.column.name"),
       priority: "high",
       sortable: true,
       sortKey: "name",
+      render: (_value, row) => (
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <span className="font-medium">{row.name}</span>
+          <span className="truncate font-mono text-xs text-muted-foreground">
+            {row.code}
+          </span>
+        </div>
+      ),
     },
     {
       key: "description",
@@ -97,6 +107,18 @@ export default function AdminCashoutTypesPage() {
       key: "isActive",
       label: t("cashoutTypes.column.status"),
       priority: "medium",
+      filter: {
+        values: [
+          {
+            label: t("cashoutTypes.status.active"),
+            value: "true",
+          },
+          {
+            label: t("cashoutTypes.status.inactive"),
+            value: "false",
+          },
+        ],
+      },
       render: (_value, row) => (
         <Badge variant={row.isActive ? "success" : "muted"}>
           {row.isActive
@@ -121,27 +143,35 @@ export default function AdminCashoutTypesPage() {
       render: (_value, row) =>
         canWrite ? (
           <div
-            className="flex justify-end gap-1"
+            className="flex justify-end"
             onClick={(event) => event.stopPropagation()}
           >
-            <Button
-              type="button"
-              size="icon"
-              variant="ghost"
-              aria-label={t("cashoutTypes.edit")}
-              onClick={() => setEditing(row)}
-            >
-              <Pencil size={16} className="text-muted-foreground" aria-hidden />
-            </Button>
-            <Button
-              type="button"
-              size="icon"
-              variant="ghost"
-              aria-label={t("cashoutTypes.delete")}
-              onClick={() => setDeleteTarget(row)}
-            >
-              <Trash2 size={16} className="text-destructive" aria-hidden />
-            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="size-8 text-muted-foreground"
+                  aria-label={t("cashoutTypes.column.actions")}
+                >
+                  <MoreHorizontal size={16} aria-hidden />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onSelect={() => setEditing(row)}>
+                  <Pencil className="text-muted-foreground" aria-hidden />
+                  {t("cashoutTypes.edit")}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  variant="destructive"
+                  onSelect={() => setDeleteTarget(row)}
+                >
+                  <Trash2 className="text-destructive" aria-hidden />
+                  {t("cashoutTypes.delete")}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         ) : null,
     },
@@ -164,9 +194,15 @@ export default function AdminCashoutTypesPage() {
   }
 
   const headerActions = canWrite ? (
-    <Button type="button" onClick={() => setCreateOpen(true)}>
+    <Button
+      type="button"
+      size="sm"
+      aria-label={t("cashoutTypes.new")}
+      className="max-md:size-9 max-md:px-0 md:h-8"
+      onClick={() => setCreateOpen(true)}
+    >
       <Plus size={16} aria-hidden />
-      {t("cashoutTypes.new")}
+      <span className="hidden md:inline">{t("cashoutTypes.new")}</span>
     </Button>
   ) : null;
 
@@ -189,9 +225,15 @@ export default function AdminCashoutTypesPage() {
             searchPlaceholder={t("cashoutTypes.searchPlaceholder")}
             headerActions={
               canWrite ? (
-                <Button type="button" disabled>
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled
+                  aria-label={t("cashoutTypes.new")}
+                  className="max-md:size-9 max-md:px-0 md:h-8"
+                >
                   <Plus size={16} aria-hidden />
-                  {t("cashoutTypes.new")}
+                  <span className="hidden md:inline">{t("cashoutTypes.new")}</span>
                 </Button>
               ) : null
             }
@@ -215,23 +257,7 @@ export default function AdminCashoutTypesPage() {
           isLoading={listQuery.isPending}
           showSearch
           searchPlaceholder={t("cashoutTypes.searchPlaceholder")}
-          filters={[
-            {
-              key: "isActive",
-              label: t("cashoutTypes.filter.status"),
-              allOptionLabel: t("cashoutTypes.filter.all"),
-              values: [
-                {
-                  label: t("cashoutTypes.status.active"),
-                  value: "true",
-                },
-                {
-                  label: t("cashoutTypes.status.inactive"),
-                  value: "false",
-                },
-              ],
-            },
-          ]}
+          initialSelectedFilters={columnFilterSelection}
           headerActions={headerActions}
           pagination={{
             totalItems: cashoutTypes?.meta.total ?? 0,

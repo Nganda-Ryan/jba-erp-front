@@ -1,7 +1,17 @@
 "use client";
 
-import { useState } from "react";
-import { Eye, Paperclip, Plus } from "lucide-react";
+import { useMemo, useState } from "react";
+import {
+  Banknote,
+  CircleCheck,
+  Eye,
+  MoreHorizontal,
+  Pencil,
+  Plus,
+  Send,
+  Trash2,
+} from "lucide-react";
+import { toast } from "sonner";
 
 import { Guard } from "@/components/auth/Guard";
 import PageBreadcrumb from "@/components/common/PageBreadcrumb";
@@ -9,16 +19,32 @@ import { DrawerExpenseDetail } from "@/components/features/finance/expenses/Draw
 import { DrawerExpenseForm } from "@/components/features/finance/expenses/DrawerExpenseForm";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   ResponsiveTable,
   type TableColumn,
 } from "@/components/tables/ResponsiveTable";
-import { useExpenseList } from "@/hooks/useExpenses";
+import { applyApiMutationError } from "@/hooks/useApiMutationError";
+import {
+  useExpenseAccept,
+  useExpenseComplete,
+  useExpenseDelete,
+  useExpenseDisburse,
+  useExpenseList,
+  useExpenseSubmit,
+} from "@/hooks/useExpenses";
 import { usePermissionsLoaded } from "@/hooks/useMyPermissions";
 import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
+import { ErrorCode } from "@/lib/constants/error-codes.enum";
 import {
-  expenseKindBadgeVariant,
   expenseKindLabel,
   expenseStatusBadgeVariant,
   expenseStatusLabel,
@@ -32,6 +58,8 @@ import {
   type ExpenseKindDto,
   type ExpenseStatusDto,
 } from "@/types/dto/finance/expenses.dto";
+
+type ExpenseConfirmKind = "submit" | "disburse" | "complete" | "accept" | "delete";
 
 export default function FinanceExpensesPage() {
   const session = useSessionUser();
@@ -50,6 +78,22 @@ export default function FinanceExpensesPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [editing, setEditing] = useState<ExpenseDto | null>(null);
   const [detailId, setDetailId] = useState<string | null>(null);
+  const [confirmAction, setConfirmAction] = useState<{
+    expense: ExpenseDto;
+    kind: ExpenseConfirmKind;
+  } | null>(null);
+
+  const submit = useExpenseSubmit();
+  const disburse = useExpenseDisburse();
+  const complete = useExpenseComplete();
+  const accept = useExpenseAccept();
+  const remove = useExpenseDelete();
+  const workflowPending =
+    submit.isPending ||
+    disburse.isPending ||
+    complete.isPending ||
+    accept.isPending ||
+    remove.isPending;
 
   const listQuery = useExpenseList(
     {
@@ -73,38 +117,121 @@ export default function FinanceExpensesPage() {
         : null;
   const isLoading = !ready || listQuery.isPending;
 
+  async function runExpenseAction() {
+    if (!confirmAction) return;
+    const { expense, kind } = confirmAction;
+    if (kind === "delete") {
+      const toastId = toast.loading(t("expenses.toast.deleting"));
+      const res = await remove.mutateAsync(expense.id);
+      if (res.error) {
+        applyApiMutationError({
+          res,
+          toastId,
+          fallbackMessage: t("errors.expenses.delete"),
+        });
+        return;
+      }
+      toast.success(t("expenses.toast.deleted"), { id: toastId });
+      setConfirmAction(null);
+      if (detailId === expense.id) setDetailId(null);
+      return;
+    }
+
+    const config = {
+      submit: {
+        run: () => submit.mutateAsync(expense.id),
+        loading: t("expenses.toast.submitting"),
+        success: t("expenses.toast.submitted"),
+      },
+      disburse: {
+        run: () => disburse.mutateAsync(expense.id),
+        loading: t("expenses.toast.disbursing"),
+        success: t("expenses.toast.disbursed"),
+      },
+      complete: {
+        run: () => complete.mutateAsync(expense.id),
+        loading: t("expenses.toast.completing"),
+        success: t("expenses.toast.completed"),
+      },
+      accept: {
+        run: () => accept.mutateAsync(expense.id),
+        loading: t("expenses.toast.accepting"),
+        success: t("expenses.toast.accepted"),
+      },
+    }[kind];
+
+    const toastId = toast.loading(config.loading);
+    const res = await config.run();
+    if (res.error) {
+      const details = res.details as { reason?: string } | undefined;
+      if (res.code === ErrorCode.RESOURCE_STATE_CONFLICT) {
+        toast.error(
+          details?.reason === "PROOF_REQUIRED"
+            ? t("errors.expenses.proofRequired")
+            : t("errors.expenses.transition"),
+          { id: toastId },
+        );
+      } else {
+        applyApiMutationError({
+          res,
+          toastId,
+          fallbackMessage: t("errors.expenses.transition"),
+        });
+      }
+      return;
+    }
+    toast.success(config.success, { id: toastId });
+    setConfirmAction(null);
+  }
+
+  const columnFilterSelection = useMemo(() => {
+    const next: Record<string, string> = {};
+    if (kindFilter) next.kind = kindFilter;
+    if (statusFilter) next.status = statusFilter;
+    return next;
+  }, [kindFilter, statusFilter]);
+
   const columns: TableColumn<ExpenseDto>[] = [
     {
-      key: "expenseDate",
-      label: t("expenses.column.date"),
-      priority: "high",
-      sortable: true,
-      sortKey: "expenseDate",
-      render: (_value, row) =>
-        formatShortDate(row.expenseDate, t("expenses.detail.field.unset")),
-    },
-    {
       key: "label",
-      label: t("expenses.column.label"),
+      label: t("expenses.column.expense"),
       priority: "high",
       sortable: true,
       sortKey: "label",
-    },
-    {
-      key: "cashoutTypeName",
-      label: t("expenses.column.type"),
-      priority: "medium",
-      render: (_value, row) =>
-        `${row.cashoutTypeCode} · ${row.cashoutTypeName}`,
-    },
-    {
-      key: "kind",
-      label: t("expenses.column.kind"),
-      priority: "medium",
+      filter: {
+        values: EXPENSE_KINDS.map((kind) => ({
+          label: expenseKindLabel(kind),
+          value: kind,
+        })),
+      },
+      filterKey: "kind",
       render: (_value, row) => (
-        <Badge variant={expenseKindBadgeVariant(row.kind)}>
-          {expenseKindLabel(row.kind)}
-        </Badge>
+        <div className="flex min-w-0 flex-col gap-1">
+          <span className="truncate font-medium">{row.label}</span>
+          <Badge
+            variant="secondary"
+            className="w-fit max-w-full truncate font-normal"
+          >
+            <span className="truncate">
+            {expenseKindLabel(row.kind)} : {row.cashoutTypeCode}
+            </span>
+          </Badge>
+        </div>
+      ),
+    },
+    {
+      key: "expenseDate",
+      label: t("expenses.column.dateAuthor"),
+      priority: "high",
+      sortable: true,
+      sortKey: "expenseDate",
+      render: (_value, row) => (
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <span>{formatShortDate(row.expenseDate, t("expenses.detail.field.unset"))}</span>
+          <span className="truncate text-xs text-muted-foreground">
+            {row.createdByName ?? t("expenses.authorUnset")}
+          </span>
+        </div>
       ),
     },
     {
@@ -113,12 +240,22 @@ export default function FinanceExpensesPage() {
       priority: "high",
       sortable: true,
       sortKey: "amount",
-      render: (_value, row) => formatPriceXaf(row.amount),
+      render: (_value, row) => (
+        <span className="block w-full text-right tabular-nums">
+          {formatPriceXaf(row.amount)}
+        </span>
+      ),
     },
     {
       key: "status",
       label: t("expenses.column.status"),
       priority: "high",
+      filter: {
+        values: EXPENSE_STATUSES.map((status) => ({
+          label: t(`expenses.status.${status}`),
+          value: status,
+        })),
+      },
       render: (_value, row) => (
         <Badge variant={expenseStatusBadgeVariant(row.status)}>
           {expenseStatusLabel(row.status, row.kind)}
@@ -126,52 +263,121 @@ export default function FinanceExpensesPage() {
       ),
     },
     {
-      key: "createdByName",
-      label: t("expenses.column.author"),
-      priority: "medium",
-      render: (_value, row) => row.createdByName ?? t("expenses.authorUnset"),
-    },
-    {
-      key: "attachmentCount",
-      label: t("expenses.column.attachments"),
-      priority: "low",
-      render: (_value, row) =>
-        row.attachmentCount > 0 ? (
-          <span className="inline-flex items-center gap-1 text-muted-foreground">
-            <Paperclip size={14} aria-hidden />
-            {row.attachmentCount}
-          </span>
-        ) : (
-          <span className="text-muted-foreground">0</span>
-        ),
-    },
-    {
       key: "actions",
       label: t("expenses.column.actions"),
       priority: "low",
-      render: (_value, row) => (
-        <div
-          className="flex justify-end"
-          onClick={(event) => event.stopPropagation()}
-        >
-          <Button
-            type="button"
-            size="icon"
-            variant="ghost"
-            aria-label={t("expenses.view")}
-            onClick={() => setDetailId(row.id)}
+      render: (_value, row) => {
+        const { abilities } = row;
+        const hasWorkflow =
+          abilities.canSubmit ||
+          abilities.canDisburse ||
+          abilities.canComplete ||
+          abilities.canAccept;
+        const completeBlocked =
+          abilities.canComplete && row.attachmentCount === 0;
+
+        return (
+          <div
+            className="flex justify-end"
+            onClick={(event) => event.stopPropagation()}
           >
-            <Eye size={16} className="text-muted-foreground" aria-hidden />
-          </Button>
-        </div>
-      ),
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="size-8 text-muted-foreground"
+                  aria-label={t("expenses.column.actions")}
+                >
+                  <MoreHorizontal size={16} aria-hidden />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onSelect={() => setDetailId(row.id)}>
+                  <Eye className="text-muted-foreground" aria-hidden />
+                  {t("expenses.view")}
+                </DropdownMenuItem>
+                {abilities.canEdit ? (
+                  <DropdownMenuItem onSelect={() => setEditing(row)}>
+                    <Pencil className="text-muted-foreground" aria-hidden />
+                    {t("expenses.detail.edit")}
+                  </DropdownMenuItem>
+                ) : null}
+                {hasWorkflow ? <DropdownMenuSeparator /> : null}
+                {abilities.canSubmit ? (
+                  <DropdownMenuItem
+                    onSelect={() =>
+                      setConfirmAction({ expense: row, kind: "submit" })
+                    }
+                  >
+                    <Send className="text-muted-foreground" aria-hidden />
+                    {t("expenses.detail.submit")}
+                  </DropdownMenuItem>
+                ) : null}
+                {abilities.canDisburse ? (
+                  <DropdownMenuItem
+                    onSelect={() =>
+                      setConfirmAction({ expense: row, kind: "disburse" })
+                    }
+                  >
+                    <Banknote className="text-muted-foreground" aria-hidden />
+                    {t("expenses.detail.disburse")}
+                  </DropdownMenuItem>
+                ) : null}
+                {abilities.canComplete ? (
+                  <DropdownMenuItem
+                    disabled={completeBlocked}
+                    onSelect={() =>
+                      setConfirmAction({ expense: row, kind: "complete" })
+                    }
+                  >
+                    <CircleCheck className="text-muted-foreground" aria-hidden />
+                    {t("expenses.detail.complete")}
+                  </DropdownMenuItem>
+                ) : null}
+                {abilities.canAccept ? (
+                  <DropdownMenuItem
+                    onSelect={() =>
+                      setConfirmAction({ expense: row, kind: "accept" })
+                    }
+                  >
+                    <CircleCheck className="text-muted-foreground" aria-hidden />
+                    {t("expenses.detail.accept")}
+                  </DropdownMenuItem>
+                ) : null}
+                {abilities.canDelete ? (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      variant="destructive"
+                      onSelect={() =>
+                        setConfirmAction({ expense: row, kind: "delete" })
+                      }
+                    >
+                      <Trash2 className="text-destructive" aria-hidden />
+                      {t("expenses.detail.delete")}
+                    </DropdownMenuItem>
+                  </>
+                ) : null}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        );
+      },
     },
   ];
 
   const headerActions = (
-    <Button type="button" onClick={() => setCreateOpen(true)}>
+    <Button
+      type="button"
+      size="sm"
+      aria-label={t("expenses.new")}
+      className="max-md:size-9 max-md:px-0 md:h-8"
+      onClick={() => setCreateOpen(true)}
+    >
       <Plus size={16} aria-hidden />
-      {t("expenses.new")}
+      <span className="hidden md:inline">{t("expenses.new")}</span>
     </Button>
   );
 
@@ -193,9 +399,15 @@ export default function FinanceExpensesPage() {
             showSearch
             searchPlaceholder={t("expenses.searchPlaceholder")}
             headerActions={
-              <Button type="button" disabled>
+              <Button
+                type="button"
+                size="sm"
+                disabled
+                aria-label={t("expenses.new")}
+                className="max-md:size-9 max-md:px-0 md:h-8"
+              >
                 <Plus size={16} aria-hidden />
-                {t("expenses.new")}
+                <span className="hidden md:inline">{t("expenses.new")}</span>
               </Button>
             }
           />
@@ -214,26 +426,7 @@ export default function FinanceExpensesPage() {
           showSearch
           searchPlaceholder={t("expenses.searchPlaceholder")}
           onRowClick={(row) => setDetailId(row.id)}
-          filters={[
-            {
-              key: "kind",
-              label: t("expenses.filter.kind"),
-              allOptionLabel: t("expenses.filter.kindAll"),
-              values: EXPENSE_KINDS.map((kind) => ({
-                label: expenseKindLabel(kind),
-                value: kind,
-              })),
-            },
-            {
-              key: "status",
-              label: t("expenses.filter.status"),
-              allOptionLabel: t("expenses.filter.statusAll"),
-              values: EXPENSE_STATUSES.map((status) => ({
-                label: t(`expenses.status.${status}`),
-                value: status,
-              })),
-            },
-          ]}
+          initialSelectedFilters={columnFilterSelection}
           headerActions={headerActions}
           pagination={{
             totalItems: expenses?.meta.total ?? 0,
@@ -293,10 +486,53 @@ export default function FinanceExpensesPage() {
           onOpenChange={(open) => {
             if (!open) setDetailId(null);
           }}
-          onEdit={(expense) => {
-            setDetailId(null);
-            setEditing(expense);
+        />
+        <ConfirmDialog
+          open={confirmAction != null}
+          onOpenChange={(open) => {
+            if (!open) setConfirmAction(null);
           }}
+          title={
+            confirmAction
+              ? {
+                  submit: t("expenses.confirm.submitTitle"),
+                  disburse: t("expenses.confirm.disburseTitle"),
+                  complete: t("expenses.confirm.completeTitle"),
+                  accept: t("expenses.confirm.acceptTitle"),
+                  delete: t("expenses.confirm.deleteTitle"),
+                }[confirmAction.kind]
+              : ""
+          }
+          description={
+            confirmAction
+              ? confirmAction.kind === "delete"
+                ? t("expenses.confirm.deleteDescription", undefined, {
+                    label: confirmAction.expense.label,
+                  })
+                : {
+                    submit: t("expenses.confirm.submitDescription"),
+                    disburse: t("expenses.confirm.disburseDescription"),
+                    complete: t("expenses.confirm.completeDescription"),
+                    accept: t("expenses.confirm.acceptDescription"),
+                  }[confirmAction.kind]
+              : undefined
+          }
+          confirmLabel={
+            confirmAction
+              ? {
+                  submit: t("expenses.detail.submit"),
+                  disburse: t("expenses.detail.disburse"),
+                  complete: t("expenses.detail.complete"),
+                  accept: t("expenses.detail.accept"),
+                  delete: t("expenses.detail.delete"),
+                }[confirmAction.kind]
+              : ""
+          }
+          confirmVariant={
+            confirmAction?.kind === "delete" ? "destructive" : "default"
+          }
+          pending={workflowPending}
+          onConfirm={() => void runExpenseAction()}
         />
       </Guard>
     </div>

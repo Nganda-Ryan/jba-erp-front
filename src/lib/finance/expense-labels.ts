@@ -18,7 +18,7 @@ export function expenseKindLabel(kind: ExpenseKindDto): string {
     : t("expenses.kind.TO_PAY");
 }
 
-/** Accepted ALREADY_PAID expenses are displayed as "Décaissé" on the front end. */
+/** Accepted reimbursement (`ALREADY_PAID`) expenses are displayed as "Décaissé" on the front end. */
 export function expenseStatusLabel(
   status: ExpenseStatusDto,
   kind: ExpenseKindDto,

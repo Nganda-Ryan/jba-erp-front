@@ -3,7 +3,7 @@ export const cashoutTypesMessages = {
   "cashoutTypes.page.title": "Types de dépenses",
   "cashoutTypes.page.description":
     "Catalogue des types de dépenses (cashouts) que l’entreprise peut engager.",
-  "cashoutTypes.new": "Nouveau type de dépense",
+  "cashoutTypes.new": "Ajouter",
   "cashoutTypes.loadError": "Impossible de charger les types de dépenses.",
   "cashoutTypes.searchPlaceholder": "Rechercher par code ou nom",
   "cashoutTypes.filter.status": "Statut",
@@ -28,7 +28,7 @@ export const cashoutTypesMessages = {
   "cashoutTypes.deleted": "Type de dépense supprimé.",
   "cashoutTypes.created": "Type de dépense créé.",
   "cashoutTypes.updated": "Type de dépense modifié.",
-  "cashoutTypes.form.createTitle": "Nouveau type de dépense",
+  "cashoutTypes.form.createTitle": "Ajouter un type de dépense",
   "cashoutTypes.form.editTitle": "Modifier le type de dépense",
   "cashoutTypes.form.createHint":
     "Ce type pourra être choisi lors de l’enregistrement d’un cashout.",
