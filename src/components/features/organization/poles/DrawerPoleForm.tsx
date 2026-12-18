@@ -69,8 +69,6 @@ export function DrawerPoleForm({
   const isEdit = Boolean(pole);
   const [discardOpen, setDiscardOpen] = useState(false);
 
-  const memberCount = pole?.memberCount ?? 0;
-
   const departmentOptions: Option[] = departments.map((department) => ({
     value: department.id,
     label: department.name,
@@ -95,10 +93,7 @@ export function DrawerPoleForm({
 
   const watchedLead = watch("leadUserId");
   const leadChanged =
-    isEdit &&
-    pole &&
-    watchedLead !== pole.leadUserId &&
-    memberCount > 0;
+    isEdit && pole && watchedLead !== pole.leadUserId && Boolean(watchedLead);
 
   const pending = createPole.isPending || updatePole.isPending;
 
@@ -328,9 +323,7 @@ export function DrawerPoleForm({
               </div>
               {leadChanged ? (
                 <p className="rounded-md border border-border bg-muted/50 px-3 py-2 text-sm text-muted-foreground">
-                  {t("org.poles.form.leadChangeNotice", undefined, {
-                    count: memberCount,
-                  })}
+                  {t("org.poles.form.leadChangeNotice")}
                 </p>
               ) : null}
             </div>

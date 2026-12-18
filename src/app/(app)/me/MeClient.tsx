@@ -6,10 +6,8 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import { MeTelegramSection } from "@/components/features/me/MeTelegramSection";
 import { MeHrConfidentialCard } from "@/components/features/me/MeHrConfidentialCard";
-import { OnboardingChecklist } from "@/components/features/people/OnboardingChecklist";
 import { DrawerScheduleProfile } from "@/components/features/people/DrawerScheduleProfile";
 import { RoleBadge } from "@/components/features/people/RoleBadge";
-import { UserChip } from "@/components/features/organization/departments/UserChip";
 import {
   SidenavLayout,
   type SidenavItem,
@@ -18,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDepartmentList } from "@/hooks/useDepartments";
 import { useCompetencyPoleList } from "@/hooks/useCompetencyPoles";
+import { useIsHydrated } from "@/hooks/useIsHydrated";
 import { useMe } from "@/hooks/useMe";
 import { useScheduleProfile } from "@/hooks/useScheduleProfile";
 import { t } from "@/i18n/t";
@@ -28,6 +27,36 @@ type MeTab = "info" | "telegram";
 
 function parseTab(value: string | null): MeTab {
   return value === "telegram" ? "telegram" : "info";
+}
+
+function MePageSkeleton() {
+  return (
+    <div
+      className="overflow-hidden rounded-xl border border-border bg-card"
+      style={{ minHeight: "28rem" }}
+      role="status"
+      aria-label={t("layout.loading")}
+    >
+      <div className="flex h-full" style={{ minHeight: "28rem" }}>
+        <aside className="hidden w-64 shrink-0 border-r border-border px-3 py-5 md:block">
+          <div className="space-y-1">
+            <Skeleton className="h-9 w-full rounded-lg" />
+            <Skeleton className="h-9 w-full rounded-lg" />
+          </div>
+        </aside>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <div className="border-b border-border p-3">
+            <Skeleton className="h-5 w-40 max-w-full" />
+          </div>
+          <div className="space-y-3 p-4">
+            <Skeleton className="h-4 w-56 max-w-full" />
+            <Skeleton className="h-20 w-full rounded-md" />
+            <Skeleton className="h-20 w-full rounded-md" />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 function InfoRow({
@@ -50,6 +79,7 @@ export function MeClient() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const tab = parseTab(searchParams.get("tab"));
+  const hydrated = useIsHydrated();
 
   const meQuery = useMe();
   const me = meQuery.data?.error ? null : meQuery.data?.data;
@@ -92,8 +122,8 @@ export function MeClient() {
     });
   }
 
-  if (meQuery.isPending) {
-    return <Skeleton className="h-[28rem] w-full rounded-xl" />;
+  if (!hydrated || meQuery.isPending) {
+    return <MePageSkeleton />;
   }
 
   if (
@@ -195,14 +225,6 @@ export function MeClient() {
             <p className="text-xs text-muted-foreground">
               {t("me.info.readOnlyHint")}
             </p>
-
-            <OnboardingChecklist
-              me={me}
-              onCoupleTelegram={() => {
-                setTab("telegram");
-                setCoupleOpen(true);
-              }}
-            />
 
             <MeHrConfidentialCard />
           </div>

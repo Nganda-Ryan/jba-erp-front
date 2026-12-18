@@ -239,7 +239,7 @@ export default function AppSidebar() {
 
       <nav
         aria-label="Modules"
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pt-8 pb-3"
+        className="scrollbar-sidebar-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pt-8 pb-3"
       >
         {groups.map((group) => (
           <div key={group.id} className="mb-2">

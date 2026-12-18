@@ -16,7 +16,7 @@ import { useCommandPalette } from "@/context/CommandPaletteContext";
 import { useSidebar } from "@/context/SidebarContext";
 import { useTheme } from "@/context/ThemeContext";
 import { useLogout } from "@/hooks/useLogout";
-import { roleLabel } from "@/lib/rbac/roles";
+import { t } from "@/i18n/t";
 import { getInitials } from "@/lib/utils";
 import { useSessionUser } from "@/store/sessionUserStore";
 
@@ -111,19 +111,9 @@ export default function AppHeader() {
                 {user?.fullName ?? "Compte"}
               </p>
               <p className="mt-0.5 text-xs text-muted-foreground">{user?.email}</p>
-              <div className="mt-2 flex flex-wrap gap-1">
-                {(user?.roles ?? []).map((role) => (
-                  <span
-                    key={role}
-                    className="rounded-md bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground"
-                  >
-                    {roleLabel(role)}
-                  </span>
-                ))}
-              </div>
             </div>
             <DropdownMenuItem asChild className="min-h-9">
-              <Link href="/me">Moi</Link>
+              <Link href="/me">{t("layout.header.profile")}</Link>
             </DropdownMenuItem>
             <DropdownMenuItem
               onSelect={(event) => {

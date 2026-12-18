@@ -6,7 +6,7 @@ import { X } from "lucide-react";
 
 import { isTelegramOnboardingSkipped } from "@/components/features/people/OnboardingChecklist";
 import { Button } from "@/components/ui/button";
-import { useMe } from "@/hooks/useMe";
+import { useMe, useTelegramLinkStatus } from "@/hooks/useMe";
 import { t } from "@/i18n/t";
 
 const DISMISS_KEY = "me.integration.bannerDismissed";
@@ -14,6 +14,15 @@ const DISMISS_KEY = "me.integration.bannerDismissed";
 export default function IntegrationBanner() {
   const meQuery = useMe();
   const me = meQuery.data?.error ? null : meQuery.data?.data;
+  const telegramFromMe = Boolean(me?.telegramLinkedAt);
+  const statusQuery = useTelegramLinkStatus({
+    enabled: Boolean(me) && !telegramFromMe,
+  });
+  const telegramLinked =
+    telegramFromMe ||
+    (statusQuery.data?.error
+      ? false
+      : Boolean(statusQuery.data?.data?.linked));
   const [dismissed, setDismissed] = useState(true);
   const [skipped, setSkipped] = useState(false);
 
@@ -29,17 +38,9 @@ export default function IntegrationBanner() {
       window.removeEventListener("me-integration-changed", sync);
       window.removeEventListener("focus", sync);
     };
-  }, [me?.telegramLinkedAt, me?.org.onboardingCompletedAt]);
+  }, [telegramLinked]);
 
-  if (!me || !me.isActive || dismissed || skipped) return null;
-
-  const telegramDone = Boolean(me.telegramLinkedAt);
-  // Si l’API n’expose pas encore onboardingCompletedAt, le couplage Telegram suffit.
-  const onboardingDone =
-    me.org.onboardingCompletedAt === undefined
-      ? telegramDone
-      : Boolean(me.org.onboardingCompletedAt);
-  if (telegramDone && onboardingDone) return null;
+  if (!me || !me.isActive || dismissed || skipped || telegramLinked) return null;
 
   return (
     <div

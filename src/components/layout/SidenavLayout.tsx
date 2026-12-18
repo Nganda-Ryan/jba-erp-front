@@ -102,7 +102,7 @@ export function SidenavLayout<T extends string>({
       style={{ minHeight }}
     >
       <div className="flex h-full" style={{ minHeight }}>
-        <aside className="hidden w-64 shrink-0 overflow-y-auto border-r border-border px-3 py-5 md:block">
+        <aside className="scrollbar-sidenav hidden w-64 shrink-0 overflow-y-auto border-r border-border px-3 py-5 md:block">
           {sidebarHeader ? (
             <div className="mb-3">{sidebarHeader}</div>
           ) : null}
@@ -158,7 +158,7 @@ export function SidenavLayout<T extends string>({
                     {title}
                   </DrawerTitle>
                 </DrawerHeader>
-                <div className="overflow-y-auto px-3 py-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+                <div className="scrollbar-sidenav overflow-y-auto px-3 py-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
                   {sidebarHeader ? (
                     <div className="mb-3">{sidebarHeader}</div>
                   ) : null}

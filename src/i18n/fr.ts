@@ -10,6 +10,7 @@ import { timesheetsMessages } from "./sections/timesheets";
 /** Copy UX FR. Clés stables prêtes pour une lib i18n. */
 export const fr = {
   "layout.loading": "Chargement du contenu",
+  "layout.header.profile": "Profil",
   "errors.generic": "Une erreur est survenue.",
   "errors.login":
     "Connexion impossible. Vérifiez l’email ou contactez l’administrateur.",
@@ -114,9 +115,9 @@ export const fr = {
   "org.poles.form.codeHelp": "Le code ne pourra plus être changé.",
   "org.poles.form.departmentReadonly": "La direction ne peut plus être changée.",
   "org.poles.form.leadChangeNotice":
-    "Les profils des {count} membres seront mis à jour automatiquement après l'enregistrement. Cela peut prendre quelques instants.",
+    "Le nouveau responsable sera rattaché à ce pôle comme membre à l'enregistrement.",
   "org.poles.form.leadChangeToast":
-    "Les profils des membres seront mis à jour automatiquement. Cela peut prendre quelques instants.",
+    "Le responsable a été rattaché au pôle comme membre.",
   "org.poles.form.discardTitle": "Abandonner les modifications ?",
   "org.poles.form.discardDescription":
     "Les changements non enregistrés seront perdus.",
