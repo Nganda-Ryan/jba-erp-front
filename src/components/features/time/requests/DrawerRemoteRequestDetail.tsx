@@ -168,7 +168,11 @@ export function DrawerRemoteRequestDetail({
                             <>
                               <span>{t("remote.detail.byPrefix")}</span>
                               <UserChip
-                                userId={request.decidedByUserId}
+                                user={
+                                  request.decidedByName
+                                    ? { fullName: request.decidedByName }
+                                    : null
+                                }
                                 variant="name"
                               />
                             </>

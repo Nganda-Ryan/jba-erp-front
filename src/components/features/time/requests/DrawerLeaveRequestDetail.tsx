@@ -179,7 +179,11 @@ export function DrawerLeaveRequestDetail({
                             <>
                               <span>{t("leave.detail.byPrefix")}</span>
                               <UserChip
-                                userId={request.decidedByUserId}
+                                user={
+                                  request.decidedByName
+                                    ? { fullName: request.decidedByName }
+                                    : null
+                                }
                                 variant="name"
                               />
                             </>

@@ -5,7 +5,6 @@ import { useMemo, useState } from "react";
 import { ExternalLink, Plus, Trash2, UserRoundCheck } from "lucide-react";
 import { toast } from "sonner";
 
-import { Can } from "@/components/auth/Can";
 import { DrawerRoleAssignmentForm } from "@/components/features/people/DrawerRoleAssignmentForm";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Button } from "@/components/ui/button";
@@ -15,18 +14,15 @@ import {
   useUserRoleAssignments,
 } from "@/hooks/useRoleAssignments";
 import { useRoleList } from "@/hooks/useRoles";
+import { useCan } from "@/hooks/useCan";
 import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
-import { canPerform } from "@/lib/rbac/allowed-actions";
-import { USER_SHEET_ACTION } from "@/lib/people/user-actions";
 import { isDelegatableLeadRoleAssignment } from "@/lib/people/lead-delegation";
+import { CATALOG_PERMISSION } from "@/lib/rbac/catalog-permission-codes";
 import { roleLabel } from "@/lib/rbac/roles";
-import { ROLE } from "@/lib/rbac/roles";
 import { cn } from "@/lib/utils";
 import type { RoleAssignmentDto } from "@/types/dto/roles/role-assignments.dto";
 
-const ROLE_CATALOG_ROLES = [ROLE.SYS_ADMIN, ROLE.GERANT] as const;
-const ACCESS_ADMIN_ROLES = [ROLE.SYS_ADMIN, ROLE.GERANT, ROLE.ASS_ADMIN] as const;
 const EMPTY_ROLE_ASSIGNMENT_ROWS: RoleAssignmentDto[] = [];
 
 function scopeLabel(row: RoleAssignmentDto) {
@@ -37,18 +33,21 @@ function scopeLabel(row: RoleAssignmentDto) {
 
 export function UserRoleAssignmentsCard({
   userId,
-  allowedActions,
+  canAssign,
+  canDesignateInterim,
   className,
   onDesignateInterim,
 }: {
   userId: string;
-  allowedActions: string[];
+  canAssign: boolean;
+  canDesignateInterim: boolean;
   className?: string;
   onDesignateInterim?: (roleAssignmentId: string | undefined) => void;
 }) {
   const listQuery = useUserRoleAssignments(userId, { active: true });
   const rolesQuery = useRoleList();
   const removeMutation = useRoleAssignmentDelete(userId);
+  const canManageAbac = useCan(CATALOG_PERMISSION.policyManage);
   const [formOpen, setFormOpen] = useState(false);
   const [confirmId, setConfirmId] = useState<string | null>(null);
 
@@ -64,11 +63,6 @@ export function UserRoleAssignmentsCard({
     if (listQuery.data?.error) return EMPTY_ROLE_ASSIGNMENT_ROWS;
     return listQuery.data?.data ?? EMPTY_ROLE_ASSIGNMENT_ROWS;
   }, [listQuery.data?.data, listQuery.data?.error]);
-  const canAssign = canPerform(USER_SHEET_ACTION.rolesAssign, allowedActions);
-  const canDesignateInterim = canPerform(
-    USER_SHEET_ACTION.delegationCreate,
-    allowedActions,
-  );
   const defaultDelegatableRowId = useMemo(() => {
     for (const row of rows) {
       const roleCode = roleCodeById.get(row.roleId) ?? "";
@@ -85,20 +79,7 @@ export function UserRoleAssignmentsCard({
         key: "role",
         label: t("people.roleAssignments.column.role"),
         priority: "high",
-        render: (_v, row) => {
-          const label = roleLabel(roleCodeById.get(row.roleId) ?? row.roleId);
-          return (
-            <Can rolesAny={ROLE_CATALOG_ROLES} fallback={<span>{label}</span>}>
-              <Link
-                href={`/admin/access?tab=roles&roleId=${encodeURIComponent(row.roleId)}`}
-                className="text-primary underline-offset-2 hover:underline"
-                title={t("people.roleAssignments.viewRole")}
-              >
-                {label}
-              </Link>
-            </Can>
-          );
-        },
+        render: (_v, row) => roleLabel(roleCodeById.get(row.roleId) ?? row.roleId),
       },
       {
         key: "scope",
@@ -198,16 +179,14 @@ export function UserRoleAssignmentsCard({
       )}
 
       <div className="mt-3 flex flex-wrap gap-3 text-xs">
-        <Can rolesAny={ROLE_CATALOG_ROLES}>
-          <Link
-            href="/admin/access?tab=roles"
-            className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground"
-          >
-            <ExternalLink size={12} aria-hidden />
-            {t("people.roleAssignments.adminRoles")}
-          </Link>
-        </Can>
-        <Can rolesAny={ACCESS_ADMIN_ROLES}>
+        <Link
+          href="/admin/access?tab=roles"
+          className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground"
+        >
+          <ExternalLink size={12} aria-hidden />
+          {t("people.roleAssignments.adminRoles")}
+        </Link>
+        {canManageAbac ? (
           <Link
             href="/admin/access?tab=abac"
             className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground"
@@ -215,15 +194,17 @@ export function UserRoleAssignmentsCard({
             <ExternalLink size={12} aria-hidden />
             {t("people.roleAssignments.adminAbac")}
           </Link>
-        </Can>
+        ) : null}
       </div>
 
-      <DrawerRoleAssignmentForm
-        open={formOpen}
-        userId={userId}
-        onOpenChange={setFormOpen}
-        onSaved={() => setFormOpen(false)}
-      />
+      {canAssign && formOpen ? (
+        <DrawerRoleAssignmentForm
+          open
+          userId={userId}
+          onOpenChange={setFormOpen}
+          onSaved={() => setFormOpen(false)}
+        />
+      ) : null}
 
       <ConfirmDialog
         open={confirmId !== null}

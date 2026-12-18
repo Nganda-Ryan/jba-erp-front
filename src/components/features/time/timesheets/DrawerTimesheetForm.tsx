@@ -390,7 +390,8 @@ export function DrawerTimesheetForm({
         open={discardOpen}
         onOpenChange={setDiscardOpen}
         title={t("timesheets.form.discardTitle")}
-        confirmLabel={t("leave.requests.cancel")}
+        description={t("timesheets.form.discardDescription")}
+        confirmLabel={t("timesheets.form.discardConfirm")}
         confirmVariant="destructive"
         onConfirm={() => {
           setDiscardOpen(false);

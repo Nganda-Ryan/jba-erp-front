@@ -49,3 +49,9 @@ export type AttachmentSignedUrlDto = {
   contentType: string;
   filename: string;
 };
+
+export type MyPoleDocumentsDto = {
+  pole: { id: string; name: string } | null;
+  canWrite: boolean;
+  items: AttachmentDto[];
+};

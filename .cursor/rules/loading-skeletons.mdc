@@ -5,8 +5,10 @@ alwaysApply: true
 
 # Loading skeletons
 
-- **Interdit** pour un état de chargement de page, liste, carte, fil d’Ariane ou tableau : paragraphe seul, `t("…loading")` visible, spinner isolé ou `role="status"` avec copy métier à la place du layout.
-- **Obligatoire** : squelette **calqué** sur le composant final (mêmes zones, hiérarchie, densité mobile / desktop).
+Chaque **`page.tsx`** charge **ses** données (hook du domaine) et a un **squelette fidèle** à cet écran. Pas un `XxxClient` qui fetch à part, pas un paragraphe « Chargement… » à la place du layout.
+
+- **Interdit** : texte seul, `t("…loading")` visible, spinner isolé, 2e fil d’Ariane dans le skeleton si `PageBreadcrumb` est déjà rendu avec `titleLoading`.
+- **Obligatoire** : squelette **calqué** sur le composant final (mêmes zones, hiérarchie, densité mobile / desktop). `Guard loading` = le corps sous le breadcrumb.
 - **Tableaux** : `ResponsiveTable` / `CompactResponsiveTable` avec `isLoading` et `data` vide (ou page en cours) — le skeleton intégré suffit ; ne pas dupliquer un second skeleton autour.
 - **`PageBreadcrumb`** : si `pageTitle` et / ou `pageDescription` viennent d’un fetch, passer `titleLoading` / `descriptionLoading` (et `descriptionLoadingFallback` si la ligne de description a une forme métier précise).
 - **Onglets** : `QueryTabNavSkeleton` tant que les onglets ne sont pas connus.

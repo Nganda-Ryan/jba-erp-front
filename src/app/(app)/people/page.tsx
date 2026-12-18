@@ -1,26 +1,42 @@
 "use client";
 
 import { List, Network } from "lucide-react";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect } from "react";
+import { useSearchParams } from "next/navigation";
 
+import { CatalogPageFallback } from "@/components/auth/CatalogReadGate";
+import { Guard } from "@/components/auth/Guard";
 import PageBreadcrumb from "@/components/common/PageBreadcrumb";
-import { QueryTabNav } from "@/components/common/QueryTabNav";
+import { QueryTabNav, type QueryTab } from "@/components/common/QueryTabNav";
 import { OrganizationChartTab } from "@/components/features/organization/chart/OrganizationChartTab";
 import { PeopleDirectoryClient } from "@/components/features/people/PeopleDirectoryClient";
+import { ProfileAccessDenied } from "@/components/features/people/ProfileAccessDenied";
+import { useCan } from "@/hooks/useCan";
+import { usePermissionsLoaded } from "@/hooks/useMyPermissions";
 import { t } from "@/i18n/t";
+import { CATALOG_PERMISSION } from "@/lib/rbac/catalog-permission-codes";
 
 export default function PeoplePage() {
-  const router = useRouter();
   const searchParams = useSearchParams();
-  const view = searchParams.get("view") === "chart" ? "chart" : "list";
+  const loaded = usePermissionsLoaded();
+  const canList = useCan(CATALOG_PERMISSION.directoryRead);
+  const canChart = useCan(CATALOG_PERMISSION.orgChartRead);
+  const allowed = canList || canChart;
 
-  useEffect(() => {
-    if (searchParams.get("tab") !== "departments") return;
-    const departmentId = searchParams.get("departmentId");
-    const suffix = departmentId ? `?departmentId=${encodeURIComponent(departmentId)}` : "";
-    router.replace(`/admin/departments${suffix}`);
-  }, [router, searchParams]);
+  const wantChart = searchParams.get("view") === "chart";
+  const view = wantChart && canChart ? "chart" : canList ? "list" : "chart";
+
+  const tabs: QueryTab[] = [];
+  if (canList) {
+    tabs.push({ id: "list", label: t("people.view.list"), href: "/people", icon: List });
+  }
+  if (canChart) {
+    tabs.push({
+      id: "chart",
+      label: t("people.view.chart"),
+      href: "/people?view=chart",
+      icon: Network,
+    });
+  }
 
   return (
     <div className="flex flex-col gap-3">
@@ -30,21 +46,15 @@ export default function PeoplePage() {
         pageDescription={t("people.description")}
       />
 
-      <QueryTabNav
-        ariaLabel={t("people.view.nav")}
-        activeId={view}
-        tabs={[
-          { id: "list", label: t("people.view.list"), href: "/people", icon: List },
-          {
-            id: "chart",
-            label: t("people.view.chart"),
-            href: "/people?view=chart",
-            icon: Network,
-          },
-        ]}
-      />
-
-      {view === "chart" ? <OrganizationChartTab /> : <PeopleDirectoryClient />}
+      <Guard
+        loaded={loaded}
+        allowed={allowed}
+        loading={<CatalogPageFallback />}
+        fallback={<ProfileAccessDenied />}
+      >
+        <QueryTabNav ariaLabel={t("people.view.nav")} activeId={view} tabs={tabs} />
+        {view === "chart" ? <OrganizationChartTab /> : <PeopleDirectoryClient />}
+      </Guard>
     </div>
   );
 }

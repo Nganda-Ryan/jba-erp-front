@@ -1,9 +1,16 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 
 import {
   getAttendanceListAction,
+  getTeamAttendanceListAction,
+  getMyAttendanceListAction,
   getAttendanceTodayAction,
   getMonthlyRegisterAction,
   getTeamRegisterAction,
@@ -12,7 +19,11 @@ import {
   postTeamRegisterValidateAction,
 } from "@/actions/attendance.actions";
 import { useIsHydrated } from "@/hooks/useIsHydrated";
-import type { AttendanceListQueryDto } from "@/types/dto/attendance/attendance.dto";
+import type {
+  AttendanceListQueryDto,
+  AttendanceSelfListQueryDto,
+} from "@/types/dto/attendance/attendance.dto";
+import type { TeamAttendanceListQueryDto } from "@/types/dto/attendance/attendance-registers.dto";
 import type {
   CheckInBodyDto,
   LateNoticeBodyDto,
@@ -52,6 +63,19 @@ export function useAttendanceList(
   });
 }
 
+export function useMyAttendanceList(
+  query: AttendanceSelfListQueryDto,
+  enabled = true,
+) {
+  return useQuery({
+    queryKey: [...attendanceQueryKey, "list", "me", query] as const,
+    queryFn: () => getMyAttendanceListAction(query),
+    enabled: enabled && Boolean(query.from && query.to),
+    placeholderData: keepPreviousData,
+    staleTime: ATTENDANCE_STALE_MS,
+  });
+}
+
 export function useAttendanceCheckIn() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -73,11 +97,24 @@ export function useAttendanceLateNotice() {
   });
 }
 
+export function useTeamAttendanceList(
+  query: TeamAttendanceListQueryDto,
+  enabled = true,
+) {
+  return useQuery({
+    queryKey: [...attendanceQueryKey, "list", "team", query] as const,
+    queryFn: () => getTeamAttendanceListAction(query),
+    enabled: enabled && Boolean(query.from && query.to),
+    placeholderData: keepPreviousData,
+    staleTime: ATTENDANCE_STALE_MS,
+  });
+}
+
 export function useTeamRegister(query: TeamRegisterQueryDto, enabled = true) {
   return useQuery({
     queryKey: [...attendanceQueryKey, "team-register", query] as const,
     queryFn: () => getTeamRegisterAction(query),
-    enabled: enabled && Boolean(query.date),
+    enabled,
     staleTime: ATTENDANCE_STALE_MS,
   });
 }

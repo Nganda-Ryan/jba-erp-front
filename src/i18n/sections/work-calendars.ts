@@ -1,4 +1,8 @@
 export const workCalendarsMessages = {
+  "schedules.page.title": "Horaires & Telegram",
+  "schedules.page.description":
+    "Calendriers, jours fériés, groupe Présence et rappels.",
+  "schedules.page.tabsAria": "Horaires et Telegram",
   "schedules.tab.calendars": "Calendriers",
   "schedules.tab.profiles": "Profils horaires",
   "schedules.tab.telegram": "Telegram",

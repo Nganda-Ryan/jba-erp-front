@@ -1,9 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { ArrowUpFromLine, Check, X } from "lucide-react";
+import { ArrowUpFromLine, Check, Plus, X } from "lucide-react";
 
 import { DomainStatusBadge } from "@/components/common/DomainStatusBadge";
 import { DrawerApproveRequestForm } from "@/components/features/time/requests/DrawerApproveRequestForm";
@@ -13,39 +13,31 @@ import { DrawerRemoteRequestDetail } from "@/components/features/time/requests/D
 import { DrawerRequestForm } from "@/components/features/time/requests/DrawerRequestForm";
 import { UserChip } from "@/components/features/organization/departments/UserChip";
 import { Button } from "@/components/ui/button";
-import { Combobox, type Option } from "@/components/ui/combobox";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { DatePicker } from "@/components/ui/date-picker";
+import { DateRangePicker } from "@/components/ui/date-picker";
 import { Label } from "@/components/ui/label";
 import {
   ResponsiveTable,
   type TableColumn,
 } from "@/components/tables/ResponsiveTable";
-import { useEffectivePermissions } from "@/hooks/useMyPermissions";
 import { useLeaveRequestDecide, useLeaveRequestForward } from "@/hooks/useLeaveRequests";
 import { useRemoteRequestDecide, useRemoteRequestForward } from "@/hooks/useRemoteRequests";
 import { useRequestList } from "@/hooks/useRequests";
-import { useScheduleProfiles } from "@/hooks/useScheduleProfiles";
 import { applyApiMutationError } from "@/hooks/useApiMutationError";
 import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
-import { canDeclareAbsenceForOthers } from "@/lib/absence/absence-actions";
 import { canProxyLeaveCreate } from "@/lib/leave/leave-actions";
 import {
   canShowTeamRequestDecideActions,
   canShowTeamRequestForwardActions,
 } from "@/lib/requests/request-row-actions";
-import {
-  compareBusinessDates,
-  formatBusinessDateTime,
-  formatPeriod,
-} from "@/lib/time";
-import { parseIsoDate } from "@/lib/utils";
+import { formatBusinessDateTime, formatPeriod } from "@/lib/time";
 import {
   useSessionRoleAssignments,
   useSessionRoles,
   useSessionUser,
 } from "@/store/sessionUserStore";
+import { DEFAULT_SCHEDULE_PROFILE_VALUES } from "@/types/dto/organization/schedule-profile.dto";
 import type { LeaveRequestDto } from "@/types/dto/leave/leave-requests.dto";
 import {
   REQUEST_STATUSES,
@@ -96,6 +88,35 @@ function requestTypeLabel(type: RequestTypeDto): string {
   return t("leave.requests.typeRemote");
 }
 
+function decidedCell(
+  row: RequestDto,
+  timezone: string,
+  dateBelowName: boolean,
+): ReactNode {
+  if (!row.decidedAt) return t("leave.requests.undecided");
+  const when = formatBusinessDateTime(row.decidedAt, timezone);
+  if (!row.decidedByUserId) return when;
+  const nameNode = row.decidedByName ? (
+    <UserChip user={{ fullName: row.decidedByName }} variant="name" />
+  ) : (
+    <span className="text-muted-foreground">-</span>
+  );
+  if (dateBelowName) {
+    return (
+      <div className="flex min-w-0 flex-col gap-0.5">
+        {nameNode}
+        <span className="text-xs text-muted-foreground">{when}</span>
+      </div>
+    );
+  }
+  return (
+    <span className="inline-flex flex-wrap items-center gap-1">
+      {nameNode}
+      <span className="text-muted-foreground">· {when}</span>
+    </span>
+  );
+}
+
 export function LeaveRequestsPanel({ mode }: { mode: RequestListMode }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -114,6 +135,8 @@ export function LeaveRequestsPanel({ mode }: { mode: RequestListMode }) {
     DEFAULT_PAGE_SIZE,
     100,
   );
+  const qRaw = searchParams.get("q")?.trim();
+  const q = qRaw && qRaw.length > 0 ? qRaw : undefined;
 
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<LeaveRequestDto | null>(null);
@@ -133,20 +156,11 @@ export function LeaveRequestsPanel({ mode }: { mode: RequestListMode }) {
     type: DecisableRequestType;
   } | null>(null);
 
-  const permissions = useEffectivePermissions();
   const canProxyLeave = canProxyLeaveCreate(assignments, roles);
-  const canDeclareAbsenceProxy = canDeclareAbsenceForOthers(permissions);
   const currentUserId = session?.userId ?? "";
   const timezone = session?.timezone ?? "UTC";
 
-  const schedules = useScheduleProfiles();
-  const scheduleList = schedules.data?.error
-    ? []
-    : (schedules.data?.data ?? []);
-  const mySchedule = scheduleList.find(
-    (item) => item.id === session?.org.scheduleProfileId,
-  );
-  const presenceDeadline = mySchedule?.presenceDeadline ?? "09:45";
+  const presenceDeadline = DEFAULT_SCHEDULE_PROFILE_VALUES.presenceDeadline;
 
   const listQuery = useRequestList(
     mode,
@@ -158,6 +172,7 @@ export function LeaveRequestsPanel({ mode }: { mode: RequestListMode }) {
       status,
       from,
       to,
+      q,
     },
     Boolean(session?.userId),
   );
@@ -197,101 +212,101 @@ export function LeaveRequestsPanel({ mode }: { mode: RequestListMode }) {
         ? t("leave.requests.loadError")
         : null;
 
-  const typeOptions: Option[] = [
-    { value: "", label: t("leave.requests.typeAll") },
-    ...REQUEST_TYPES.map((value) => ({
-      value,
-      label: requestTypeLabel(value),
-    })),
-  ];
+  const columnFilterSelection = useMemo(() => {
+    const next: Record<string, string> = {};
+    if (type) next.type = type;
+    if (status) next.status = status;
+    return next;
+  }, [status, type]);
 
-  const statusOptions: Option[] = [
-    { value: "", label: t("leave.requests.statusAll") },
-    ...REQUEST_STATUSES.map((value) => ({
-      value,
-      label: t(`status.${value}`),
-    })),
-  ];
+  const typeColumn: TableColumn<RequestDto> = {
+    key: "type",
+    label: t("leave.requests.col.type"),
+    priority: "high",
+    filter: {
+      values: REQUEST_TYPES.map((value) => ({
+        value,
+        label: requestTypeLabel(value),
+      })),
+    },
+    render: (_value, row) => requestTypeLabel(row.type),
+  };
+  const periodColumn: TableColumn<RequestDto> = {
+    key: "startDate",
+    label: t("leave.requests.col.period"),
+    priority: mode === "team" ? "low" : "high",
+    render: (_value, row) => formatPeriod(row.startDate, row.endDate),
+  };
+  const statusColumn: TableColumn<RequestDto> = {
+    key: "status",
+    label: t("leave.requests.col.status"),
+    priority: "high",
+    filter: {
+      values: REQUEST_STATUSES.map((value) => ({
+        value,
+        label: t(`status.${value}`),
+      })),
+    },
+    render: (_value, row) => <DomainStatusBadge code={row.status} />,
+  };
+  const justificationColumn: TableColumn<RequestDto> = {
+    key: "hasJustificationAttached",
+    label: t("absence.requests.col.justification"),
+    priority: "medium",
+    render: (_value, row) => {
+      if (row.type !== "ABSENCE") return null;
+      return row.hasJustificationAttached
+        ? t("absence.requests.justificationReceived")
+        : t("absence.requests.justificationAwaiting");
+    },
+  };
+  const submittedAtColumn: TableColumn<RequestDto> = {
+    key: "createdAt",
+    label: t("leave.requests.col.submittedAt"),
+    priority: mode === "team" ? "low" : "medium",
+    render: (_value, row) => formatBusinessDateTime(row.createdAt, timezone),
+  };
+  const decidedColumn: TableColumn<RequestDto> = {
+    key: "decidedAt",
+    label: t("leave.requests.col.decided"),
+    priority: mode === "team" ? "low" : "medium",
+    render: (_value, row) => decidedCell(row, timezone, mode === "team"),
+  };
 
-  const columns = useMemo<TableColumn<RequestDto>[]>(() => {
-    const cols: TableColumn<RequestDto>[] = [];
-    if (mode === "team") {
-      cols.push({
-        key: "userId",
-        label: t("leave.requests.col.collaborator"),
-        priority: "high",
-        render: (_value, row) =>
-          row.requesterName ? (
-            <UserChip user={{ fullName: row.requesterName }} variant="name" />
-          ) : (
-            <span className="text-muted-foreground">
-              {t("people.userChip.unavailable")}
-            </span>
-          ),
-      });
-    }
-    cols.push(
-      {
-        key: "type",
-        label: t("leave.requests.col.type"),
-        priority: "high",
-        render: (_value, row) => requestTypeLabel(row.type),
-      },
-      {
-        key: "startDate",
-        label: t("leave.requests.col.period"),
-        priority: "high",
-        render: (_value, row) => formatPeriod(row.startDate, row.endDate),
-      },
-      {
-        key: "status",
-        label: t("leave.requests.col.status"),
-        priority: "high",
-        render: (_value, row) => <DomainStatusBadge code={row.status} />,
-      },
-      {
-        key: "hasJustificationAttached",
-        label: t("absence.requests.col.justification"),
-        priority: "medium",
-        render: (_value, row) => {
-          if (row.type !== "ABSENCE") return null;
-          return row.hasJustificationAttached
-            ? t("absence.requests.justificationReceived")
-            : t("absence.requests.justificationAwaiting");
-        },
-      },
-      {
-        key: "createdAt",
-        label: t("leave.requests.col.submittedAt"),
-        priority: "medium",
-        render: (_value, row) =>
-          formatBusinessDateTime(row.createdAt, timezone),
-      },
-      {
-        key: "decidedAt",
-        label: t("leave.requests.col.decided"),
-        priority: "medium",
-        render: (_value, row) => {
-          if (!row.decidedAt) return t("leave.requests.undecided");
-          const when = formatBusinessDateTime(row.decidedAt, timezone);
-          if (!row.decidedByUserId) return when;
-          return (
-            <span className="inline-flex flex-wrap items-center gap-1">
-              {row.decidedByName ? (
-                <UserChip user={{ fullName: row.decidedByName }} variant="name" />
-              ) : (
-                <span className="text-muted-foreground">
-                  {t("people.userChip.unavailable")}
-                </span>
-              )}
-              <span className="text-muted-foreground">· {when}</span>
-            </span>
-          );
-        },
-      },
+  const columns: TableColumn<RequestDto>[] = [];
+  if (mode === "team") {
+    columns.push({
+      key: "userId",
+      label: t("leave.requests.col.collaborator"),
+      priority: "high",
+      render: (_value, row) =>
+        row.requesterName ? (
+          <UserChip user={{ fullName: row.requesterName }} variant="name" />
+        ) : (
+          <span className="text-muted-foreground">-</span>
+        ),
+    });
+    columns.push(
+      typeColumn,
+      statusColumn,
+      justificationColumn,
+      periodColumn,
+      submittedAtColumn,
+      decidedColumn,
     );
-    if (mode === "team") {
-      cols.push({
+  } else {
+    columns.push(
+      typeColumn,
+      periodColumn,
+      statusColumn,
+      justificationColumn,
+      submittedAtColumn,
+      decidedColumn,
+    );
+  }
+
+  if (mode === "team") {
+    columns.push({
         key: "actions",
         label: t("leave.requests.col.actions"),
         priority: "high",
@@ -362,9 +377,7 @@ export function LeaveRequestsPanel({ mode }: { mode: RequestListMode }) {
           );
         },
       });
-    }
-    return cols;
-  }, [mode, timezone]);
+  }
 
   async function runReject() {
     if (!rejectConfirm) return;
@@ -404,70 +417,26 @@ export function LeaveRequestsPanel({ mode }: { mode: RequestListMode }) {
 
   const filterBar = (
     <div className="flex flex-wrap items-end gap-3">
-      <div className="flex w-44 flex-col gap-1">
-        <Label className="text-xs font-medium text-muted-foreground">
-          {t("leave.requests.typeFilter")}
-        </Label>
-        <Combobox
-          value={type ?? ""}
-          options={typeOptions}
-          className="h-8 w-full"
-          onChange={(value) =>
-            replaceParams({ type: value || null, page: "1" })
-          }
-        />
-      </div>
-      <div className="flex w-44 flex-col gap-1">
-        <Label className="text-xs font-medium text-muted-foreground">
-          {t("leave.requests.statusFilter")}
-        </Label>
-        <Combobox
-          value={status ?? ""}
-          options={statusOptions}
-          className="h-8 w-full"
-          onChange={(value) =>
-            replaceParams({ status: value || null, page: "1" })
-          }
-        />
-      </div>
-      <div className="flex w-44 flex-col gap-1">
+      <div className="flex w-64 min-w-0 flex-col gap-1">
         <Label
-          htmlFor={`${mode}-request-from`}
+          htmlFor={`${mode}-request-period`}
           className="text-xs font-medium text-muted-foreground"
         >
-          {t("leave.requests.from")}
+          {t("leave.requests.periodFilter")}
         </Label>
-        <DatePicker
-          id={`${mode}-request-from`}
-          value={from ?? ""}
-          maxDate={parseIsoDate(to)}
+        <DateRangePicker
+          id={`${mode}-request-period`}
+          from={from ?? ""}
+          to={to ?? ""}
           className="h-8"
-          onChange={(value) => {
-            const patch: Record<string, string | null> = {
-              from: value || null,
+          placeholder={t("leave.requests.periodPlaceholder")}
+          clearAriaLabel={t("leave.requests.periodClear")}
+          onChange={(range) =>
+            replaceParams({
+              from: range.from || null,
+              to: range.to || null,
               page: "1",
-            };
-            if (value && to && compareBusinessDates(to, value) < 0) {
-              patch.to = null;
-            }
-            replaceParams(patch);
-          }}
-        />
-      </div>
-      <div className="flex w-44 flex-col gap-1">
-        <Label
-          htmlFor={`${mode}-request-to`}
-          className="text-xs font-medium text-muted-foreground"
-        >
-          {t("leave.requests.to")}
-        </Label>
-        <DatePicker
-          id={`${mode}-request-to`}
-          value={to ?? ""}
-          minDate={parseIsoDate(from)}
-          className="h-8"
-          onChange={(value) =>
-            replaceParams({ to: value || null, page: "1" })
+            })
           }
         />
       </div>
@@ -486,13 +455,16 @@ export function LeaveRequestsPanel({ mode }: { mode: RequestListMode }) {
         data={items}
         keyField="id"
         isLoading={listQuery.isPending}
-        showSearch={false}
+        showSearch
+        searchPlaceholder={t("leave.requests.searchPlaceholder")}
         filterExtras={filterBar}
+        initialSelectedFilters={columnFilterSelection}
         onRowClick={setDetail}
         headerActions={
-          mode === "self" || canDeclareAbsenceProxy ? (
+          mode === "self" ? (
             <Button type="button" onClick={openCreateForm}>
-              {mode === "team" || type === "ABSENCE"
+              <Plus size={16} aria-hidden />
+              {type === "ABSENCE"
                 ? t("absence.requests.new")
                 : t("leave.requests.new")}
             </Button>
@@ -507,10 +479,18 @@ export function LeaveRequestsPanel({ mode }: { mode: RequestListMode }) {
             replaceParams({ page: String(nextPage) }),
           onPageSizeChange: (size) =>
             replaceParams({ limit: String(size), page: "1" }),
+          onSearchChange: (term) =>
+            replaceParams({ q: term.trim() || null, page: "1" }),
+          onFilterChange: (next) =>
+            replaceParams({
+              type: next.type || null,
+              status: next.status || null,
+              page: "1",
+            }),
         }}
       />
 
-      {mode === "self" || canDeclareAbsenceProxy ? (
+      {mode === "self" ? (
         <DrawerRequestForm
           key={
             editing?.id ?? (formOpen ? `create-${type ?? "LEAVE"}` : "closed")
@@ -523,9 +503,7 @@ export function LeaveRequestsPanel({ mode }: { mode: RequestListMode }) {
             }
           }}
           presenceDeadline={presenceDeadline}
-          defaultType={
-            mode === "team" ? "ABSENCE" : (type ?? "LEAVE")
-          }
+          defaultType={type ?? "LEAVE"}
           editing={editing}
         />
       ) : null}

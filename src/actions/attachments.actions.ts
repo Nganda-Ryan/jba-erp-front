@@ -7,6 +7,7 @@ import {
   getAttachmentEntityTypes,
   getAttachmentSignedUrl,
   getAttachments,
+  getMyPoleDocuments,
   patchAttachment,
   postAttachment,
 } from "@/services/attachments/attachments.service";
@@ -21,12 +22,17 @@ import type {
   AttachmentEntityTypeDto,
   AttachmentListResponseDto,
   AttachmentSignedUrlDto,
+  MyPoleDocumentsDto,
 } from "@/types/dto/attachments/attachments.dto";
 
 export async function listAttachmentEntityTypesAction(): Promise<
   ApiResponse<AttachmentEntityTypeDto[]>
 > {
   return handleApi(() => getAttachmentEntityTypes());
+}
+
+export async function listMyPoleDocumentsAction(): Promise<ApiResponse<MyPoleDocumentsDto>> {
+  return handleApi(() => getMyPoleDocuments());
 }
 
 export async function listAttachmentsAction(

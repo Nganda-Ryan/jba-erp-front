@@ -8,21 +8,14 @@ import {
   MapPin,
   Pencil,
   User,
-  UserCheck,
 } from "lucide-react";
 
 import { DetailCard, DetailFieldRow } from "@/components/cards/detail-ui";
-import { ProfileAccessDenied } from "@/components/features/people/ProfileAccessDenied";
 import { UserRoleAssignmentsCard } from "@/components/features/people/UserRoleAssignmentsCard";
-import { UserChip } from "@/components/features/organization/departments/UserChip";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import { t } from "@/i18n/t";
-import { canPerform } from "@/lib/rbac/allowed-actions";
-import { USER_SHEET_ACTION } from "@/lib/people/user-actions";
 import { ROLE } from "@/lib/rbac/roles";
 import { useSessionRoles } from "@/store/sessionUserStore";
-import type { PeopleUserOrg } from "@/hooks/usePeopleUserOrg";
 import type { UserResponseDto } from "@/types/dto/users/users.dto";
 
 function UnsetValue({ showAdminHint }: { showAdminHint: boolean }) {
@@ -66,13 +59,21 @@ function EditIconButton({
 
 export function PeopleUserProfileTab({
   user,
-  org,
+  canEditAccount,
+  canEditProfile,
+  canViewRoleAssignments,
+  canAssignRoles,
+  canDesignateInterim,
   onEditAccount,
   onEditProfile,
   onDesignateInterim,
 }: {
   user: UserResponseDto;
-  org: PeopleUserOrg;
+  canEditAccount: boolean;
+  canEditProfile: boolean;
+  canViewRoleAssignments: boolean;
+  canAssignRoles: boolean;
+  canDesignateInterim: boolean;
   onEditAccount: () => void;
   onEditProfile: () => void;
   onDesignateInterim?: (roleAssignmentId: string | undefined) => void;
@@ -80,22 +81,7 @@ export function PeopleUserProfileTab({
   const sessionRoles = useSessionRoles();
   const showAdminHint =
     sessionRoles.includes(ROLE.SYS_ADMIN) || sessionRoles.includes(ROLE.GERANT);
-  const allowed = user.allowedActions ?? [];
-  const canEditAccount = canPerform(USER_SHEET_ACTION.accountUpdate, allowed);
-  const canEditProfile = canPerform(USER_SHEET_ACTION.profileUpdate, allowed);
   const unset = <UnsetValue showAdminHint={showAdminHint} />;
-
-  if (org.isPending) {
-    return <Skeleton className="mt-4 h-48 w-full" />;
-  }
-
-  if (org.isForbidden) {
-    return (
-      <div className="mt-4">
-        <ProfileAccessDenied />
-      </div>
-    );
-  }
 
   return (
     <section className="mt-4" role="tabpanel">
@@ -148,7 +134,7 @@ export function PeopleUserProfileTab({
             canEditProfile ? (
               <EditIconButton
                 label={t("people.profile.action.editProfile")}
-                disabled={!org.profile}
+                disabled={!user.org.scheduleProfileId}
                 onClick={onEditProfile}
               />
             ) : undefined
@@ -157,26 +143,29 @@ export function PeopleUserProfileTab({
           <DetailFieldRow
             icon={Briefcase}
             label={t("people.profile.field.pole")}
-            value={org.poleName ?? unset}
+            value={user.org.poleName ?? unset}
           />
           <DetailFieldRow
             icon={MapPin}
             label={t("people.profile.field.department")}
-            value={org.departmentName ?? unset}
+            value={user.org.departmentName ?? unset}
           />
           <DetailFieldRow
             icon={CalendarClock}
             label={t("people.profile.field.schedule")}
-            value={org.scheduleName ?? unset}
+            value={user.org.scheduleName ?? unset}
           />
         </DetailCard>
 
-        <UserRoleAssignmentsCard
-          className="md:col-span-2"
-          userId={user.userId}
-          allowedActions={user.allowedActions ?? []}
-          onDesignateInterim={onDesignateInterim}
-        />
+        {canViewRoleAssignments ? (
+          <UserRoleAssignmentsCard
+            className="md:col-span-2"
+            userId={user.userId}
+            canAssign={canAssignRoles}
+            canDesignateInterim={canDesignateInterim}
+            onDesignateInterim={onDesignateInterim}
+          />
+        ) : null}
       </div>
     </section>
   );

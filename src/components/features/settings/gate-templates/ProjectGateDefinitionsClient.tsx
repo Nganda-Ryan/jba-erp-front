@@ -4,7 +4,6 @@ import { useMemo, useState } from "react";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
-import { CanCatalog } from "@/components/auth/CanCatalog";
 import { DrawerProjectGateDefinitionForm } from "@/components/features/settings/gate-templates/DrawerProjectGateDefinitionForm";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -18,10 +17,9 @@ import {
 import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
 import { ErrorCode } from "@/lib/constants/error-codes.enum";
-import { CATALOG_PERMISSION } from "@/lib/rbac/catalog-permission-codes";
 import type { ProjectGateDefinitionDto } from "@/types/dto/projects/project-gate-definitions.dto";
 
-export function ProjectGateDefinitionsClient() {
+export function ProjectGateDefinitionsClient({ canWrite }: { canWrite: boolean }) {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [orderBy, setOrderBy] = useState<"name" | "createdAt">("name");
@@ -76,8 +74,8 @@ export function ProjectGateDefinitionsClient() {
         key: "actions",
         label: t("admin.gateDefinitions.column.actions"),
         priority: "low",
-        render: (_value, row) => (
-          <CanCatalog permission={CATALOG_PERMISSION.projectGateTemplatesWrite}>
+        render: (_value, row) =>
+          canWrite ? (
             <div className="flex justify-end gap-1" onClick={(event) => event.stopPropagation()}>
               <Button
                 type="button"
@@ -100,11 +98,10 @@ export function ProjectGateDefinitionsClient() {
                 </Button>
               )}
             </div>
-          </CanCatalog>
-        ),
+          ) : null,
       },
     ],
-    [],
+    [canWrite],
   );
 
   async function confirmDelete() {
@@ -141,12 +138,12 @@ export function ProjectGateDefinitionsClient() {
         isLoading={listQuery.isPending}
         showSearch={false}
         headerActions={
-          <CanCatalog permission={CATALOG_PERMISSION.projectGateTemplatesWrite}>
+          canWrite ? (
             <Button type="button" onClick={() => setCreateOpen(true)}>
               <Plus size={16} aria-hidden />
               {t("admin.gateDefinitions.new")}
             </Button>
-          </CanCatalog>
+          ) : null
         }
         pagination={{
           totalItems: definitions?.meta.total ?? 0,
@@ -168,10 +165,10 @@ export function ProjectGateDefinitionsClient() {
           },
         }}
       />
-      {createOpen ? (
+      {canWrite && createOpen ? (
         <DrawerProjectGateDefinitionForm key="create" open onOpenChange={setCreateOpen} />
       ) : null}
-      {editing ? (
+      {canWrite && editing ? (
         <DrawerProjectGateDefinitionForm
           key={editing.id}
           open

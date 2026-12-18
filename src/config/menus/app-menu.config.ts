@@ -6,6 +6,7 @@ import {
   FlagIcon,
   KanbanIcon,
   LayoutDashboardIcon,
+  ReceiptIcon,
   SettingsIcon,
   SlidersHorizontalIcon,
   UsersIcon,
@@ -82,10 +83,20 @@ export function buildAppMenuConfig(): MenuItem[] {
     },
     {
       label: "Finance",
-      href: "/finance",
+      href: "/finance/expenses",
       icon: WalletIcon,
       group: "Finance",
-      requiredPermissionsAny: [CATALOG_PERMISSION.financeRead],
+      children: [
+        {
+          label: t("expenses.menu"),
+          href: "/finance/expenses",
+        },
+        {
+          label: t("expenses.billingMenu"),
+          href: "/finance",
+          requiredPermissionsAny: [CATALOG_PERMISSION.financeRead],
+        },
+      ],
     },
     {
       label: "Équipe",
@@ -128,7 +139,6 @@ export function buildAppMenuConfig(): MenuItem[] {
           label: "Accès",
           href: "/admin/access",
           icon: UsersIcon,
-          requiredAccess: ROUTE_ACCESS.adminAccess,
           requiredPermissionsAny: [
             CATALOG_PERMISSION.rolesRead,
             CATALOG_PERMISSION.accessReviewsRead,
@@ -146,6 +156,12 @@ export function buildAppMenuConfig(): MenuItem[] {
           href: "/admin/project-gate-templates",
           icon: FlagIcon,
           requiredPermissionsAny: [CATALOG_PERMISSION.projectGateTemplatesRead],
+        },
+        {
+          label: t("cashoutTypes.menu"),
+          href: "/admin/cashout-types",
+          icon: ReceiptIcon,
+          requiredPermissionsAny: [CATALOG_PERMISSION.financeRead],
         },
       ],
     },

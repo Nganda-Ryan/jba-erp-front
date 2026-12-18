@@ -8,7 +8,7 @@ alwaysApply: true
 Obligatoire pour tout écran de **liste** (tableau paginé, annuaire, kanban alimenté par une liste API).
 
 - **Un seul fetch** pour afficher les lignes : le hook de liste du domaine (`useUserList`, `useProjectList`, …). Pas de second `useQuery` / action pour résoudre un libellé (pôle, département, statut, nom d’utilisateur, etc.).
-- Si le DTO de liste **ne contient pas** le champ d’affichage, **ne pas l’afficher** (libellé « non renseigné » / colonne absente). Interdit : UUID en attendant un autre appel, `useUser` / `useCompetencyPoleList` par ligne ou pour toute la page, N+1.
+- Si le DTO de liste **ne contient pas** le champ d’affichage, **ne pas l’afficher** (libellé « non renseigné » / colonne absente). Interdit : UUID en attendant un autre appel, `useUser` / `UserChip userId` / `useCompetencyPoleList` par ligne ou pour toute la page, N+1. `UserChip` n’affiche qu’un nom déjà chargé (`user={{ fullName }}`).
 - Filtres de la liste : options **dans la même réponse** (ex. `poles` à côté de `items` + `meta`). Pas d’appel catalogue séparé « pour le tableau ».
 - Fiche détail, drawer, formulaire : hors de cette règle (appels dédiés autorisés).
 

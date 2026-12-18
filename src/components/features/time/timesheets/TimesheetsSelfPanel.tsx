@@ -2,15 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import {
-  ChevronLeft,
-  ChevronRight,
-  Eye,
-  Pencil,
-  Plus,
-  Send,
-  Trash2,
-} from "lucide-react";
+import { Eye, Pencil, Send, SquarePen, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { DomainStatusBadge } from "@/components/common/DomainStatusBadge";
@@ -19,27 +11,28 @@ import { DrawerTimesheetForm } from "@/components/features/time/timesheets/Drawe
 import { Button } from "@/components/ui/button";
 import { Combobox, type Option } from "@/components/ui/combobox";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { DateRangePicker } from "@/components/ui/date-picker";
 import { Label } from "@/components/ui/label";
 import {
   ResponsiveTable,
   type TableColumn,
 } from "@/components/tables/ResponsiveTable";
-import { useProjectList } from "@/hooks/useProjects";
 import {
+  useMyTimesheetList,
   useTimesheetDelete,
-  useTimesheetList,
   useTimesheetSubmitPeriod,
 } from "@/hooks/useTimesheets";
 import { applyApiMutationError } from "@/hooks/useApiMutationError";
-import { useHasPermission, useMyPermissions } from "@/hooks/useMyPermissions";
+import { useCan } from "@/hooks/useCan";
 import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
-import { addBusinessDays, todayBusinessDateInTimeZone, weekRange } from "@/lib/time";
+import { todayBusinessDateInTimeZone, weekRange } from "@/lib/time";
 import { toTimesheetDomainStatus } from "@/lib/timesheets/status";
 import { timesheetStatusLabel } from "@/lib/timesheets/timesheet-status-label";
 import { formatTimesheetTasksSummary } from "@/lib/timesheets/format-timesheet-tasks";
 import { canEditOwnTimesheetEntry } from "@/lib/timesheets/timesheet-row-actions";
 import { timesheetTaskStatusLabel } from "@/lib/timesheets/timesheet-task-status-label";
+import { CATALOG_PERMISSION } from "@/lib/rbac/catalog-permission-codes";
 import { formatShortDate } from "@/lib/utils";
 import { useSessionUser } from "@/store/sessionUserStore";
 import {
@@ -51,6 +44,18 @@ import {
 } from "@/types/dto/timesheets/timesheets.dto";
 
 const DATE_FILTER_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+const DEFAULT_PAGE_SIZE = 20;
+
+function parsePositiveInteger(
+  value: string | null,
+  fallback: number,
+  maximum = Number.MAX_SAFE_INTEGER,
+): number {
+  const parsed = Number.parseInt(value ?? "", 10);
+  return Number.isFinite(parsed) && parsed > 0
+    ? Math.min(parsed, maximum)
+    : fallback;
+}
 
 function parseStatus(value: string | null): TimesheetStatusDto | undefined {
   const normalized = value?.toUpperCase();
@@ -76,10 +81,7 @@ export function TimesheetsSelfPanel() {
   const searchParams = useSearchParams();
   const session = useSessionUser();
 
-  const permissionsQuery = useMyPermissions();
-  const canWrite = useHasPermission("timesheets.write");
-  const permissionsSettled = permissionsQuery.isFetched;
-  const showWriteActions = permissionsSettled && canWrite;
+  const canWrite = useCan(CATALOG_PERMISSION.timesheetsWrite);
 
   const today = todayBusinessDateInTimeZone(session?.timezone ?? "UTC");
   const defaultWeek = weekRange(today);
@@ -88,28 +90,31 @@ export function TimesheetsSelfPanel() {
   const status = parseStatus(searchParams.get("tsStatus"));
   const taskStatus = parseTaskStatus(searchParams.get("taskStatus"));
   const projectFilter = searchParams.get("projectId") ?? "";
+  const page = parsePositiveInteger(searchParams.get("tsPage"), 1);
+  const pageSize = parsePositiveInteger(
+    searchParams.get("tsLimit"),
+    DEFAULT_PAGE_SIZE,
+    100,
+  );
 
   const listQuery = useMemo(
     () => ({
+      page,
+      limit: pageSize,
+      order: "DESC" as const,
       from,
       to,
       status,
       taskStatus,
       projectId: projectFilter || undefined,
-      userId: session?.userId,
     }),
-    [from, projectFilter, session?.userId, status, taskStatus, to],
+    [from, page, pageSize, projectFilter, status, taskStatus, to],
   );
 
-  const list = useTimesheetList(listQuery, Boolean(session?.userId));
+  const list = useMyTimesheetList(listQuery, Boolean(session?.userId));
+  const meta = list.data?.error ? null : list.data?.data?.meta;
   const items = list.data?.error ? [] : (list.data?.data?.items ?? []);
-
-  const projectsQuery = useProjectList({ limit: 100, orderBy: "name", order: "ASC" });
-  const projects = projectsQuery.data?.error ? [] : (projectsQuery.data?.data?.items ?? []);
-  const projectById = useMemo(
-    () => new Map(projects.map((p) => [p.id, p.name])),
-    [projects],
-  );
+  const projects = list.data?.error ? [] : (list.data?.data?.projects ?? []);
 
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<TimesheetDto | null>(null);
@@ -121,19 +126,12 @@ export function TimesheetsSelfPanel() {
 
   function patchParams(patch: Record<string, string | null>) {
     const next = new URLSearchParams(searchParams.toString());
+    next.set("tab", "timesheets");
     for (const [key, value] of Object.entries(patch)) {
       if (value === null || value === "") next.delete(key);
       else next.set(key, value);
     }
-    router.replace(`${pathname}?${next.toString()}`);
-  }
-
-  function shiftWeek(direction: -1 | 1) {
-    const anchor = direction === -1 ? from : to;
-    const delta = direction === -1 ? -7 : 7;
-    const nextAnchor = addBusinessDays(anchor, delta);
-    const range = weekRange(nextAnchor);
-    patchParams({ from: range.start, to: range.end });
+    router.replace(`${pathname}?${next.toString()}`, { scroll: false });
   }
 
   const projectOptions: Option[] = [
@@ -198,7 +196,8 @@ export function TimesheetsSelfPanel() {
         key: "projectId",
         label: t("timesheets.col.project"),
         priority: "high",
-        render: (_v, row) => projectById.get(row.projectId) ?? row.projectId,
+        render: (_v, row) =>
+          row.projectName ?? t("timesheets.projectUnset"),
       },
       {
         key: "tasks",
@@ -283,7 +282,7 @@ export function TimesheetsSelfPanel() {
         ),
       },
     ],
-    [projectById, userId],
+    [userId],
   );
 
   const detailEntry = items.find((row) => row.id === detailId) ?? null;
@@ -299,47 +298,40 @@ export function TimesheetsSelfPanel() {
           value={projectFilter}
           placeholder={t("timesheets.projectAll")}
           className="h-8 w-full"
-          onChange={(value) => patchParams({ projectId: value || null })}
+          onChange={(value) =>
+            patchParams({ projectId: value || null, tsPage: "1" })
+          }
         />
       </div>
-      <div className="flex flex-col gap-1">
-        <Label className="text-xs font-medium text-muted-foreground">
-          {t("timesheets.weekFilter")}
+      <div className="flex w-64 min-w-0 flex-col gap-1">
+        <Label
+          htmlFor="timesheets-self-period"
+          className="text-xs font-medium text-muted-foreground"
+        >
+          {t("timesheets.periodFilter")}
         </Label>
-        <div className="flex h-8 items-center gap-2">
-          <Button
-            type="button"
-            size="icon"
-            variant="outline"
-            className="h-8 w-8 shrink-0"
-            aria-label={t("timesheets.weekPrev")}
-            onClick={() => shiftWeek(-1)}
-          >
-            <ChevronLeft size={16} aria-hidden />
-          </Button>
-          <p className="text-sm font-medium whitespace-nowrap leading-none">
-            {t("timesheets.weekLabel")
-              .replace("{start}", formatShortDate(from))
-              .replace("{end}", formatShortDate(to))}
-          </p>
-          <Button
-            type="button"
-            size="icon"
-            variant="outline"
-            className="h-8 w-8 shrink-0"
-            aria-label={t("timesheets.weekNext")}
-            onClick={() => shiftWeek(1)}
-          >
-            <ChevronRight size={16} aria-hidden />
-          </Button>
-        </div>
+        <DateRangePicker
+          id="timesheets-self-period"
+          from={from}
+          to={to}
+          className="h-8"
+          placeholder={t("timesheets.periodPlaceholder")}
+          clearAriaLabel={t("timesheets.periodClear")}
+          onChange={(range) =>
+            patchParams({
+              from: range.from || null,
+              to: range.to || null,
+              tsPage: "1",
+            })
+          }
+        />
       </div>
     </div>
   );
 
   return (
     <div className="flex flex-col gap-3">
-      {permissionsSettled && !canWrite ? (
+      {!canWrite ? (
         <p className="text-sm text-muted-foreground" role="status">
           {t("timesheets.self.noWrite")}
         </p>
@@ -361,21 +353,24 @@ export function TimesheetsSelfPanel() {
         filterExtras={filterBar}
         initialSelectedFilters={columnFilterSelection}
         pagination={{
-          totalItems: items.length,
-          currentPage: 1,
-          pageSize: Math.max(items.length, 1),
-          hidePagination: true,
-          onPageChange: () => {},
-          onPageSizeChange: () => {},
+          totalItems: meta?.total ?? 0,
+          currentPage: page,
+          pageSize,
+          order: "DESC",
+          onPageChange: (nextPage) =>
+            patchParams({ tsPage: String(nextPage) }),
+          onPageSizeChange: (size) =>
+            patchParams({ tsLimit: String(size), tsPage: "1" }),
           onFilterChange: (next) => {
             patchParams({
               tsStatus: next.status || null,
               taskStatus: next.taskStatus || null,
+              tsPage: "1",
             });
           },
         }}
         headerActions={
-          showWriteActions ? (
+          canWrite ? (
             <>
               {draftCount > 0 ? (
                 <Button
@@ -395,8 +390,8 @@ export function TimesheetsSelfPanel() {
                   setFormOpen(true);
                 }}
               >
-                <Plus size={16} aria-hidden />
-                {t("timesheets.new")}
+                <SquarePen size={16} aria-hidden />
+                {t("timesheets.fill")}
               </Button>
             </>
           ) : null
@@ -414,9 +409,7 @@ export function TimesheetsSelfPanel() {
         open={Boolean(detailId)}
         onOpenChange={(open) => { if (!open) setDetailId(null); }}
         entryId={detailId}
-        projectName={
-          detailEntry ? projectById.get(detailEntry.projectId) : undefined
-        }
+        projectName={detailEntry?.projectName ?? undefined}
         onEdit={(id) => {
           const row = items.find((item) => item.id === id) ?? detailEntry;
           if (row) openEdit(row);

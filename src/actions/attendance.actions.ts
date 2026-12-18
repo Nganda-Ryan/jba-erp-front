@@ -3,11 +3,13 @@
 import { handleApi } from "@/lib/api/handle-api";
 import {
   getAttendanceList,
+  getMyAttendanceList,
   getAttendanceToday,
   postAttendanceCheckIn,
   postAttendanceLateNotice,
 } from "@/services/attendance/attendance.service";
 import {
+  getTeamAttendanceList,
   getTeamRegister,
   postTeamRegisterValidate,
 } from "@/services/attendance/attendance-registers.service";
@@ -16,6 +18,8 @@ import type { ApiResponse } from "@/types/api-response";
 import type {
   AttendanceDto,
   AttendanceListQueryDto,
+  AttendanceListResponseDto,
+  AttendanceSelfListQueryDto,
   AttendanceTodayDto,
 } from "@/types/dto/attendance/attendance.dto";
 import type {
@@ -24,6 +28,8 @@ import type {
   LateNoticeResultDto,
 } from "@/types/dto/attendance/attendance-mutations.dto";
 import type {
+  TeamAttendanceListQueryDto,
+  TeamAttendanceListResponseDto,
   TeamRegisterQueryDto,
   TeamRegisterResponseDto,
   TeamRegisterValidationDto,
@@ -42,8 +48,14 @@ export async function getAttendanceTodayAction(): Promise<
 
 export async function getAttendanceListAction(
   query: AttendanceListQueryDto,
-): Promise<ApiResponse<AttendanceDto[]>> {
+): Promise<ApiResponse<AttendanceListResponseDto>> {
   return handleApi(() => getAttendanceList(query));
+}
+
+export async function getMyAttendanceListAction(
+  query: AttendanceSelfListQueryDto,
+): Promise<ApiResponse<AttendanceListResponseDto>> {
+  return handleApi(() => getMyAttendanceList(query));
 }
 
 export async function postAttendanceCheckInAction(
@@ -56,6 +68,12 @@ export async function postAttendanceLateNoticeAction(
   body: LateNoticeBodyDto = {},
 ): Promise<ApiResponse<LateNoticeResultDto>> {
   return handleApi(() => postAttendanceLateNotice(body));
+}
+
+export async function getTeamAttendanceListAction(
+  query: TeamAttendanceListQueryDto,
+): Promise<ApiResponse<TeamAttendanceListResponseDto>> {
+  return handleApi(() => getTeamAttendanceList(query));
 }
 
 export async function getTeamRegisterAction(

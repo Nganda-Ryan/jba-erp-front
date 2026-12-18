@@ -20,10 +20,11 @@ import {
   DrawerTitle,
 } from "@/components/ui/drawer";
 import { uploadAttachmentAction } from "@/actions/attachments.actions";
+import { useCan } from "@/hooks/useCan";
 import { useEmploymentContractCreate } from "@/hooks/useEmploymentContracts";
-import { useHasPermission } from "@/hooks/useMyPermissions";
 import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
+import { CATALOG_PERMISSION } from "@/lib/rbac/catalog-permission-codes";
 import { parseMoneyInput } from "@/lib/people/employment-contracts";
 import { ATTACHMENT_ENTITY_TYPE_EMPLOYEE_CONTRACT } from "@/lib/storage/attachment-entity-types";
 
@@ -43,7 +44,7 @@ function EmploymentContractCreateForm({
   onClose: () => void;
 }) {
   const create = useEmploymentContractCreate(userId);
-  const canWriteSalary = useHasPermission("salary:write");
+  const canWriteSalary = useCan(CATALOG_PERMISSION.salaryWrite);
   const [file, setFile] = useState<File | null>(null);
   const { control, handleSubmit, formState: { errors } } = useForm<EmploymentContractFormValues>({
     defaultValues: DEFAULTS,

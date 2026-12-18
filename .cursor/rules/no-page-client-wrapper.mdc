@@ -1,0 +1,23 @@
+---
+description: Pas de composant XxxClient autour d’une page — le code va dans page.tsx
+alwaysApply: true
+---
+
+# Pages sans wrapper Client
+
+Le code d’un écran vit dans `src/app/**/page.tsx` (`"use client"` si besoin). **Interdit** d’importer un `XxxClient` dont le seul rôle est de porter la page.
+
+```tsx
+// ❌
+export default function ProjectDetailPage() {
+  return <ProjectDetailClient />;
+}
+
+// ✅ hooks, Guard, tableau / onglets dans page.tsx
+export default function ProjectDetailPage() {
+  const projectQuery = useProject(projectId);
+  return (/* … */);
+}
+```
+
+OK : panneaux réutilisés (`ProjectInfoPanel`, drawers, tableaux), squelettes, hooks. Pas un second fichier « page déguisée ».

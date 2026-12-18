@@ -42,6 +42,8 @@ export function MyTasksKanban() {
       boardAriaLabel={t("projects.tasks.my.kanbanBoardAria")}
       canDragTask={canInteractWithTask}
       showEditForTask={canInteractWithTask}
+      canWrite={false}
+      fillHeight
     />
   );
 }

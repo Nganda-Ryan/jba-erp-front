@@ -25,6 +25,7 @@ import {
   useOrgMemberProfile,
   useOrgMemberProfilePut,
 } from "@/hooks/useOrgMemberProfile";
+import { useOrgProfileAbilities } from "@/hooks/useOrgProfileAbilities";
 import { t } from "@/i18n/t";
 
 type FormValues = ProfileFormValues & {
@@ -48,6 +49,7 @@ export function DrawerPoleMemberForm({
 }) {
   const router = useRouter();
   const putProfile = useOrgMemberProfilePut();
+  const orgProfileAccess = useOrgProfileAbilities();
   const [discardOpen, setDiscardOpen] = useState(false);
 
   const {
@@ -65,7 +67,12 @@ export function DrawerPoleMemberForm({
   });
 
   const selectedUserId = watch("userId");
-  const profileQuery = useOrgMemberProfile(selectedUserId ?? "", Boolean(selectedUserId));
+  const profileQuery = useOrgMemberProfile(
+    selectedUserId ?? "",
+    orgProfileAccess.loaded &&
+      orgProfileAccess.canRead &&
+      Boolean(selectedUserId),
+  );
   const pending = putProfile.isPending || profileQuery.isFetching;
 
   function close() {
@@ -82,6 +89,7 @@ export function DrawerPoleMemberForm({
   }
 
   const onSubmit = handleSubmit(async (values) => {
+    if (!orgProfileAccess.canEdit) return;
     const userId = values.userId?.trim();
     if (!userId) {
       setError("userId", { message: t("org.poles.page.members.form.userRequired") });
@@ -179,6 +187,7 @@ export function DrawerPoleMemberForm({
                 type="submit"
                 disabled={
                   pending ||
+                  !orgProfileAccess.canEdit ||
                   !selectedUserId ||
                   (Boolean(selectedUserId) &&
                     (profileQuery.isPending || !profileQuery.data?.data))

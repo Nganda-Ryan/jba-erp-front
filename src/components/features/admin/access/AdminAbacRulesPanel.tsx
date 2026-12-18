@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Shield } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
@@ -9,6 +9,7 @@ import { AbacActionSidenavHeader } from "@/components/features/admin/access/Abac
 import { EmptyStatePanel } from "@/components/common/EmptyStatePanel";
 import { SidenavLayout, type SidenavItem } from "@/components/layout/SidenavLayout";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useAuthzActions } from "@/hooks/useAuthzPolicies";
 import { t } from "@/i18n/t";
 import { authzActionLabel } from "@/lib/abac/presentation";
@@ -23,6 +24,30 @@ function AbacIntro() {
   );
 }
 
+function AdminAbacRulesSkeleton() {
+  return (
+    <div
+      className="overflow-hidden rounded-xl border border-border bg-card"
+      role="status"
+      aria-label={t("layout.loading")}
+    >
+      <div className="flex min-h-[480px]">
+        <aside className="hidden w-64 shrink-0 space-y-2 border-r border-border px-3 py-4 md:block">
+          <Skeleton className="mb-3 h-9 w-full rounded-md" />
+          {Array.from({ length: 4 }, (_, index) => (
+            <Skeleton key={index} className="h-16 w-full rounded-lg" />
+          ))}
+        </aside>
+        <div className="min-w-0 flex-1 space-y-3 p-4">
+          <Skeleton className="h-6 w-48 max-w-full rounded-md" />
+          <Skeleton className="h-32 w-full rounded-xl" />
+          <Skeleton className="h-32 w-full rounded-xl" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function AdminAbacRulesPanel() {
   const router = useRouter();
   const pathname = usePathname();
@@ -33,27 +58,22 @@ export function AdminAbacRulesPanel() {
 
   const actionsQuery = useAuthzActions();
   const actions = actionsQuery.data?.error ? [] : actionsQuery.data?.data ?? [];
-
-  const filteredActions = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return actions;
-    return actions.filter((item) =>
-      `${item.label} ${item.code} ${item.resourceTypeLabel}`.toLowerCase().includes(q),
-    );
-  }, [actions, search]);
-
-  const navItems = useMemo<SidenavItem[]>(
-    () =>
-      filteredActions.map((item) => ({
-        id: item.code,
-        label: authzActionLabel(item),
-        icon: Shield,
-        description: t("admin.access.abac.ruleCount", undefined, {
-          count: String(item.activeRuleCount),
-        }),
-      })),
-    [filteredActions],
-  );
+  const searchTerm = search.trim().toLowerCase();
+  const filteredActions = searchTerm
+    ? actions.filter((item) =>
+        `${item.label} ${item.code} ${item.resourceTypeLabel}`
+          .toLowerCase()
+          .includes(searchTerm),
+      )
+    : actions;
+  const navItems: SidenavItem[] = filteredActions.map((item) => ({
+    id: item.code,
+    label: authzActionLabel(item),
+    icon: Shield,
+    description: t("admin.access.abac.ruleCount", undefined, {
+      count: String(item.activeRuleCount),
+    }),
+  }));
 
   const selectedCode =
     actionFromUrl && navItems.some((item) => item.id === actionFromUrl)
@@ -90,23 +110,7 @@ export function AdminAbacRulesPanel() {
   );
 
   if (actionsQuery.isPending) {
-    return (
-      <SidenavLayout
-        title={t("admin.access.abac.actionsTitle")}
-        items={[
-          {
-            id: "loading",
-            label: t("admin.access.abac.loading"),
-            icon: Shield,
-          },
-        ]}
-        activeId="loading"
-        onActiveChange={() => undefined}
-        minHeight="480px"
-      >
-        <p className="text-sm text-muted-foreground">{t("admin.access.abac.loading")}</p>
-      </SidenavLayout>
-    );
+    return <AdminAbacRulesSkeleton />;
   }
 
   if (loadError) {

@@ -20,7 +20,6 @@ import {
   SidenavLayout,
   type SidenavItem,
 } from "@/components/layout/SidenavLayout";
-import { useProjectList } from "@/hooks/useProjects";
 import {
   useTimesheetClientValidate,
   useTimesheetDailyCheckList,
@@ -161,8 +160,17 @@ export function TimesheetsTeamPanel() {
   const taskStatus = parseTaskStatus(searchParams.get("taskStatus"));
   const status = parseStatus(searchParams.get("tsStatus"));
 
+  const tsPage = Number.parseInt(searchParams.get("tsPage") ?? "1", 10);
+  const tsLimit = Number.parseInt(searchParams.get("tsLimit") ?? "20", 10);
+  const page = Number.isFinite(tsPage) && tsPage > 0 ? tsPage : 1;
+  const pageSize =
+    Number.isFinite(tsLimit) && tsLimit > 0 ? Math.min(tsLimit, 100) : 20;
+
   const list = useTimesheetList(
     {
+      page,
+      limit: pageSize,
+      order: "DESC",
       from,
       to,
       status,
@@ -173,19 +181,14 @@ export function TimesheetsTeamPanel() {
     activeView === "review",
   );
   const items = list.data?.error ? [] : (list.data?.data?.items ?? []);
+  const listMeta = list.data?.error ? null : list.data?.data?.meta;
+  const projects = list.data?.error ? [] : (list.data?.data?.projects ?? []);
 
   const checksQuery = useTimesheetDailyCheckList(
     { from, to, userId: userFilter || undefined },
     activeView === "monitoring",
   );
   const checks = checksQuery.data?.error ? [] : (checksQuery.data?.data ?? []);
-
-  const projectsQuery = useProjectList({ limit: 100, orderBy: "name", order: "ASC" });
-  const projects = projectsQuery.data?.error ? [] : (projectsQuery.data?.data?.items ?? []);
-  const projectById = useMemo(
-    () => new Map(projects.map((p) => [p.id, p])),
-    [projects],
-  );
 
   const [detailId, setDetailId] = useState<string | null>(null);
   const [clientProjectId, setClientProjectId] = useState("");
@@ -287,9 +290,7 @@ export function TimesheetsTeamPanel() {
         row.userFullName ? (
           <UserChip user={{ fullName: row.userFullName }} />
         ) : (
-          <span className="text-muted-foreground">
-            {t("people.userChip.unavailable")}
-          </span>
+          <span className="text-muted-foreground">-</span>
         ),
     },
     {
@@ -301,7 +302,7 @@ export function TimesheetsTeamPanel() {
       key: "projectId",
       label: t("timesheets.col.project"),
       render: (_v, row) =>
-        projectById.get(row.projectId)?.name ?? row.projectId,
+        row.projectName ?? t("timesheets.projectUnset"),
     },
     {
       key: "tasks",
@@ -325,8 +326,9 @@ export function TimesheetsTeamPanel() {
         })),
       },
       render: (_v, row) => {
-        const project = projectById.get(row.projectId);
-        const staffing = isStaffingProject(project);
+        const staffing = isStaffingProject(
+          row.projectType ? { type: row.projectType } : undefined,
+        );
         return (
           <div className="flex min-w-0 flex-col items-start gap-1">
             <DomainStatusBadge code={toTimesheetDomainStatus(row.status)} />
@@ -359,7 +361,7 @@ export function TimesheetsTeamPanel() {
       ),
     },
   ],
-    [projectById, setDetailId],
+    [setDetailId],
   );
 
   const checkColumns: TableColumn<TimesheetDailyCheckDto>[] = [
@@ -370,9 +372,7 @@ export function TimesheetsTeamPanel() {
         row.userFullName ? (
           <UserChip user={{ fullName: row.userFullName }} />
         ) : (
-          <span className="text-muted-foreground">
-            {t("people.userChip.unavailable")}
-          </span>
+          <span className="text-muted-foreground">-</span>
         ),
     },
     {
@@ -520,16 +520,19 @@ export function TimesheetsTeamPanel() {
             filterExtras={reviewFilterBar}
             initialSelectedFilters={columnFilterSelection}
             pagination={{
-              totalItems: items.length,
-              currentPage: 1,
-              pageSize: Math.max(items.length, 1),
-              hidePagination: true,
-              onPageChange: () => {},
-              onPageSizeChange: () => {},
+              totalItems: listMeta?.total ?? 0,
+              currentPage: page,
+              pageSize,
+              order: "DESC",
+              onPageChange: (nextPage) =>
+                patchParams({ tsPage: String(nextPage) }),
+              onPageSizeChange: (size) =>
+                patchParams({ tsLimit: String(size), tsPage: "1" }),
               onFilterChange: (next) => {
                 patchParams({
                   tsStatus: next.status || null,
                   taskStatus: next.taskStatus || null,
+                  tsPage: "1",
                 });
               },
             }}
@@ -558,9 +561,7 @@ export function TimesheetsTeamPanel() {
         if (!open) setDetailId(null);
       }}
       entryId={detailId}
-      projectName={
-        detailEntry ? projectById.get(detailEntry.projectId)?.name : undefined
-      }
+      projectName={detailEntry?.projectName ?? undefined}
     />
   </>
   );

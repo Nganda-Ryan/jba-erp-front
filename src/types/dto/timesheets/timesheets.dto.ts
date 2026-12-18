@@ -1,5 +1,7 @@
 /** Contrats alignés sur OpenAPI `Timesheets` (core-api / @jba/shared-contracts). */
 
+import type { PaginationMetaDto } from "@/types/dto/users/users.dto";
+
 export const TIMESHEET_STATUSES = [
   "DRAFT",
   "SUBMITTED",
@@ -55,6 +57,9 @@ export type TimesheetDto = {
 export type TimesheetEntryDto = TimesheetDto;
 
 export type TimesheetListQueryDto = {
+  page?: number;
+  limit?: number;
+  order?: "ASC" | "DESC";
   userId?: string;
   projectId?: string;
   taskId?: string;
@@ -64,8 +69,19 @@ export type TimesheetListQueryDto = {
   to?: string;
 };
 
+export type TimesheetSelfListQueryDto = Omit<TimesheetListQueryDto, "userId">;
+
+export type TimesheetListProjectDto = {
+  id: string;
+  name: string;
+  type: "STAFFING" | "FIXED_PRICE" | "INTERNAL_SAAS";
+  pmUserId: string;
+};
+
 export type TimesheetListResponseDto = {
   items: TimesheetDto[];
+  projects: TimesheetListProjectDto[];
+  meta: PaginationMetaDto;
 };
 
 export type CreateTimesheetTaskBodyDto = {

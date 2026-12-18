@@ -5,6 +5,7 @@ import {
   deleteTimesheet,
   getTimesheet,
   getTimesheetDailyChecks,
+  getMyTimesheets,
   getTimesheets,
   patchTimesheet,
   postTimesheet,
@@ -31,6 +32,7 @@ import type {
   TimesheetDto,
   TimesheetListQueryDto,
   TimesheetListResponseDto,
+  TimesheetSelfListQueryDto,
   TimesheetSubmitResultDto,
   TimesheetWeekValidationResultDto,
   ValidateTimesheetWeekBodyDto,
@@ -40,6 +42,12 @@ export async function findAllTimesheetsAction(
   query?: TimesheetListQueryDto,
 ): Promise<ApiResponse<TimesheetListResponseDto>> {
   return handleApi(() => getTimesheets(query));
+}
+
+export async function findMyTimesheetsAction(
+  query?: TimesheetSelfListQueryDto,
+): Promise<ApiResponse<TimesheetListResponseDto>> {
+  return handleApi(() => getMyTimesheets(query));
 }
 
 export async function findOneTimesheetAction(

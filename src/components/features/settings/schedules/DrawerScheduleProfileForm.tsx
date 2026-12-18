@@ -51,6 +51,7 @@ import { WEEKDAY_ORDER } from "@/types/dto/organization/work-calendars.dto";
 type DrawerScheduleProfileFormProps = {
   open: boolean;
   profile?: ScheduleProfileDto | null;
+  canReadCalendars: boolean;
   onOpenChange: (open: boolean) => void;
   onSaved: (profile: ScheduleProfileDto) => void;
 };
@@ -93,13 +94,14 @@ function timeRules(requiredMessage: string) {
 export function DrawerScheduleProfileForm({
   open,
   profile,
+  canReadCalendars,
   onOpenChange,
   onSaved,
 }: DrawerScheduleProfileFormProps) {
   const router = useRouter();
   const createProfile = useScheduleProfileCreate();
   const updateProfile = useScheduleProfileUpdate(profile?.id ?? "");
-  const calendarsQuery = useWorkCalendarList(open);
+  const calendarsQuery = useWorkCalendarList(open && canReadCalendars);
   const isEdit = Boolean(profile);
   const [discardOpen, setDiscardOpen] = useState(false);
 

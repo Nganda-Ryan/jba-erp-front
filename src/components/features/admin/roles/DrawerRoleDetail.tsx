@@ -6,7 +6,6 @@ import { toast } from "sonner";
 
 import { PermissionChecklist } from "@/components/features/admin/roles/PermissionChecklist";
 import { RoleTypeBadge } from "@/components/features/admin/roles/RoleTypeBadge";
-import { Can } from "@/components/auth/Can";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
@@ -17,7 +16,7 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from "@/components/ui/drawer";
-import { useHasPermission } from "@/hooks/useMyPermissions";
+import { useCan } from "@/hooks/useCan";
 import { usePermissionCatalog } from "@/hooks/usePermissionCatalog";
 import { CATALOG_PERMISSION } from "@/lib/rbac/catalog-permission-codes";
 import { useRole, useRoleDelete } from "@/hooks/useRoles";
@@ -25,13 +24,11 @@ import { applyApiMutationError } from "@/hooks/useApiMutationError";
 import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
 import { ErrorCode } from "@/lib/constants/error-codes.enum";
-import { ROLE } from "@/lib/rbac/roles";
-
-const ROLE_WRITE_ROLES = [ROLE.SYS_ADMIN, ROLE.GERANT] as const;
 
 export function DrawerRoleDetail({
   open,
   roleId,
+  canWrite,
   onOpenChange,
   onEdit,
   onDeleted,
@@ -39,6 +36,7 @@ export function DrawerRoleDetail({
 }: {
   open: boolean;
   roleId: string | null;
+  canWrite: boolean;
   onOpenChange: (open: boolean) => void;
   onEdit: (roleId: string) => void;
   onDeleted: () => void;
@@ -47,7 +45,7 @@ export function DrawerRoleDetail({
   const router = useRouter();
   const id = roleId ?? "";
   const roleQuery = useRole(id);
-  const canReadCatalog = useHasPermission(CATALOG_PERMISSION.rolesRead);
+  const canReadCatalog = useCan(CATALOG_PERMISSION.rolesRead);
   const catalogQuery = usePermissionCatalog(open && canReadCatalog);
   const removeRole = useRoleDelete();
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -184,25 +182,23 @@ export function DrawerRoleDetail({
             </div>
           ) : null}
 
-          {role && !role.isSystem ? (
+          {role && !role.isSystem && canWrite ? (
             <DrawerFooter>
-              <Can rolesAny={ROLE_WRITE_ROLES}>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => onEdit(role.id)}
-                >
-                  {t("admin.roles.detail.edit")}
-                </Button>
-                <Button
-                  type="button"
-                  variant="destructive"
-                  onClick={() => setConfirmOpen(true)}
-                  disabled={removeRole.isPending}
-                >
-                  {t("admin.roles.detail.delete")}
-                </Button>
-              </Can>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => onEdit(role.id)}
+              >
+                {t("admin.roles.detail.edit")}
+              </Button>
+              <Button
+                type="button"
+                variant="destructive"
+                onClick={() => setConfirmOpen(true)}
+                disabled={removeRole.isPending}
+              >
+                {t("admin.roles.detail.delete")}
+              </Button>
             </DrawerFooter>
           ) : null}
         </DrawerContent>

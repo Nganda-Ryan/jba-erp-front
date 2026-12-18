@@ -1,9 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
 
-import { Can } from "@/components/auth/Can";
 import {
   ResponsiveTable,
   type FilterOption,
@@ -11,17 +10,20 @@ import {
 } from "@/components/tables/ResponsiveTable";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useCalendarHolidaysPage } from "@/hooks/useWorkCalendars";
 import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
-import { ROLE } from "@/lib/rbac/roles";
 import { formatShortDate } from "@/lib/utils";
 import type {
   CalendarHolidayDto,
   CalendarHolidayListQueryDto,
 } from "@/types/dto/organization/work-calendars.dto";
-
-const SCHEDULE_WRITE_ROLES = [ROLE.SYS_ADMIN, ROLE.GERANT] as const;
 
 function HolidayTypeBadge({ row }: { row: CalendarHolidayDto }) {
   if (row.isWorkingOverride) {
@@ -176,33 +178,39 @@ export function WorkCalendarExceptionsPanel({
             className="flex justify-end gap-0.5"
             onClick={(event) => event.stopPropagation()}
           >
-            <Can rolesAny={SCHEDULE_WRITE_ROLES}>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="size-8 text-muted-foreground hover:text-foreground"
-                aria-label={t("schedules.holiday.edit")}
-                onClick={() => onEdit(row)}
-              >
-                <Pencil size={16} aria-hidden />
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="size-8 text-destructive hover:bg-destructive/10 hover:text-destructive"
-                aria-label={t("schedules.holiday.delete")}
-                onClick={() => onDelete(row)}
-              >
-                <Trash2 size={16} aria-hidden />
-              </Button>
-            </Can>
+            {canWrite ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="size-8 text-muted-foreground"
+                    aria-label={t("schedules.detail.col.actions")}
+                  >
+                    <MoreHorizontal size={16} aria-hidden />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onSelect={() => onEdit(row)}>
+                    <Pencil className="text-muted-foreground" aria-hidden />
+                    {t("schedules.holiday.edit")}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    variant="destructive"
+                    onSelect={() => onDelete(row)}
+                  >
+                    <Trash2 className="text-destructive" aria-hidden />
+                    {t("schedules.holiday.delete")}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : null}
           </div>
         ),
       },
     ],
-    [onDelete, onEdit],
+    [canWrite, onDelete, onEdit],
   );
 
   return (
@@ -221,12 +229,12 @@ export function WorkCalendarExceptionsPanel({
         searchPlaceholder={t("schedules.detail.exceptions.searchPlaceholder")}
         filters={filters}
         headerActions={
-          <Can rolesAny={SCHEDULE_WRITE_ROLES}>
+          canWrite ? (
             <Button type="button" onClick={onAdd}>
               <Plus size={16} aria-hidden />
               {t("schedules.detail.addHoliday")}
             </Button>
-          </Can>
+          ) : null
         }
         onRowClick={canWrite ? onEdit : undefined}
         pagination={{

@@ -1,8 +1,22 @@
+import type { PaginationMetaDto } from "@/types/dto/users/users.dto";
 import type {
   AttendanceChannelDto,
+  AttendanceDto,
+  AttendanceSelfListQueryDto,
   AttendanceStatusDto,
   AttendanceWorkModeDto,
 } from "./attendance.dto";
+
+export type TeamAttendanceListQueryDto = AttendanceSelfListQueryDto;
+
+export type TeamAttendanceListItemDto = AttendanceDto & {
+  fullName: string;
+};
+
+export type TeamAttendanceListResponseDto = {
+  items: TeamAttendanceListItemDto[];
+  meta: PaginationMetaDto;
+};
 
 export type AttendanceRegisterAssignmentDto =
   | "CONTROLLER"

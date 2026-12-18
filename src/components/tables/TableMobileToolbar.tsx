@@ -112,6 +112,12 @@ export function TableMobileToolbar({
             side="bottom"
             overlayClassName="z-[80]"
             className="z-80 max-h-[85dvh] gap-0 rounded-t-2xl pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+            onInteractOutside={(event) => {
+              const target = event.target as HTMLElement | null;
+              if (target?.closest('[data-slot="popover-content"]')) {
+                event.preventDefault();
+              }
+            }}
           >
             <SheetHeader className="items-center border-b border-border px-12 pb-3 pt-2 text-center">
               <SheetTitle className="w-full text-center">

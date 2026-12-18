@@ -1,0 +1,44 @@
+---
+description: Accès UX — useCan, Guard, propriétaire, pas de rôles ni de double check
+alwaysApply: true
+---
+
+# Permissions (front)
+
+Le back refuse (`403`) et filtre les listes. Le front masque. Codes : `CATALOG_PERMISSION`, ceux de la **route** (lire le middleware). Jamais `if (role === "ADMIN")`. Jamais le composant `Can` (rôles). Détail produit : `JBA_ERP/gestion des permission.md`.
+
+## Quel cas ?
+
+| Cas | Test front | Outil |
+| --- | --- | --- |
+| 1. Catalogue (moi) | j’ai `users.read` ? | `useCan(CATALOG_PERMISSION.usersRead)` |
+| 2. Propriétaire | `session.userId === id` | `useCanAccess(perm, id)` — pas un 2e `isSelf` à côté |
+| 3. Relation | membre / lead de **cette** ressource | flag API (`abilities` / `allowedActions` **scopé**). Pas de fetch membres pour décider |
+
+`canPerform` / `allowedActions` seulement si l’API décrit un droit **sur la fiche** (ex. intérim). Interdit de doubler le store (`useCan("onboarding.read")` + `canPerform("onboarding.manage")` si les deux = IAM de l’acteur).
+
+## Hook vs JSX
+
+- **JS** (tabs, props, `enabled` d’un query) : hook. `<Guard>` ne remplit pas un tableau.
+- **JSX** (page / bloc entier) : `<Guard loaded allowed loading fallback>`. `loading` = squelette fidèle (`PeopleUserPageSkeleton`), pas du copy.
+- Attendre `access.loaded` (store + session) avant un refus.
+
+```ts
+const access = useCanAccess(CATALOG_PERMISSION.usersRead, userId);
+const query = useUser(userId, access.loaded && access.allowed);
+```
+
+```tsx
+<Guard loaded={!isLoading} allowed={!isForbidden} loading={<XxxSkeleton />} fallback={<ProfileAccessDenied />}>
+```
+
+## Taille d’abstraction
+
+- 1–2 `useCan` : **dans la page**.
+- 3+ flags d’une même fiche : un hook `useXxxAbilities(resource, session)`, la page lit `abilities.canViewHr`.
+- `<Guard>` reste bête (`loaded` / `allowed`). Pas de politique dedans.
+- Pas d’helper `parseTab` pour 4 lignes : `searchParams.get("tab")` inline.
+- Un seul `return`. Logique au-dessus, markup en dessous.
+- Pas de `XxxClient` pour une page : le JSX de l’écran est dans `page.tsx`.
+
+Référence : `src/app/(app)/people/[userId]/page.tsx`, `src/hooks/useCan.ts`, `src/components/auth/Guard.tsx`.

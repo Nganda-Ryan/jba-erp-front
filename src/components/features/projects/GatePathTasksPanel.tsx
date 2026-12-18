@@ -10,8 +10,6 @@ import { TaskGateActionsMenu } from "@/components/features/projects/TaskGateActi
 import { UserChip } from "@/components/features/organization/departments/UserChip";
 import { Badge } from "@/components/ui/badge";
 import { ResponsiveTable, type TableColumn } from "@/components/tables/ResponsiveTable";
-import { useCanManageProject } from "@/hooks/useCanManageProject";
-import { useProject } from "@/hooks/useProjects";
 import { useGateTasks } from "@/hooks/useTasks";
 import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
@@ -33,19 +31,21 @@ export type GateTasksViewMode = "list" | "kanban";
 type GatePathTasksPanelProps = {
   gateId: string;
   view?: GateTasksViewMode;
+  canWrite: boolean;
 };
 
 export function GatePathTasksPanel({
   gateId,
   view = "list",
+  canWrite,
 }: GatePathTasksPanelProps) {
   if (view === "kanban") {
-    return <GatePathTasksKanban key={gateId} gateId={gateId} />;
+    return <GatePathTasksKanban key={gateId} gateId={gateId} canWrite={canWrite} />;
   }
-  return <GatePathTasksList gateId={gateId} />;
+  return <GatePathTasksList gateId={gateId} canWrite={canWrite} />;
 }
 
-function GatePathTasksList({ gateId }: { gateId: string }) {
+function GatePathTasksList({ gateId, canWrite }: { gateId: string; canWrite: boolean }) {
   const session = useSessionUser();
   const [detailTaskId, setDetailTaskId] = useState<string | null>(null);
   const [editTaskId, setEditTaskId] = useState<string | null>(null);
@@ -64,10 +64,6 @@ function GatePathTasksList({ gateId }: { gateId: string }) {
   });
 
   const tasks = listQuery.data?.error ? null : listQuery.data?.data;
-  const firstProjectId = tasks?.items?.[0]?.projectId ?? "";
-  const projectQuery = useProject(firstProjectId, firstProjectId.length > 0);
-  const project = projectQuery.data?.error ? null : projectQuery.data?.data;
-  const canManageProject = useCanManageProject(project?.pmUserId);
 
   const listError =
     listQuery.data?.error === true
@@ -130,9 +126,7 @@ function GatePathTasksList({ gateId }: { gateId: string }) {
         label: "",
         priority: "high",
         render: (_value, row) => {
-          const showEdit =
-            canManageProject ||
-            canWorkOnTask(row, session?.userId ?? "", canManageProject);
+          const showEdit = canWorkOnTask(row, session?.userId ?? "", canWrite);
           return (
             <div className="flex justify-end">
               <TaskGateActionsMenu
@@ -145,7 +139,7 @@ function GatePathTasksList({ gateId }: { gateId: string }) {
         },
       },
     ],
-    [canManageProject, session?.userId],
+    [canWrite, session?.userId],
   );
 
   return (
@@ -180,6 +174,7 @@ function GatePathTasksList({ gateId }: { gateId: string }) {
       <DrawerProjectTaskDetail
         taskId={detailTaskId}
         open={detailTaskId != null}
+        canWrite={canWrite}
         onOpenChange={(next) => {
           if (!next) setDetailTaskId(null);
         }}
@@ -187,6 +182,7 @@ function GatePathTasksList({ gateId }: { gateId: string }) {
       <DrawerProjectTaskEdit
         taskId={editTaskId}
         open={editTaskId != null}
+        canWrite={canWrite}
         onOpenChange={(next) => {
           if (!next) setEditTaskId(null);
         }}

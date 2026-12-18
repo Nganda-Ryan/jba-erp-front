@@ -27,6 +27,7 @@ export async function getProjects(
       limit: query?.limit,
       order: query?.order,
       orderBy: query?.orderBy,
+      q: query?.q,
       type: query?.type,
       healthStatus: query?.healthStatus,
       pmUserId: query?.pmUserId,

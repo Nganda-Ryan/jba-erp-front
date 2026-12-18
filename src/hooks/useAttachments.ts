@@ -12,6 +12,7 @@ import {
   deleteAttachmentAction,
   getAttachmentSignedUrlAction,
   listAttachmentsAction,
+  listMyPoleDocumentsAction,
   replaceAttachmentAction,
   uploadAttachmentAction,
 } from "@/actions/attachments.actions";
@@ -21,6 +22,7 @@ import type {
 } from "@/types/dto/attachments/attachments.dto";
 
 const attachmentsRootKey = ["attachments"] as const;
+export const myPoleDocumentsQueryKey = ["me", "pole-documents"] as const;
 
 function listQueryKey(entityType: string, entityId: string) {
   return [...attachmentsRootKey, "list", entityType, entityId] as const;
@@ -33,6 +35,18 @@ function invalidateAttachments(
 ) {
   void queryClient.invalidateQueries({
     queryKey: listQueryKey(entityType, entityId),
+  });
+  void queryClient.invalidateQueries({ queryKey: [...myPoleDocumentsQueryKey] });
+  if (entityType === "EXPENSE") {
+    void queryClient.invalidateQueries({ queryKey: ["expenses"] });
+  }
+}
+
+export function useMyPoleDocuments() {
+  return useQuery({
+    queryKey: myPoleDocumentsQueryKey,
+    queryFn: () => listMyPoleDocumentsAction(),
+    staleTime: 30_000,
   });
 }
 
@@ -118,6 +132,13 @@ export function useAttachmentDelete(entityType: string, entityId: string) {
     onSuccess: async (res) => {
       if (!res.error) {
         await queryClient.invalidateQueries({ queryKey: attachmentsRootKey });
+        await queryClient.invalidateQueries({
+          queryKey: listQueryKey(entityType, entityId),
+        });
+        await queryClient.invalidateQueries({ queryKey: [...myPoleDocumentsQueryKey] });
+        if (entityType === "EXPENSE") {
+          await queryClient.invalidateQueries({ queryKey: ["expenses"] });
+        }
       }
     },
   });

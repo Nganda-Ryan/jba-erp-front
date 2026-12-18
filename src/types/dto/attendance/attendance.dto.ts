@@ -1,3 +1,5 @@
+import type { PaginationMetaDto } from "@/types/dto/users/users.dto";
+
 export type AttendanceStatusDto =
   | "PENDING"
   | "PRESENT"
@@ -39,4 +41,15 @@ export type AttendanceListQueryDto = {
   userId?: string;
   from: string;
   to: string;
+  page?: number;
+  limit?: number;
+  order?: "ASC" | "DESC";
+  status?: AttendanceStatusDto;
+};
+
+export type AttendanceSelfListQueryDto = Omit<AttendanceListQueryDto, "userId">;
+
+export type AttendanceListResponseDto = {
+  items: AttendanceDto[];
+  meta: PaginationMetaDto;
 };

@@ -12,7 +12,6 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
-import { CanCatalog } from "@/components/auth/CanCatalog";
 import { AccountStatusBadge } from "@/components/common/AccountStatusBadge";
 import { Avatar } from "@/components/ui/avatar";
 import { UserChip } from "@/components/features/organization/departments/UserChip";
@@ -27,12 +26,12 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useCan } from "@/hooks/useCan";
+import { useOrgProfileAbilities } from "@/hooks/useOrgProfileAbilities";
 import { useUserList } from "@/hooks/useUsers";
 import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
 import { replaceSearchParams } from "@/lib/navigation/replace-search-params";
-import { USER_SHEET_ACTION } from "@/lib/people/user-actions";
-import { canPerform } from "@/lib/rbac/allowed-actions";
 import { CATALOG_PERMISSION } from "@/lib/rbac/catalog-permission-codes";
 import { useSessionUser } from "@/store/sessionUserStore";
 import type { OrgMemberProfileDto } from "@/types/dto/organization/org-member-profile.dto";
@@ -135,9 +134,12 @@ export function PeopleDirectoryClient() {
         ? t("errors.users.list")
         : null;
 
+  const canWriteUsers = useCan(CATALOG_PERMISSION.usersWrite);
+  const orgProfile = useOrgProfileAbilities();
+  const canEditProfile = orgProfile.loaded && orgProfile.canEdit;
   const sheetProfile = sheetUser ? orgProfileFromUser(sheetUser) : null;
-  const sheetAllowed = sheetUser?.allowedActions ?? [];
-  const sheetCanToggleStatus = sheetUser && session?.userId !== sheetUser.userId && canPerform(USER_SHEET_ACTION.statusUpdate, sheetAllowed);
+  const sheetCanToggleStatus =
+    Boolean(sheetUser) && session?.userId !== sheetUser?.userId && canWriteUsers;
 
   const columnFilterSelection = useMemo(() => {
     const next: Record<string, string> = {};
@@ -204,12 +206,9 @@ export function PeopleDirectoryClient() {
         key: "actions",
         label: "",
         render: (_value, row) => {
-          const allowed = row.allowedActions ?? [];
           const isSelf = session?.userId === row.userId;
-          const canEditAccount = canPerform(USER_SHEET_ACTION.accountUpdate, allowed);
-          const canEditProfile = canPerform(USER_SHEET_ACTION.profileUpdate, allowed);
-          const canToggleStatus =
-            !isSelf && canPerform(USER_SHEET_ACTION.statusUpdate, allowed);
+          const canEditAccount = canWriteUsers;
+          const canToggleStatus = !isSelf && canWriteUsers;
 
           return (
             <div className="flex justify-end" onClick={(event) => event.stopPropagation()}>
@@ -283,7 +282,7 @@ export function PeopleDirectoryClient() {
         },
       },
     ],
-    [session?.userId],
+    [canEditProfile, canWriteUsers, session?.userId],
   );
 
   return (
@@ -308,7 +307,7 @@ export function PeopleDirectoryClient() {
         }
         onRowClick={(row) => router.push(`/people/${row.userId}`)}
         headerActions={
-          <CanCatalog permission={CATALOG_PERMISSION.usersWrite}>
+          canWriteUsers ? (
             <Button
               type="button"
               size="sm"
@@ -319,7 +318,7 @@ export function PeopleDirectoryClient() {
               <Plus size={16} aria-hidden />
               <span className="hidden md:inline">{t("people.new")}</span>
             </Button>
-          </CanCatalog>
+          ) : null
         }
         pagination={{
           totalItems: users?.meta.total ?? 0,
@@ -349,11 +348,11 @@ export function PeopleDirectoryClient() {
         }}
       />
 
-      {createOpen ? (
+      {canWriteUsers && createOpen ? (
         <DrawerCreateAccount open onOpenChange={setCreateOpen} />
       ) : null}
 
-      {sheetUser ? (
+      {canWriteUsers && sheetUser ? (
         <DrawerUserAccountForm
           open={accountOpen}
           user={sheetUser}
@@ -361,10 +360,10 @@ export function PeopleDirectoryClient() {
           onSaved={() => setAccountOpen(false)}
         />
       ) : null}
-      {sheetUser && sheetProfile ? (
+      {canEditProfile && sheetUser && sheetProfile && profileOpen ? (
         <DrawerUserProfileForm
           key={sheetUser.userId}
-          open={profileOpen}
+          open
           userId={sheetUser.userId}
           profile={sheetProfile}
           onOpenChange={setProfileOpen}

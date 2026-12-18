@@ -219,6 +219,7 @@ function KanbanColumn({
   onDetailTask,
   onEditTask,
   showEditForTask,
+  fillHeight,
 }: {
   status: TaskStatusDto;
   tasks: TaskDto[];
@@ -226,13 +227,17 @@ function KanbanColumn({
   onDetailTask: (taskId: string) => void;
   onEditTask: (taskId: string) => void;
   showEditForTask: (task: TaskDto) => boolean;
+  fillHeight: boolean;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: status });
 
   return (
     <div
-      className="flex w-64 min-w-[14.5rem] shrink-0 flex-col rounded-lg border border-border bg-muted/40"
-      style={{ maxHeight: "min(32rem, 55vh)" }}
+      className={cn(
+        "flex w-64 min-w-[14.5rem] shrink-0 flex-col rounded-lg border border-border bg-muted/40",
+        fillHeight && "h-full",
+      )}
+      style={fillHeight ? undefined : { maxHeight: "min(32rem, 55vh)" }}
     >
       <div className="flex min-w-0 items-center gap-1.5 px-3 py-2.5">
         <h3 className="truncate text-sm font-normal text-foreground">
@@ -272,6 +277,8 @@ export type TasksKanbanBoardProps = {
   boardAriaLabel: string;
   canDragTask: (task: TaskDto) => boolean;
   showEditForTask: (task: TaskDto) => boolean;
+  canWrite: boolean;
+  fillHeight?: boolean;
 };
 
 export function TasksKanbanBoard({
@@ -282,6 +289,8 @@ export function TasksKanbanBoard({
   boardAriaLabel,
   canDragTask,
   showEditForTask,
+  canWrite,
+  fillHeight = false,
 }: TasksKanbanBoardProps) {
   const [detailTaskId, setDetailTaskId] = useState<string | null>(null);
   const [editTaskId, setEditTaskId] = useState<string | null>(null);
@@ -347,28 +356,40 @@ export function TasksKanbanBoard({
   if (isPending && !items) {
     return (
       <div
-        className="overflow-x-auto"
-        role="status"
-        aria-label={t("layout.loading")}
+        className={cn(fillHeight && "flex min-h-[16rem] flex-1 flex-col")}
       >
-        <div className="flex min-w-min gap-3">
-          {TASK_STATUSES.map((status) => (
-            <div
-              key={status}
-              className="flex w-64 shrink-0 flex-col gap-2 rounded-lg border border-border bg-muted/40 p-3"
-            >
-              <Skeleton className="h-5 w-28" />
-              <Skeleton className="h-4.5rem w-full rounded-xl" />
-              <Skeleton className="h-4.5rem w-full rounded-xl" />
-            </div>
-          ))}
+        <div
+          className={cn("overflow-x-auto", fillHeight && "min-h-0 flex-1")}
+          role="status"
+          aria-label={t("layout.loading")}
+        >
+          <div className={cn("flex min-w-min gap-3", fillHeight && "h-full")}>
+            {TASK_STATUSES.map((status) => (
+              <div
+                key={status}
+                className={cn(
+                  "flex w-64 shrink-0 flex-col gap-2 rounded-lg border border-border bg-muted/40 p-3",
+                  fillHeight && "h-full",
+                )}
+              >
+                <Skeleton className="h-5 w-28" />
+                <Skeleton className="h-4.5rem w-full rounded-xl" />
+                <Skeleton className="h-4.5rem w-full rounded-xl" />
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     );
   }
 
   return (
-    <div key={boardKey} className="space-y-2">
+    <div
+      key={boardKey}
+      className={cn(
+        fillHeight ? "flex min-h-[16rem] flex-1 flex-col gap-2" : "space-y-2",
+      )}
+    >
       {listError ? (
         <p className="text-sm text-destructive" role="alert">
           {listError}
@@ -380,8 +401,12 @@ export function TasksKanbanBoard({
         onDragStart={handleDragStart}
         onDragEnd={handleDragEnd}
       >
-        <div className="overflow-x-auto" role="region" aria-label={boardAriaLabel}>
-          <div className="flex min-w-min gap-3">
+        <div
+          className={cn("overflow-x-auto", fillHeight && "min-h-0 flex-1")}
+          role="region"
+          aria-label={boardAriaLabel}
+        >
+          <div className={cn("flex min-w-min gap-3", fillHeight && "h-full")}>
             {TASK_STATUSES.map((status) => (
               <KanbanColumn
                 key={status}
@@ -391,6 +416,7 @@ export function TasksKanbanBoard({
                 onDetailTask={setDetailTaskId}
                 onEditTask={setEditTaskId}
                 showEditForTask={showEditForTask}
+                fillHeight={fillHeight}
               />
             ))}
           </div>
@@ -410,6 +436,7 @@ export function TasksKanbanBoard({
       <DrawerProjectTaskDetail
         taskId={detailTaskId}
         open={detailTaskId != null}
+        canWrite={canWrite}
         onOpenChange={(next) => {
           if (!next) setDetailTaskId(null);
         }}
@@ -417,6 +444,7 @@ export function TasksKanbanBoard({
       <DrawerProjectTaskEdit
         taskId={editTaskId}
         open={editTaskId != null}
+        canWrite={canWrite}
         onOpenChange={(next) => {
           if (!next) setEditTaskId(null);
         }}

@@ -13,6 +13,7 @@ import {
   createTimesheetAction,
   deleteTimesheetAction,
   findAllTimesheetsAction,
+  findMyTimesheetsAction,
   findOneTimesheetAction,
   findTimesheetDailyChecksAction,
   rejectTimesheetAction,
@@ -32,6 +33,7 @@ import type {
   SubmitTimesheetPeriodBodyDto,
   TimesheetDailyCheckListQueryDto,
   TimesheetListQueryDto,
+  TimesheetSelfListQueryDto,
   ValidateTimesheetWeekBodyDto,
 } from "@/types/dto/timesheets/timesheets.dto";
 
@@ -46,6 +48,19 @@ export function useTimesheetList(query: TimesheetListQueryDto, enabled = true) {
   return useQuery({
     queryKey: [...timesheetsRootKey, "list", query] as const,
     queryFn: () => findAllTimesheetsAction(query),
+    enabled,
+    placeholderData: keepPreviousData,
+    staleTime: STALE_MS,
+  });
+}
+
+export function useMyTimesheetList(
+  query: TimesheetSelfListQueryDto,
+  enabled = true,
+) {
+  return useQuery({
+    queryKey: [...timesheetsRootKey, "list", "me", query] as const,
+    queryFn: () => findMyTimesheetsAction(query),
     enabled,
     placeholderData: keepPreviousData,
     staleTime: STALE_MS,

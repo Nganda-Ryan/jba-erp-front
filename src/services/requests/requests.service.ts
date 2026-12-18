@@ -23,6 +23,7 @@ export async function getRequests(
         status: query.status,
         from: query.from,
         to: query.to,
+        q: query.q,
       },
     },
   );

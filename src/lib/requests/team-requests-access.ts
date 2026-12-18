@@ -2,6 +2,7 @@ import type { EffectivePermissionLike } from "@/lib/permissions/effective-permis
 import { isSamePermissionCode } from "@/lib/permissions/permission-code";
 import { PERMISSION_LEAVE_REQUESTS_READ } from "@/lib/permissions/request-permissions";
 import { hasAnyRole } from "@/lib/rbac/access";
+import { CATALOG_PERMISSION } from "@/lib/rbac/catalog-permission-codes";
 import { ROUTE_ACCESS } from "@/lib/rbac/route-access";
 import type { RoleAssignmentSummaryDto } from "@/types/dto/users/users.dto";
 
@@ -68,7 +69,9 @@ export function canAccessTeamRequests(
 export function canAccessTeamPresenceTab(
   permissions: readonly EffectivePermissionLike[],
 ): boolean {
-  return hasGlobalCatalogPermission(permissions, ["attendance.n1.validate"]);
+  return hasGlobalCatalogPermission(permissions, [
+    CATALOG_PERMISSION.attendanceN1Validate,
+  ]);
 }
 
 /** Timesheets équipe : revue (PM / régie) ou suivi (lead / PMO), pas la saisie perso. */

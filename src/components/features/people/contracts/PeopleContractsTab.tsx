@@ -23,10 +23,11 @@ import {
   useEmploymentContractReactivate,
   useEmploymentContractSuspend,
 } from "@/hooks/useEmploymentContracts";
-import { useHasPermission } from "@/hooks/useMyPermissions";
+import { useCan } from "@/hooks/useCan";
 import { usePeopleContractsTab } from "@/hooks/usePeopleContractsTab";
 import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
+import { CATALOG_PERMISSION } from "@/lib/rbac/catalog-permission-codes";
 import {
   ATTACHMENT_ENTITY_TYPE_EMPLOYEE_CONTRACT,
   ATTACHMENT_ENTITY_TYPES_WITHOUT_DOCUMENT_TYPE,
@@ -36,8 +37,8 @@ import type { EmploymentContractDto } from "@/types/dto/hr/employment-contracts.
 
 export function PeopleContractsTab({ userId }: { userId: string }) {
   const tab = usePeopleContractsTab(userId);
-  const canWrite = useHasPermission("salary:write");
-  const canReadSalary = useHasPermission("salary:read");
+  const canWrite = useCan(CATALOG_PERMISSION.salaryWrite);
+  const canReadSalary = useCan(CATALOG_PERMISSION.salaryRead);
   const activate = useEmploymentContractActivate(userId);
   const suspend = useEmploymentContractSuspend(userId);
   const reactivate = useEmploymentContractReactivate(userId);

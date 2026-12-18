@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -8,8 +8,6 @@ import { toast } from "sonner";
 import { DrawerRoleDetail } from "@/components/features/admin/roles/DrawerRoleDetail";
 import { DrawerRoleForm } from "@/components/features/admin/roles/DrawerRoleForm";
 import { RoleTypeBadge } from "@/components/features/admin/roles/RoleTypeBadge";
-import { Can } from "@/components/auth/Can";
-import ContentLayout from "@/components/cards/ContentLayout";
 import {
   ResponsiveTable,
   type TableColumn,
@@ -18,22 +16,20 @@ import { Button } from "@/components/ui/button";
 import { useRoleList } from "@/hooks/useRoles";
 import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
-import { ROLE } from "@/lib/rbac/roles";
 import type { RoleListItemDto } from "@/types/dto/roles/roles.dto";
 
-const ROLE_WRITE_ROLES = [ROLE.SYS_ADMIN, ROLE.GERANT] as const;
-
-export function AdminRolesClient() {
+export function AdminRolesClient({ canWrite }: { canWrite: boolean }) {
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
   const listQuery = useRoleList();
   const roles = listQuery.data?.error ? null : listQuery.data?.data;
 
-  const [detailId, setDetailId] = useState<string | null>(null);
+  const initialRoleId =
+    searchParams.get("tab") === "roles" ? searchParams.get("roleId") : null;
+  const [detailId, setDetailId] = useState<string | null>(initialRoleId);
   const [formOpen, setFormOpen] = useState(false);
   const [formRole, setFormRole] = useState<RoleListItemDto | null>(null);
-  const openedRoleFromUrl = useRef(false);
 
   const initialSearch = searchParams.get("q") ?? "";
 
@@ -47,18 +43,6 @@ export function AdminRolesClient() {
     },
     [pathname, router, searchParams],
   );
-
-  useEffect(() => {
-    if (searchParams.get("tab") !== "roles") return;
-    const roleId = searchParams.get("roleId");
-    if (!roleId || openedRoleFromUrl.current) return;
-    if (listQuery.isPending) return;
-    const exists = roles?.some((role) => role.id === roleId);
-    if (exists) {
-      openedRoleFromUrl.current = true;
-      setDetailId(roleId);
-    }
-  }, [searchParams, listQuery.isPending, roles]);
 
   const listError =
     listQuery.data?.error === true
@@ -133,6 +117,11 @@ export function AdminRolesClient() {
 
   return (
     <>
+      {listError ? (
+        <p className="mb-2 text-sm text-destructive" role="alert">
+          {listError}
+        </p>
+      ) : null}
       <ResponsiveTable
         columns={columns}
         data={roles ?? []}
@@ -153,35 +142,39 @@ export function AdminRolesClient() {
           },
         ]}
         headerActions={
-          <Can rolesAny={ROLE_WRITE_ROLES}>
+          canWrite ? (
             <Button type="button" onClick={openCreate}>
               <Plus size={16} aria-hidden />
               {t("admin.roles.page.new")}
             </Button>
-          </Can>
+          ) : null
         }
       />
 
       <DrawerRoleDetail
         open={detailId != null}
         roleId={detailId}
+        canWrite={canWrite}
         onOpenChange={closeDetail}
         onEdit={openEdit}
         onDeleted={() => setDetailId(null)}
         onMissing={() => {
           toast.error(t("admin.roles.errors.missing"));
           setDetailId(null);
+          syncUrl((params) => params.delete("roleId"));
         }}
       />
 
-      <DrawerRoleForm
-        open={formOpen}
-        role={formRole}
-        onOpenChange={setFormOpen}
-        onSaved={() => {
-          setFormRole(null);
-        }}
-      />
+      {canWrite && formOpen ? (
+        <DrawerRoleForm
+          open
+          role={formRole}
+          onOpenChange={setFormOpen}
+          onSaved={() => {
+            setFormRole(null);
+          }}
+        />
+      ) : null}
     </>
   );
 }

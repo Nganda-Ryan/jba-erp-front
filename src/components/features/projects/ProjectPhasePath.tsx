@@ -695,7 +695,7 @@ function PhasePathGateDetail({
                   type="button"
                   size="sm"
                   variant={gateTasksView === "list" ? "secondary" : "ghost"}
-                  className="!h-full min-w-8 gap-0 rounded-sm px-2 shadow-none"
+                  className="h-full! min-w-8 gap-0 rounded-sm px-2 shadow-none"
                   aria-label={t("projects.gateTasks.viewList")}
                   aria-pressed={gateTasksView === "list"}
                   onClick={() => setGateTasksView("list")}
@@ -706,7 +706,7 @@ function PhasePathGateDetail({
                   type="button"
                   size="sm"
                   variant={gateTasksView === "kanban" ? "secondary" : "ghost"}
-                  className="!h-full min-w-8 gap-0 rounded-sm px-2 shadow-none"
+                  className="h-full! min-w-8 gap-0 rounded-sm px-2 shadow-none"
                   aria-label={t("projects.gateTasks.viewKanban")}
                   aria-pressed={gateTasksView === "kanban"}
                   onClick={() => setGateTasksView("kanban")}
@@ -817,6 +817,7 @@ function PhasePathGateDetail({
           <GatePathTasksPanel
             gateId={gateForStep.id}
             view={gateTasksView}
+            canWrite={canWrite}
           />
         ) : gateDetailTab === "tasks" ? (
           <GatePathTasksUnavailable />
@@ -895,8 +896,7 @@ export function ProjectPhasePath({
     [],
   );
 
-  const projectCurrentPhase =
-    phase != null ? normalizeProjectPhase(phase) : null;
+  const projectCurrentPhase = phase != null ? normalizeProjectPhase(phase) : null;
   const currentIndex =
     projectCurrentPhase != null
       ? Math.max(PROJECT_PHASES.indexOf(projectCurrentPhase), 0)

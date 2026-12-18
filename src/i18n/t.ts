@@ -3,6 +3,8 @@ import { adminAccessMessages } from "./sections/admin-access";
 import { adminRolesMessages } from "./sections/admin-roles";
 import { absencesMessages } from "./sections/absences";
 import { attendanceMessages } from "./sections/attendance";
+import { cashoutTypesMessages } from "./sections/cashout-types";
+import { expensesMessages } from "./sections/expenses";
 import { leaveRequestsMessages } from "./sections/leave-requests";
 import { orgChartMessages } from "./sections/org-chart";
 import { peopleRoleAssignmentsMessages } from "./sections/people-role-assignments";
@@ -30,6 +32,8 @@ const messages: Record<string, string> = {
   ...leaveRequestsMessages,
   ...absencesMessages,
   ...attendanceMessages,
+  ...cashoutTypesMessages,
+  ...expensesMessages,
   ...remoteRequestsMessages,
   ...pilotageMessages,
   ...routineMessages,

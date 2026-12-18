@@ -7,7 +7,6 @@ import {
   useMyCompetencyPoleContext,
   useUserCompetencyPoleContext,
 } from "@/hooks/useCompetencyPoleContext";
-import type { PeopleUserOrgSource } from "@/hooks/usePeopleUserOrg";
 import { t } from "@/i18n/t";
 import { cn } from "@/lib/utils";
 
@@ -15,7 +14,7 @@ export function PeopleOnboardingTab({
   user,
   className,
 }: {
-  user: PeopleUserOrgSource;
+  user: { userId: string };
   className?: string;
 }) {
   const meQuery = useMe();
@@ -31,9 +30,6 @@ export function PeopleOnboardingTab({
   const pole = context?.pole ?? null;
   const poleId = pole?.id ?? null;
   const poleLabel = pole?.name?.trim() || null;
-  const canManagePoleDocuments = Boolean(
-    isSelf && context?.canManageAttachments,
-  );
 
   return (
     <div
@@ -43,7 +39,6 @@ export function PeopleOnboardingTab({
         <div className="space-y-2">
           <PoleEntityDocuments
             poleId={poleId}
-            canWrite={canManagePoleDocuments}
             enabled
             titleOverride={
               poleLabel

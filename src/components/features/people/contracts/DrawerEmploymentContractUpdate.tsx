@@ -15,10 +15,11 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from "@/components/ui/drawer";
+import { useCan } from "@/hooks/useCan";
 import { useEmploymentContractPatch } from "@/hooks/useEmploymentContracts";
-import { useHasPermission } from "@/hooks/useMyPermissions";
 import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
+import { CATALOG_PERMISSION } from "@/lib/rbac/catalog-permission-codes";
 import { parseMoneyInput } from "@/lib/people/employment-contracts";
 import type { EmploymentContractDto } from "@/types/dto/hr/employment-contracts.dto";
 
@@ -34,7 +35,7 @@ export function DrawerEmploymentContractUpdate({
   onOpenChange: (open: boolean) => void;
 }) {
   const patch = useEmploymentContractPatch(userId);
-  const canWriteSalary = useHasPermission("salary:write");
+  const canWriteSalary = useCan(CATALOG_PERMISSION.salaryWrite);
   const { control, handleSubmit, formState: { errors } } = useForm<EmploymentContractFormValues>({
     defaultValues: {
       contractType: contract.contractType,

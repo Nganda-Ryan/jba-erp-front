@@ -12,9 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ResponsiveTable, type TableColumn } from "@/components/tables/ResponsiveTable";
-import { useCanManageProject } from "@/hooks/useCanManageProject";
 import {
-  useProject,
   useProjectMemberRemove,
   useProjectMembers,
   useProjectMemberUpsert,
@@ -28,10 +26,13 @@ import {
 } from "@/lib/projects/project-format";
 import type { ProjectMemberDto } from "@/types/dto/projects/projects.dto";
 
-export function ProjectMembersPanel({ projectId }: { projectId: string }) {
-  const projectQuery = useProject(projectId);
-  const project = projectQuery.data?.error ? null : projectQuery.data?.data;
-  const canWrite = useCanManageProject(project?.pmUserId);
+export function ProjectMembersPanel({
+  projectId,
+  canWrite,
+}: {
+  projectId: string;
+  canWrite: boolean;
+}) {
   const [createOpen, setCreateOpen] = useState(false);
   const [removeTarget, setRemoveTarget] = useState<ProjectMemberDto | null>(null);
   const [reactivateTarget, setReactivateTarget] = useState<ProjectMemberDto | null>(null);

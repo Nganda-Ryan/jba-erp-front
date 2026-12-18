@@ -4,7 +4,6 @@ import { useMemo, useState } from "react";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
-import { CanCatalog } from "@/components/auth/CanCatalog";
 import { DrawerProjectGateTemplateForm } from "@/components/features/settings/gate-templates/DrawerProjectGateTemplateForm";
 import { ProjectTypeBadge } from "@/components/features/projects/ProjectTypeBadge";
 import { Button } from "@/components/ui/button";
@@ -18,11 +17,10 @@ import { t } from "@/i18n/t";
 import { applyApiMutationError } from "@/hooks/useApiMutationError";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
 import { projectPhaseLabel, projectTypeLabel } from "@/lib/projects/project-format";
-import { CATALOG_PERMISSION } from "@/lib/rbac/catalog-permission-codes";
 import type { ProjectGateTemplateDto } from "@/types/dto/projects/project-gate-templates.dto";
 import { PROJECT_TYPES, type ProjectTypeDto } from "@/types/dto/projects/projects.dto";
 
-export function ProjectGateTemplatesClient() {
+export function ProjectGateTemplatesClient({ canWrite }: { canWrite: boolean }) {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [orderBy, setOrderBy] = useState<"name" | "createdAt">("name");
@@ -89,8 +87,8 @@ export function ProjectGateTemplatesClient() {
         key: "actions",
         label: t("admin.gateTemplates.column.actions"),
         priority: "low",
-        render: (_value, row) => (
-          <CanCatalog permission={CATALOG_PERMISSION.projectGateTemplatesWrite}>
+        render: (_value, row) =>
+          canWrite ? (
             <div
               className="flex justify-end gap-1"
               onClick={(event) => event.stopPropagation()}
@@ -114,11 +112,10 @@ export function ProjectGateTemplatesClient() {
                 <Trash2 size={16} className="text-destructive" aria-hidden />
               </Button>
             </div>
-          </CanCatalog>
-        ),
+          ) : null,
       },
     ],
-    [],
+    [canWrite],
   );
 
   async function confirmDelete() {
@@ -151,12 +148,12 @@ export function ProjectGateTemplatesClient() {
         isLoading={listQuery.isPending}
         showSearch={false}
         headerActions={
-          <CanCatalog permission={CATALOG_PERMISSION.projectGateTemplatesWrite}>
+          canWrite ? (
             <Button type="button" onClick={() => setCreateOpen(true)}>
               <Plus size={16} aria-hidden />
               {t("admin.gateTemplates.new")}
             </Button>
-          </CanCatalog>
+          ) : null
         }
         pagination={{
           totalItems: templates?.meta.total ?? 0,
@@ -182,14 +179,14 @@ export function ProjectGateTemplatesClient() {
           },
         }}
       />
-      {createOpen ? (
+      {canWrite && createOpen ? (
         <DrawerProjectGateTemplateForm
           key="create"
           open
           onOpenChange={setCreateOpen}
         />
       ) : null}
-      {editing ? (
+      {canWrite && editing ? (
         <DrawerProjectGateTemplateForm
           key={editing.id}
           open

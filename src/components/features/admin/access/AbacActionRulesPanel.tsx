@@ -11,7 +11,7 @@ import { PolicyRuleCard } from "@/components/features/admin/access/PolicyRuleCar
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useHasPermission } from "@/hooks/useMyPermissions";
+import { useCan } from "@/hooks/useCan";
 import {
   useAuthzActions,
   useAuthzPolicies,
@@ -23,6 +23,7 @@ import { t } from "@/i18n/t";
 import { ABAC_ACTIONS_LIST_HREF } from "@/lib/abac/abac-routes";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
 import { ErrorCode } from "@/lib/constants/error-codes.enum";
+import { CATALOG_PERMISSION } from "@/lib/rbac/catalog-permission-codes";
 import type { AuthzVocabularyDto, PolicyDto } from "@/types/dto/authz/authz-policies.dto";
 
 export function AbacActionRulesPanel({
@@ -32,7 +33,7 @@ export function AbacActionRulesPanel({
   actionCode: string;
   onHeaderActions?: (actions: ReactNode) => void;
 }) {
-  const canManage = useHasPermission("policy:manage");
+  const canManage = useCan(CATALOG_PERMISSION.policyManage);
   const actionsQuery = useAuthzActions();
   const actions = actionsQuery.data?.error ? [] : actionsQuery.data?.data ?? [];
   const selectedAction = actions.find((item) => item.code === actionCode) ?? null;
@@ -120,7 +121,11 @@ export function AbacActionRulesPanel({
   }
 
   if (actionsQuery.isPending) {
-    return <Skeleton className="h-40 w-full" />;
+    return (
+      <div role="status" aria-label={t("layout.loading")}>
+        <Skeleton className="h-40 w-full" />
+      </div>
+    );
   }
 
   if (!selectedAction) {
@@ -147,7 +152,9 @@ export function AbacActionRulesPanel({
       ) : null} */}
 
       {policiesQuery.isPending ? (
-        <Skeleton className="h-40 w-full" />
+        <div role="status" aria-label={t("layout.loading")}>
+          <Skeleton className="h-40 w-full" />
+        </div>
       ) : policiesLoadError ? (
         <p className="text-sm text-destructive" role="alert">{policiesLoadError}</p>
       ) : policies.length === 0 ? (

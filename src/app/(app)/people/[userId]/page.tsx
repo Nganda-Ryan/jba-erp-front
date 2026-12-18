@@ -1,30 +1,29 @@
 "use client";
 
 import { useState } from "react";
-import { ClipboardCheck, Send, User, Wallet } from "lucide-react";
+import { ClipboardCheck, User, Wallet } from "lucide-react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 
+import { Guard } from "@/components/auth/Guard";
 import PageBreadcrumb from "@/components/common/PageBreadcrumb";
 import { QueryTabNav, type QueryTab } from "@/components/common/QueryTabNav";
-import { MeTelegramSection } from "@/components/features/me/MeTelegramSection";
 import { DrawerDesignateInterim } from "@/components/features/people/DrawerDesignateInterim";
 import { DrawerUserAccountForm } from "@/components/features/people/DrawerUserAccountForm";
 import { DrawerUserProfileForm } from "@/components/features/people/DrawerUserProfileForm";
 import { PeopleContractsTab } from "@/components/features/people/contracts/PeopleContractsTab";
 import { PeopleInterimCard } from "@/components/features/people/PeopleInterimCard";
 import { PeopleOnboardingTab } from "@/components/features/people/PeopleOnboardingTab";
+import { PeopleUserPageSkeleton } from "@/components/features/people/PeopleUserPageSkeleton";
 import { PeopleUserProfileTab } from "@/components/features/people/PeopleUserProfileTab";
 import { ProfileAccessDenied } from "@/components/features/people/ProfileAccessDenied";
 import { UserProfileHeader } from "@/components/features/people/UserProfileHeader";
-import { useHasPermission, usePermissionsLoaded } from "@/hooks/useMyPermissions";
-import { usePeopleUserOrg } from "@/hooks/usePeopleUserOrg";
+import { useCanAccess } from "@/hooks/useCan";
+import { usePeopleUserAbilities } from "@/hooks/usePeopleUserAbilities";
 import { useUser } from "@/hooks/useUsers";
 import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
 import { ErrorCode } from "@/lib/constants/error-codes.enum";
-import { parsePeopleUserTab } from "@/lib/people/people-user-tabs";
-import { USER_SHEET_ACTION } from "@/lib/people/user-actions";
-import { canPerform } from "@/lib/rbac/allowed-actions";
+import { CATALOG_PERMISSION } from "@/lib/rbac/catalog-permission-codes";
 import { cn } from "@/lib/utils";
 import { useSessionUser } from "@/store/sessionUserStore";
 
@@ -35,89 +34,32 @@ export default function PeopleUserPage() {
   const session = useSessionUser();
   const userId = typeof params.userId === "string" ? params.userId : "";
 
-  const userQuery = useUser(userId);
+  const access = useCanAccess(CATALOG_PERMISSION.usersRead, userId);
+  const userQuery = useUser(userId, access.loaded && access.allowed);
   const user = userQuery.data?.error ? null : (userQuery.data?.data ?? null);
   const denied = userQuery.data?.code === ErrorCode.RESOURCE_FORBIDDEN || userQuery.data?.code === ErrorCode.PERMISSION_DENIED;
-
-  const org = usePeopleUserOrg(userId, user);
-  const permissionsLoaded = usePermissionsLoaded();
-  const canReadSalary = useHasPermission("salary:read");
-  const canReadHrDossier = useHasPermission("hr.read");
-  const canReadOnboarding = useHasPermission("onboarding:read");
+  const abilities = usePeopleUserAbilities(user, session);
 
   const [accountOpen, setAccountOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [interimOpen, setInterimOpen] = useState(false);
   const [interimRoleAssignmentId, setInterimRoleAssignmentId] = useState<string>();
 
-  const breadcrumb = (
-    <PageBreadcrumb
-      pageTitle={t("people.user.pageTitle")}
-      pageDescription={t("people.user.pageDescription")}
-      trail={[{ label: t("people.title"), href: "/people" }]}
-      onBack={() => router.push("/people")}
-      titleLoading={userQuery.isPending}
-    />
-  );
+  const isLoading = !access.loaded || (access.allowed && userQuery.isPending);
+  const isForbidden = !access.allowed || denied;
+  const tab = searchParams.get("tab");
+  const activeTab =
+    tab === "onboarding" && abilities.canViewOnboarding
+      ? "onboarding"
+      : tab === "hr" && abilities.canViewHr
+        ? "hr"
+        : "profile";
 
-  if (userQuery.isPending || !permissionsLoaded || session === null) {
-    return (
-      <div className="flex flex-col">
-        {breadcrumb}
-        <div className="space-y-3 py-1" role="status" aria-label={t("layout.loading")}>
-          <div className="h-20 animate-pulse rounded-xl bg-muted" />
-          <div className="h-10 animate-pulse rounded bg-muted" />
-          <div className="grid gap-3 sm:grid-cols-2">
-            {Array.from({ length: 4 }).map((_, index) => (
-              <div key={index} className="h-36 animate-pulse rounded-xl bg-muted" />
-            ))}
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (denied) {
-    return (
-      <div className="flex flex-col">
-        {breadcrumb}
-        <ProfileAccessDenied />
-      </div>
-    );
-  }
-
-  if (!user) {
-    return (
-      <div className="flex flex-col">
-        {breadcrumb}
-        <p className="text-sm text-destructive" role="alert">
-          {userQuery.data?.error
-            ? getApiErrorMessage(userQuery.data, t("errors.users.profile"))
-            : t("errors.users.profile")}
-        </p>
-      </div>
-    );
-  }
-
-  const isSelf = session?.userId === user.userId;
-  const canViewHr = canReadSalary || canReadHrDossier;
-  const canViewOnboarding = isSelf || canReadOnboarding || canPerform(USER_SHEET_ACTION.onboardingManage, user.allowedActions ?? []);
-  const canDesignateInterim = canPerform(
-    USER_SHEET_ACTION.delegationCreate,
-    user.allowedActions ?? [],
-  );
-  const activeTab = parsePeopleUserTab(
-    searchParams.get("tab"),
-    canViewOnboarding,
-    canViewHr,
-    isSelf,
-  );
-
-  const href = `/people/${user.userId}`;
-  const tabs: QueryTab[] = [
-    { id: "profile", label: t("people.profile.tab"), href, icon: User },
-  ];
-  if (canViewOnboarding) {
+  const href = user ? `/people/${user.userId}` : "";
+  const tabs: QueryTab[] = user
+    ? [{ id: "profile", label: t("people.profile.tab"), href, icon: User }]
+    : [];
+  if (user && abilities.canViewOnboarding) {
     tabs.push({
       id: "onboarding",
       label: t("people.user.tab.onboarding"),
@@ -125,7 +67,7 @@ export default function PeopleUserPage() {
       icon: ClipboardCheck,
     });
   }
-  if (canViewHr) {
+  if (user && abilities.canViewHr) {
     tabs.push({
       id: "hr",
       label: t("people.user.tab.hr"),
@@ -133,14 +75,17 @@ export default function PeopleUserPage() {
       icon: Wallet,
     });
   }
-  if (isSelf) {
-    tabs.push({
-      id: "telegram",
-      label: t("me.tab.telegram"),
-      href: `${href}?tab=telegram`,
-      icon: Send,
-    });
-  }
+
+  const orgProfile =
+    user?.org.scheduleProfileId != null
+      ? {
+          userId: user.userId,
+          poleId: user.org.poleId,
+          scheduleProfileId: user.org.scheduleProfileId,
+          remoteSuspendedUntil: user.org.remoteSuspendedUntil,
+          onboardingCompletedAt: user.org.onboardingCompletedAt ?? null,
+        }
+      : null;
 
   function openInterimDrawer(roleAssignmentId?: string) {
     setInterimRoleAssignmentId(roleAssignmentId);
@@ -148,72 +93,119 @@ export default function PeopleUserPage() {
   }
 
   return (
-    <div className={cn("flex flex-col gap-2 py-1", activeTab === "onboarding" && "min-h-0 flex-1")}>
-      <UserProfileHeader
-        user={user}
-        poleLabel={org.poleName}
-        departmentLabel={org.departmentName}
-        canOpenProfileForm={Boolean(org.profile)}
-        onEditAccount={() => setAccountOpen(true)}
-        onEditProfile={() => setProfileOpen(true)}
-        onDesignateInterim={canDesignateInterim ? () => openInterimDrawer() : undefined}
+    <div
+      className={cn(
+        "flex flex-col",
+        user && "gap-2 py-1",
+        user && activeTab === "onboarding" && "min-h-0 flex-1",
+      )}
+    >
+      <PageBreadcrumb
+        pageTitle={t("people.user.pageTitle")}
+        pageDescription={t("people.user.pageDescription")}
+        trail={[{ label: t("people.title"), href: "/people" }]}
+        onBack={() => router.push("/people")}
+        titleLoading={userQuery.isPending}
       />
 
-      <QueryTabNav
-        variant="detail"
-        ariaLabel={t("people.user.tabs.nav")}
-        activeId={activeTab}
-        tabs={tabs}
-      />
+      <Guard
+        loaded={!isLoading}
+        allowed={!isForbidden}
+        loading={<PeopleUserPageSkeleton />}
+        fallback={<ProfileAccessDenied />}
+      >
+        {!user ? (
+          <p className="text-sm text-destructive" role="alert">
+            {userQuery.data?.error
+              ? getApiErrorMessage(userQuery.data, t("errors.users.profile"))
+              : t("errors.users.profile")}
+          </p>
+        ) : (
+          <>
+            <UserProfileHeader
+              user={user}
+              poleLabel={user.org.poleName}
+              departmentLabel={user.org.departmentName ?? null}
+              canOpenProfileForm={Boolean(orgProfile)}
+              canEditAccount={abilities.canEditAccount}
+              canEditProfile={abilities.canEditProfile}
+              canToggleStatus={abilities.canToggleStatus}
+              onEditAccount={() => setAccountOpen(true)}
+              onEditProfile={() => setProfileOpen(true)}
+              onDesignateInterim={
+                abilities.canDesignateInterim ? () => openInterimDrawer() : undefined
+              }
+            />
 
-      {activeTab === "profile" ? (
-        <>
-          <PeopleUserProfileTab
-            user={user}
-            org={org}
-            onEditAccount={() => setAccountOpen(true)}
-            onEditProfile={() => setProfileOpen(true)}
-            onDesignateInterim={canDesignateInterim ? openInterimDrawer : undefined}
-          />
-          {canDesignateInterim || user.isPoleLead ? (
-            <div className="mt-4">
-              <PeopleInterimCard
-                fromUserId={user.userId}
-                onDesignate={canDesignateInterim ? () => openInterimDrawer() : undefined}
+            <QueryTabNav
+              variant="detail"
+              ariaLabel={t("people.user.tabs.nav")}
+              activeId={activeTab}
+              tabs={tabs}
+            />
+
+            {activeTab === "profile" ? (
+              <>
+                <PeopleUserProfileTab
+                  user={user}
+                  canEditAccount={abilities.canEditAccount}
+                  canEditProfile={abilities.canEditProfile}
+                  canViewRoleAssignments={abilities.canViewRoleAssignments}
+                  canAssignRoles={abilities.canAssignRoles}
+                  canDesignateInterim={abilities.canDesignateInterim}
+                  onEditAccount={() => setAccountOpen(true)}
+                  onEditProfile={() => setProfileOpen(true)}
+                  onDesignateInterim={
+                    abilities.canDesignateInterim ? openInterimDrawer : undefined
+                  }
+                />
+                {abilities.canShowInterim ? (
+                  <div className="mt-4">
+                    <PeopleInterimCard
+                      fromUserId={user.userId}
+                      onDesignate={
+                        abilities.canDesignateInterim ? () => openInterimDrawer() : undefined
+                      }
+                    />
+                  </div>
+                ) : null}
+              </>
+            ) : null}
+            {activeTab === "onboarding" ? (
+              <PeopleOnboardingTab user={user} className="min-h-0 flex-1" />
+            ) : null}
+            {activeTab === "hr" ? <PeopleContractsTab userId={user.userId} /> : null}
+
+            {abilities.canEditAccount ? (
+              <DrawerUserAccountForm
+                key={user.userId}
+                open={accountOpen}
+                user={user}
+                onOpenChange={setAccountOpen}
+                onSaved={() => setAccountOpen(false)}
               />
-            </div>
-          ) : null}
-        </>
-      ) : null}
-      {activeTab === "onboarding" ? (
-        <PeopleOnboardingTab user={user} className="min-h-0 flex-1" />
-      ) : null}
-      {activeTab === "hr" ? <PeopleContractsTab userId={user.userId} /> : null}
-      {activeTab === "telegram" && session ? <MeTelegramSection me={session} /> : null}
-
-      <DrawerUserAccountForm
-        key={user.userId}
-        open={accountOpen}
-        user={user}
-        onOpenChange={setAccountOpen}
-        onSaved={() => setAccountOpen(false)}
-      />
-      <DrawerDesignateInterim
-        key={`${user.userId}-${interimRoleAssignmentId ?? "auto"}`}
-        open={interimOpen}
-        user={user}
-        roleAssignmentId={interimRoleAssignmentId}
-        onOpenChange={setInterimOpen}
-      />
-      {org.profile ? (
-        <DrawerUserProfileForm
-          open={profileOpen}
-          userId={user.userId}
-          profile={org.profile}
-          onOpenChange={setProfileOpen}
-          onSaved={() => setProfileOpen(false)}
-        />
-      ) : null}
+            ) : null}
+            {abilities.canDesignateInterim ? (
+              <DrawerDesignateInterim
+                key={`${user.userId}-${interimRoleAssignmentId ?? "auto"}`}
+                open={interimOpen}
+                user={user}
+                roleAssignmentId={interimRoleAssignmentId}
+                onOpenChange={setInterimOpen}
+              />
+            ) : null}
+            {orgProfile && abilities.canEditProfile ? (
+              <DrawerUserProfileForm
+                open={profileOpen}
+                userId={user.userId}
+                profile={orgProfile}
+                onOpenChange={setProfileOpen}
+                onSaved={() => setProfileOpen(false)}
+              />
+            ) : null}
+          </>
+        )}
+      </Guard>
     </div>
   );
 }

@@ -1,12 +1,10 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
-import { Can } from "@/components/auth/Can";
-import ContentLayout from "@/components/cards/ContentLayout";
 import { DrawerWorkCalendarForm } from "@/components/features/settings/schedules/DrawerWorkCalendarForm";
 import { WorkingDaysPills } from "@/components/features/settings/schedules/WorkingDaysPills";
 import {
@@ -16,19 +14,23 @@ import {
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
   useWorkCalendarDelete,
   useWorkCalendarList,
 } from "@/hooks/useWorkCalendars";
 import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
 import { ErrorCode } from "@/lib/constants/error-codes.enum";
-import { ROLE } from "@/lib/rbac/roles";
 import type { WorkCalendarDto } from "@/types/dto/organization/work-calendars.dto";
 
-const SCHEDULE_WRITE_ROLES = [ROLE.SYS_ADMIN, ROLE.GERANT] as const;
 const EMPTY: WorkCalendarDto[] = [];
 
-export function SchedulesCalendarsTab() {
+export function SchedulesCalendarsTab({ canWrite }: { canWrite: boolean }) {
   const router = useRouter();
   const listQuery = useWorkCalendarList();
   const removeCalendar = useWorkCalendarDelete();
@@ -84,39 +86,47 @@ export function SchedulesCalendarsTab() {
             className="flex justify-end gap-0.5"
             onClick={(event) => event.stopPropagation()}
           >
-            <Can rolesAny={SCHEDULE_WRITE_ROLES}>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="size-8 text-muted-foreground hover:text-foreground"
-                aria-label={t("schedules.calendars.edit")}
-                onClick={() => {
-                  setEditing(row);
-                  setFormOpen(true);
-                }}
-              >
-                <Pencil size={16} aria-hidden />
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="size-8 text-destructive hover:bg-destructive/10 hover:text-destructive"
-                aria-label={t("schedules.calendars.delete")}
-                onClick={() => {
-                  setDeleteError(null);
-                  setDeleteTarget(row);
-                }}
-              >
-                <Trash2 size={16} aria-hidden />
-              </Button>
-            </Can>
+            {canWrite ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="size-8 text-muted-foreground"
+                    aria-label={t("schedules.calendars.col.actions")}
+                  >
+                    <MoreHorizontal size={16} aria-hidden />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem
+                    onSelect={() => {
+                      setEditing(row);
+                      setFormOpen(true);
+                    }}
+                  >
+                    <Pencil className="text-muted-foreground" aria-hidden />
+                    {t("schedules.calendars.edit")}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    variant="destructive"
+                    onSelect={() => {
+                      setDeleteError(null);
+                      setDeleteTarget(row);
+                    }}
+                  >
+                    <Trash2 className="text-destructive" aria-hidden />
+                    {t("schedules.calendars.delete")}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : null}
           </div>
         ),
       },
     ],
-    [],
+    [canWrite],
   );
 
   async function confirmDelete() {
@@ -142,6 +152,11 @@ export function SchedulesCalendarsTab() {
 
   return (
     <>
+      {listError ? (
+        <p className="mb-2 text-sm text-destructive" role="alert">
+          {listError}
+        </p>
+      ) : null}
       <ResponsiveTable
         columns={columns}
         data={calendars}
@@ -153,7 +168,7 @@ export function SchedulesCalendarsTab() {
           router.push(`/admin/schedules/calendars/${row.id}`)
         }
         headerActions={
-          <Can rolesAny={SCHEDULE_WRITE_ROLES}>
+          canWrite ? (
             <Button
               type="button"
               onClick={() => {
@@ -164,11 +179,11 @@ export function SchedulesCalendarsTab() {
               <Plus size={16} aria-hidden />
               {t("schedules.calendars.new")}
             </Button>
-          </Can>
+          ) : null
         }
       />
 
-      {formOpen ? (
+      {canWrite && formOpen ? (
         <DrawerWorkCalendarForm
           key={editing?.id ?? "create"}
           open

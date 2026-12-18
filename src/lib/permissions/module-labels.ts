@@ -23,6 +23,7 @@ const MODULE_LABELS: Record<string, string> = {
   salary: "Salaires",
   scenarios: "Règles métier",
   schedule_profiles: "Profils horaires",
+  storage: "Stockage",
   timesheets: "Timesheets",
   users: "Utilisateurs",
   work_calendars: "Calendriers",

@@ -3,8 +3,10 @@
 import { EmptyStatePanel } from "@/components/common/EmptyStatePanel";
 import { UserChip } from "@/components/features/organization/departments/UserChip";
 import { Button } from "@/components/ui/button";
+import { useCanAccess } from "@/hooks/useCan";
 import { useRoleDelegationList } from "@/hooks/useRoleDelegations";
 import { t } from "@/i18n/t";
+import { CATALOG_PERMISSION } from "@/lib/rbac/catalog-permission-codes";
 
 export function PeopleInterimCard({
   fromUserId,
@@ -13,11 +15,14 @@ export function PeopleInterimCard({
   fromUserId: string;
   onDesignate?: () => void;
 }) {
+  const access = useCanAccess(CATALOG_PERMISSION.roleDelegationsRead, fromUserId);
   const list = useRoleDelegationList(
     { fromUserId, active: true },
-    fromUserId.length > 0,
+    access.loaded && access.allowed && fromUserId.length > 0,
   );
   const items = list.data?.error ? [] : list.data?.data ?? [];
+
+  if (!access.loaded || !access.allowed) return null;
 
   return (
     <section className="space-y-3">

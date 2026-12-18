@@ -2,7 +2,6 @@
 
 import { Pencil, Trash2 } from "lucide-react";
 
-import { Can } from "@/components/auth/Can";
 import { Button } from "@/components/ui/button";
 import {
   Tooltip,
@@ -15,10 +14,7 @@ import {
   compareBusinessDates,
   parseBusinessDateParts,
 } from "@/lib/time/business-date";
-import { ROLE } from "@/lib/rbac/roles";
 import type { CalendarHolidayDto } from "@/types/dto/organization/work-calendars.dto";
-
-const SCHEDULE_WRITE_ROLES = [ROLE.SYS_ADMIN, ROLE.GERANT] as const;
 
 const MONTH_SHORT = [
   "janv.",
@@ -44,11 +40,13 @@ function formatShortDate(ymd: string): string {
 function ExceptionChip({
   holiday,
   kind,
+  canWrite,
   onEdit,
   onDelete,
 }: {
   holiday: CalendarHolidayDto;
   kind: "holiday" | "catchup";
+  canWrite: boolean;
   onEdit: (holiday: CalendarHolidayDto) => void;
   onDelete: (holiday: CalendarHolidayDto) => void;
 }) {
@@ -85,13 +83,13 @@ function ExceptionChip({
             {holiday.label}
           </span>
 
-          <span
-            className={cn(
-              "flex shrink-0 items-center gap-0.5",
-              "opacity-100 transition-opacity md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100",
-            )}
-          >
-            <Can rolesAny={SCHEDULE_WRITE_ROLES}>
+          {canWrite ? (
+            <span
+              className={cn(
+                "flex shrink-0 items-center gap-0.5",
+                "opacity-100 transition-opacity md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100",
+              )}
+            >
               <Button
                 type="button"
                 variant="ghost"
@@ -112,8 +110,8 @@ function ExceptionChip({
               >
                 <Trash2 size={12} aria-hidden />
               </Button>
-            </Can>
-          </span>
+            </span>
+          ) : null}
         </article>
       </TooltipTrigger>
       <TooltipContent className="max-w-[16rem] space-y-0.5">
@@ -135,6 +133,7 @@ function TypeSection({
   kind,
   items,
   emptyLabel,
+  canWrite,
   onEdit,
   onDelete,
 }: {
@@ -142,6 +141,7 @@ function TypeSection({
   kind: "holiday" | "catchup";
   items: CalendarHolidayDto[];
   emptyLabel: string;
+  canWrite: boolean;
   onEdit: (holiday: CalendarHolidayDto) => void;
   onDelete: (holiday: CalendarHolidayDto) => void;
 }) {
@@ -176,6 +176,7 @@ function TypeSection({
               key={holiday.id}
               holiday={holiday}
               kind={kind}
+              canWrite={canWrite}
               onEdit={onEdit}
               onDelete={onDelete}
             />
@@ -190,12 +191,14 @@ export function HolidayExceptionCards({
   holidays,
   isLoading,
   error,
+  canWrite,
   onEdit,
   onDelete,
 }: {
   holidays: readonly CalendarHolidayDto[];
   isLoading?: boolean;
   error?: string | null;
+  canWrite: boolean;
   onEdit: (holiday: CalendarHolidayDto) => void;
   onDelete: (holiday: CalendarHolidayDto) => void;
 }) {
@@ -237,6 +240,7 @@ export function HolidayExceptionCards({
         kind="holiday"
         items={feries}
         emptyLabel={t("schedules.detail.holidaysEmptyFeries")}
+        canWrite={canWrite}
         onEdit={onEdit}
         onDelete={onDelete}
       />
@@ -245,6 +249,7 @@ export function HolidayExceptionCards({
         kind="catchup"
         items={catchups}
         emptyLabel={t("schedules.detail.holidaysEmptyCatchup")}
+        canWrite={canWrite}
         onEdit={onEdit}
         onDelete={onDelete}
       />

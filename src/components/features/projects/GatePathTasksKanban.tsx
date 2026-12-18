@@ -1,8 +1,6 @@
 "use client";
 
 import { TasksKanbanBoard } from "@/components/features/projects/TasksKanbanBoard";
-import { useCanManageProject } from "@/hooks/useCanManageProject";
-import { useProject } from "@/hooks/useProjects";
 import { useGateTasks } from "@/hooks/useTasks";
 import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
@@ -19,17 +17,13 @@ const KANBAN_QUERY = {
 
 type GatePathTasksKanbanProps = {
   gateId: string;
+  canWrite: boolean;
 };
 
-export function GatePathTasksKanban({ gateId }: GatePathTasksKanbanProps) {
+export function GatePathTasksKanban({ gateId, canWrite }: GatePathTasksKanbanProps) {
   const session = useSessionUser();
   const listQuery = useGateTasks(gateId, KANBAN_QUERY);
   const items = listQuery.data?.error ? null : listQuery.data?.data?.items;
-
-  const firstProjectId = items?.[0]?.projectId ?? "";
-  const projectQuery = useProject(firstProjectId, Boolean(firstProjectId));
-  const project = projectQuery.data?.error ? null : projectQuery.data?.data;
-  const canManageProject = useCanManageProject(project?.pmUserId);
 
   const listError =
     listQuery.data?.error === true
@@ -39,7 +33,7 @@ export function GatePathTasksKanban({ gateId }: GatePathTasksKanbanProps) {
         : null;
 
   function canInteractWithTask(task: TaskDto) {
-    return canWorkOnTask(task, session?.userId ?? "", canManageProject);
+    return canWorkOnTask(task, session?.userId ?? "", canWrite);
   }
 
   return (
@@ -51,6 +45,7 @@ export function GatePathTasksKanban({ gateId }: GatePathTasksKanbanProps) {
       boardAriaLabel={t("projects.gateTasks.kanbanBoardAria")}
       canDragTask={canInteractWithTask}
       showEditForTask={canInteractWithTask}
+      canWrite={canWrite}
     />
   );
 }

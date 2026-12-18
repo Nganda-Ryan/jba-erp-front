@@ -7,87 +7,33 @@ import {
   FolderKanban,
   Info,
   Layers,
-  Paperclip,
   User,
 } from "lucide-react";
 
 import { DetailCard, DetailFieldRow } from "@/components/cards/detail-ui";
-import { ProjectDocumentListSkeleton } from "@/components/features/projects/ProjectDocumentListSkeleton";
 import { ProjectEntityDocuments } from "@/components/features/projects/ProjectEntityDocuments";
 import { ProjectTypeBadge } from "@/components/features/projects/ProjectTypeBadge";
 import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
 import { UserChip } from "@/components/features/organization/departments/UserChip";
-import { useCanManageProject } from "@/hooks/useCanManageProject";
-import { useProject } from "@/hooks/useProjects";
 import { t } from "@/i18n/t";
-import { getApiErrorMessage } from "@/lib/api/api-error-message";
 import {
   formatProjectDays,
   projectHealthBadgeVariant,
   projectHealthLabel,
 } from "@/lib/projects/project-format";
+import type { ProjectDto } from "@/types/dto/projects/projects.dto";
 
-function ProjectInfoPanelSkeleton({ canWrite }: { canWrite: boolean }) {
-  return (
-    <div
-      className="space-y-3"
-      role="status"
-      aria-label={t("projects.detail.loading")}
-    >
-      <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2">
-        <DetailCard
-          title={t("projects.detail.infoTitle")}
-          icon={Info}
-          contentColumns={2}
-        >
-          {Array.from({ length: 7 }, (_, index) => (
-            <div key={index} className="flex items-start gap-3 py-2.5">
-              <Skeleton className="mt-0.5 size-6 shrink-0 rounded-md" />
-              <div className="min-w-0 flex-1">
-                <Skeleton className="h-2.5 w-20" />
-                <Skeleton className="mt-1.5 h-4 w-2/5" />
-              </div>
-            </div>
-          ))}
-        </DetailCard>
-        <DetailCard
-          title={t("projects.documents.cardTitle")}
-          icon={Paperclip}
-          contentLayout="list"
-          action={canWrite ? <Skeleton className="h-8 w-20" /> : undefined}
-        >
-          <ProjectDocumentListSkeleton />
-        </DetailCard>
-      </div>
-    </div>
-  );
-}
-
-export function ProjectInfoPanel({ projectId }: { projectId: string }) {
-  const projectQuery = useProject(projectId);
-  const project = projectQuery.data?.error ? null : projectQuery.data?.data;
-  const canWrite = useCanManageProject(project?.pmUserId);
-  const error =
-    projectQuery.data?.error === true
-      ? getApiErrorMessage(projectQuery.data, t("projects.detail.loadError"))
-      : projectQuery.isError
-        ? t("projects.detail.loadError")
-        : null;
-
+export function ProjectInfoPanel({
+  project,
+  canWrite,
+}: {
+  project: ProjectDto;
+  canWrite: boolean;
+}) {
   const clientName =
-    project?.clientId == null
+    project.clientId == null
       ? t("projects.detail.internalProject")
-      : (project.clientName ?? "—");
-
-  if (projectQuery.isPending) {
-    return <ProjectInfoPanelSkeleton canWrite={canWrite} />;
-  }
-  if (error || !project) {
-    return (
-      <p className="text-sm text-destructive">{error ?? t("projects.detail.notFound")}</p>
-    );
-  }
+      : (project.clientName ?? t("projects.list.managerUnset"));
 
   return (
     <div className="space-y-3">
@@ -129,7 +75,7 @@ export function ProjectInfoPanel({ projectId }: { projectId: string }) {
               project.pmName ? (
                 <UserChip user={{ fullName: project.pmName }} />
               ) : (
-                <span className="text-muted-foreground">—</span>
+                <span className="text-muted-foreground">{t("projects.list.managerUnset")}</span>
               )
             }
           />

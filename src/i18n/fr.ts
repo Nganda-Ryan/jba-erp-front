@@ -674,7 +674,7 @@ export const fr = {
   "time.presence.col.mode": "Mode",
   "time.presence.mode.CLIENT_SITE": "Chez le client",
   "time.pointage.title": "Pointage",
-  "time.pointage.description": "QR du poste d’accueil. Chaque collaborateur scanne à l’arrivée, ou envoie les 6 chiffres au bot Telegram.",
+  "time.pointage.description": "QR du poste d’accueil. Chaque collaborateur scanne à l’arrivée avec Telegram.",
   "time.pointage.expiresIn": "Expire dans {seconds} s",
   "time.pointage.recorded": "Présence enregistrée.",
   "time.pointage.qrAlt": "QR code de pointage",

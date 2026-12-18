@@ -41,6 +41,7 @@ export type ProjectListQueryDto = {
   limit?: number;
   order?: "ASC" | "DESC";
   orderBy?: "createdAt" | "name";
+  q?: string;
   type?: ProjectTypeDto;
   healthStatus?: ProjectHealthStatusDto;
   pmUserId?: string;

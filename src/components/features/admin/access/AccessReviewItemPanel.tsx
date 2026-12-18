@@ -3,31 +3,35 @@
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { patchAccessReviewItemAction } from "@/actions/access-reviews.actions";
 import { Button } from "@/components/ui/button";
+import { useAccessReviewItemUpdate } from "@/hooks/useAccessReviews";
+import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
 import { roleLabel } from "@/lib/rbac/roles";
 import type { AccessReviewItemDto } from "@/services/access/access-reviews.service";
 
 type Props = {
   item: AccessReviewItemDto;
-  onUpdated: () => void;
+  canWrite: boolean;
 };
 
-export function AccessReviewItemPanel({ item, onUpdated }: Props) {
-  const [pending, setPending] = useState(false);
+export function AccessReviewItemPanel({ item, canWrite }: Props) {
+  const updateItem = useAccessReviewItemUpdate();
   const [revoked, setRevoked] = useState<Set<string>>(new Set());
 
   async function confirmAll() {
-    setPending(true);
-    const res = await patchAccessReviewItemAction(item.id, { status: "CONFIRMED" });
-    setPending(false);
+    const toastId = toast.loading(t("admin.access.review.saving"));
+    const res = await updateItem.mutateAsync({
+      id: item.id,
+      body: { status: "CONFIRMED" },
+    });
     if (res.error) {
-      toast.error(getApiErrorMessage(res, "Validation impossible."));
+      toast.error(getApiErrorMessage(res, t("admin.access.review.confirmError")), {
+        id: toastId,
+      });
       return;
     }
-    toast.success("Accès confirmés.");
-    onUpdated();
+    toast.success(t("admin.access.review.confirmed"), { id: toastId });
   }
 
   async function applyAdjustments() {
@@ -36,18 +40,21 @@ export function AccessReviewItemPanel({ item, onUpdated }: Props) {
       await confirmAll();
       return;
     }
-    setPending(true);
-    const res = await patchAccessReviewItemAction(item.id, {
-      status: "ADJUSTED",
-      revokedAssignmentIds: ids,
+    const toastId = toast.loading(t("admin.access.review.saving"));
+    const res = await updateItem.mutateAsync({
+      id: item.id,
+      body: {
+        status: "ADJUSTED",
+        revokedAssignmentIds: ids,
+      },
     });
-    setPending(false);
     if (res.error) {
-      toast.error(getApiErrorMessage(res, "Ajustement impossible."));
+      toast.error(getApiErrorMessage(res, t("admin.access.review.adjustError")), {
+        id: toastId,
+      });
       return;
     }
-    toast.success("Affectations retirées.");
-    onUpdated();
+    toast.success(t("admin.access.review.adjusted"), { id: toastId });
   }
 
   function toggleRevoke(assignmentId: string) {
@@ -81,34 +88,41 @@ export function AccessReviewItemPanel({ item, onUpdated }: Props) {
                 {roleLabel(role.roleCode)} · {role.scopeType}
                 {role.isDelegate ? " (délégué)" : ""}
               </span>
-              {assignmentId && item.status === "PENDING" ? (
+              {canWrite && assignmentId && item.status === "PENDING" ? (
                 <Button
                   type="button"
                   size="sm"
                   variant={marked ? "destructive" : "outline"}
-                  disabled={pending}
+                  disabled={updateItem.isPending}
                   onClick={() => toggleRevoke(assignmentId)}
                 >
-                  {marked ? "Sera retiré" : "Retirer"}
+                  {marked
+                    ? t("admin.access.review.revokePending")
+                    : t("admin.access.review.revoke")}
                 </Button>
               ) : null}
             </li>
           );
         })}
       </ul>
-      {item.status === "PENDING" ? (
+      {canWrite && item.status === "PENDING" ? (
         <div className="mt-3 flex flex-wrap gap-2">
-          <Button type="button" size="sm" disabled={pending} onClick={() => void confirmAll()}>
-            Tout conserver
+          <Button
+            type="button"
+            size="sm"
+            disabled={updateItem.isPending}
+            onClick={() => void confirmAll()}
+          >
+            {t("admin.access.review.confirm")}
           </Button>
           <Button
             type="button"
             size="sm"
             variant="secondary"
-            disabled={pending}
+            disabled={updateItem.isPending}
             onClick={() => void applyAdjustments()}
           >
-            Enregistrer la revue
+            {t("admin.access.review.adjust")}
           </Button>
         </div>
       ) : null}

@@ -1,73 +1,128 @@
 "use client";
 
-import { Suspense, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useMemo } from "react";
+import { CalendarCheck, ClipboardList, Inbox } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 
-import { CatalogPageFallback } from "@/components/auth/CatalogReadGate";
+import { Guard } from "@/components/auth/Guard";
 import PageBreadcrumb from "@/components/common/PageBreadcrumb";
-import { TimeTeamClient } from "@/components/features/time/TimeTeamClient";
-import { useMyPermissions } from "@/hooks/useMyPermissions";
-import { canAccessTimeTeamPage } from "@/lib/requests/team-requests-access";
+import {
+  QueryTabNav,
+  QueryTabNavSkeleton,
+  type QueryTab,
+} from "@/components/common/QueryTabNav";
+import { PresenceTeamPanel } from "@/components/features/time/PresenceTeamPanel";
+import { LeaveRequestsPanel } from "@/components/features/time/requests/LeaveRequestsPanel";
+import { TimesheetsTeamPanel } from "@/components/features/time/timesheets/TimesheetsTeamPanel";
+import { useIsHydrated } from "@/hooks/useIsHydrated";
+import { useEffectivePermissions, usePermissionsLoaded } from "@/hooks/useMyPermissions";
+import { t } from "@/i18n/t";
+import {
+  canAccessTeamPresenceTab,
+  canAccessTeamRequests,
+  canAccessTeamTimesheetsTab,
+  canAccessTimeTeamPage,
+} from "@/lib/requests/team-requests-access";
 import {
   useSessionRequestHolderFlags,
   useSessionRoleAssignments,
   useSessionRoles,
+  useSessionUser,
 } from "@/store/sessionUserStore";
 
+type TeamTabId = "presence" | "requests" | "timesheets";
+
+function normalizeTeamTab(value: string | null): TeamTabId {
+  if (value === "n145" || value === "monthly") return "presence";
+  if (value === "regie") return "timesheets";
+  if (
+    value === "requests" ||
+    value === "timesheets" ||
+    value === "presence"
+  ) {
+    return value;
+  }
+  return "presence";
+}
+
 export default function TimeTeamPage() {
-  const router = useRouter();
+  const searchParams = useSearchParams();
+  const session = useSessionUser();
   const holderFlags = useSessionRequestHolderFlags();
   const roles = useSessionRoles();
   const assignments = useSessionRoleAssignments();
-  const permissionsQuery = useMyPermissions();
+  const hydrated = useIsHydrated();
+  const permissionsLoaded = usePermissionsLoaded();
+  const permissions = useEffectivePermissions();
 
-  useEffect(() => {
-    if (
-      permissionsQuery.isPending ||
-      permissionsQuery.isError ||
-      !permissionsQuery.data ||
-      permissionsQuery.data.error ||
-      !permissionsQuery.data.data
-    ) {
-      return;
+  const loaded = hydrated && permissionsLoaded && session !== null;
+  const allowed = loaded && canAccessTimeTeamPage(permissions, holderFlags, assignments, roles);
+
+  const tabs = useMemo((): QueryTab[] => {
+    const next: QueryTab[] = [];
+    if (canAccessTeamPresenceTab(permissions)) {
+      next.push({
+        id: "presence",
+        label: t("time.team.tab.presence"),
+        href: "/time/team?tab=presence",
+        icon: CalendarCheck,
+      });
     }
-    if (
-      !canAccessTimeTeamPage(
-        permissionsQuery.data.data.permissions,
-        holderFlags,
-        assignments,
-        roles,
-      )
-    ) {
-      router.replace("/forbidden");
+    if (canAccessTeamRequests(permissions, holderFlags)) {
+      next.push({
+        id: "requests",
+        label: t("time.team.tab.requests"),
+        href: "/time/team?tab=requests",
+        icon: Inbox,
+      });
     }
-  }, [
-    assignments,
-    holderFlags,
-    permissionsQuery.data,
-    permissionsQuery.isError,
-    permissionsQuery.isPending,
-    roles,
-    router,
-  ]);
+    if (canAccessTeamTimesheetsTab(assignments, roles)) {
+      next.push({
+        id: "timesheets",
+        label: t("time.team.tab.timesheets"),
+        href: "/time/team?tab=timesheets",
+        icon: ClipboardList,
+      });
+    }
+    return next;
+  }, [assignments, holderFlags, permissions, roles]);
+
+  const requested = normalizeTeamTab(searchParams.get("tab"));
+  const active = tabs.find((tab) => tab.id === requested) ?? tabs[0] ?? null;
 
   return (
-    <>
+    <div className="flex flex-col gap-3">
       <PageBreadcrumb
-        pageTitle="Équipe"
-        pageDescription="Présence, demandes et timesheets de l’équipe."
+        pageTitle={t("time.team.title")}
+        pageDescription={t("time.team.description")}
       />
-      <Suspense fallback={<CatalogPageFallback />}>
-        <TimeTeamClient
-          access={{
-            permissions: [],
-            isProjectManager: holderFlags.isProjectManager,
-            isPoleLead: holderFlags.isPoleLead,
-            roles,
-            assignments,
-          }}
-        />
-      </Suspense>
-    </>
+      <Guard
+        loaded={loaded}
+        allowed={allowed}
+        loading={<QueryTabNavSkeleton tabCount={3} />}
+        fallback={
+          <p className="text-sm text-destructive" role="alert">
+            {t("errors.screen.forbidden")}
+          </p>
+        }
+      >
+        {!active ? (
+          <p className="text-sm text-muted-foreground" role="status">
+            {t("time.team.noTab")}
+          </p>
+        ) : (
+          <>
+            <QueryTabNav
+              ariaLabel={t("time.team.tabs.aria")}
+              tabs={tabs}
+              activeId={active.id}
+            />
+            {active.id === "requests" ? <LeaveRequestsPanel mode="team" /> : null}
+            {active.id === "timesheets" ? <TimesheetsTeamPanel /> : null}
+            {active.id === "presence" ? <PresenceTeamPanel /> : null}
+          </>
+        )}
+      </Guard>
+    </div>
   );
 }

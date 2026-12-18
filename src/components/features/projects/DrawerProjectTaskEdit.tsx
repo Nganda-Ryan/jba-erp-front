@@ -32,8 +32,6 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { useCanManageProject } from "@/hooks/useCanManageProject";
-import { useProject } from "@/hooks/useProjects";
 import { useTask, useTaskStatusUpdate, useTaskUpdate } from "@/hooks/useTasks";
 import { t } from "@/i18n/t";
 import { applyApiMutationError } from "@/hooks/useApiMutationError";
@@ -57,22 +55,22 @@ type FormValues = {
 type DrawerProjectTaskEditProps = {
   taskId: string | null;
   open: boolean;
+  canWrite: boolean;
   onOpenChange: (open: boolean) => void;
 };
 
 export function DrawerProjectTaskEdit({
   taskId,
   open,
+  canWrite,
   onOpenChange,
 }: DrawerProjectTaskEditProps) {
   const session = useSessionUser();
   const [discardOpen, setDiscardOpen] = useState(false);
   const detailQuery = useTask(taskId, open && Boolean(taskId));
   const task = detailQuery.data?.error ? null : detailQuery.data?.data;
-  const projectQuery = useProject(task?.projectId ?? "", open && Boolean(task?.projectId));
-  const project = projectQuery.data?.error ? null : projectQuery.data?.data;
-  const canManageFields = useCanManageProject(project?.pmUserId);
-  const canChangeStatus = canWorkOnTask(task, session?.userId ?? "", canManageFields);
+  const canManageFields = canWrite;
+  const canChangeStatus = canWorkOnTask(task, session?.userId ?? "", canWrite);
 
   const updateTask = useTaskUpdate(taskId ?? "");
   const statusUpdate = useTaskStatusUpdate();

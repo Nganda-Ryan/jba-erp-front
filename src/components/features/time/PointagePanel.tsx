@@ -65,7 +65,7 @@ export function PointagePanel() {
     let cancelled = false;
     void QRCode.toDataURL(buildTelegramDeepLink(challenge.qrToken), {
       margin: 1,
-      width: 240,
+      width: 400,
       errorCorrectionLevel: "M",
     }).then((url) => {
       if (!cancelled) setQrDataUrl(url);
@@ -96,46 +96,31 @@ export function PointagePanel() {
     );
   }
 
-  if (!clientReady || !challenge?.code) {
-    return <Skeleton className="min-h-[28rem] w-full rounded-xl" />;
+  const qrSizeClass = "size-[min(400px,min(72vw,72vh))]";
+
+  if (!clientReady || !challenge?.qrToken) {
+    return (
+      <Skeleton className={`${qrSizeClass} mx-auto min-h-[24rem] w-full max-w-md rounded-xl`} />
+    );
   }
 
-  const digits = challenge.code.split("");
-
   return (
-    <section className="flex flex-col items-center justify-center gap-5 rounded-xl border border-border bg-card px-4 py-6 sm:px-6">
+    <section className="flex flex-col items-center justify-center gap-4 rounded-xl border border-border bg-card px-4 py-8 sm:px-6">
       {qrDataUrl ? (
         // eslint-disable-next-line @next/next/no-img-element -- data URL généré localement
         <img
           src={qrDataUrl}
           alt={t("time.pointage.qrAlt")}
-          width={240}
-          height={240}
-          className="size-[min(240px,34vh,64vw)] rounded-lg bg-white p-2"
+          width={400}
+          height={400}
+          className={`${qrSizeClass} rounded-lg bg-white p-3`}
         />
       ) : (
-        <Skeleton className="size-[min(240px,34vh,64vw)] rounded-lg" />
+        <Skeleton className={`${qrSizeClass} rounded-lg`} />
       )}
-      <div className="flex flex-col items-center gap-3">
-        <p className="sr-only">{challenge.code}</p>
-        <div className="flex items-center gap-3 sm:gap-4" aria-hidden>
-          {[digits.slice(0, 3), digits.slice(3)].map((group, groupIndex) => (
-            <div key={groupIndex} className="flex gap-1.5 sm:gap-2">
-              {group.map((digit, index) => (
-                <span
-                  key={`${challenge.challengeId}-${groupIndex}-${index}`}
-                  className="flex h-12 w-9 items-center justify-center rounded-md border border-border bg-muted font-mono text-2xl font-semibold tabular-nums sm:h-14 sm:w-11 sm:text-3xl"
-                >
-                  {digit}
-                </span>
-              ))}
-            </div>
-          ))}
-        </div>
-        <p className="text-xs tabular-nums text-muted-foreground">
-          {t("time.pointage.expiresIn", undefined, { seconds: remaining })}
-        </p>
-      </div>
+      <p className="text-sm tabular-nums text-muted-foreground">
+        {t("time.pointage.expiresIn", undefined, { seconds: remaining })}
+      </p>
     </section>
   );
 }

@@ -2,10 +2,8 @@
 
 import { useMemo } from "react";
 
-import {
-  hasEffectivePermission,
-  type EffectivePermissionLike,
-} from "@/lib/permissions/effective-permission";
+import { useCan } from "@/hooks/useCan";
+import type { EffectivePermissionLike } from "@/lib/permissions/effective-permission";
 import { usePermissionsStore } from "@/store/permissionsStore";
 
 /** Permissions effectives (lus depuis zustand, chargés à la connexion). */
@@ -19,8 +17,7 @@ export function usePermissionsLoaded(): boolean {
 }
 
 export function useHasPermission(code: string): boolean {
-  const permissions = usePermissionsStore((state) => state.permissions);
-  return hasEffectivePermission(permissions, code);
+  return useCan(code);
 }
 
 /**

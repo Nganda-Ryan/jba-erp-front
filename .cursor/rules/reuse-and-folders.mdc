@@ -18,7 +18,7 @@ Ne pas dupliquer un tableau HTML si `ResponsiveTable` suffit. Ne pas extraire un
 
 | Quoi | Où |
 | --- | --- |
-| Route, `page.tsx`, `*Client.tsx`, drawers de feature | `src/app/(app)/<feature>/` |
+| Route, `page.tsx`, drawers de feature | `src/app/(app)/<feature>/` |
 | Primitives shadcn (button, drawer, dialog) | `src/components/ui/` |
 | Tableaux, layouts de carte, fil d’Ariane | `src/components/tables`, `cards`, `common` |
 | Shell (sidebar, header, tabs) | `src/layout/` |

@@ -25,7 +25,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { useHasPermission } from "@/hooks/useMyPermissions";
+import { useCan } from "@/hooks/useCan";
 import { usePermissionCatalog } from "@/hooks/usePermissionCatalog";
 import { useRole, useRoleCreate, useRoleUpdate } from "@/hooks/useRoles";
 import { CATALOG_PERMISSION } from "@/lib/rbac/catalog-permission-codes";
@@ -321,7 +321,7 @@ export function DrawerRoleForm({
   onOpenChange,
   onSaved,
 }: DrawerRoleFormProps) {
-  const canReadCatalog = useHasPermission(CATALOG_PERMISSION.rolesRead);
+  const canReadCatalog = useCan(CATALOG_PERMISSION.rolesRead);
   const catalogQuery = usePermissionCatalog(open && canReadCatalog);
   const catalog = catalogQuery.data?.error ? null : catalogQuery.data?.data;
   const isEdit = Boolean(role);

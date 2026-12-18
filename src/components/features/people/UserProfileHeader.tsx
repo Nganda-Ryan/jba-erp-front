@@ -24,8 +24,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { t } from "@/i18n/t";
 import { cn } from "@/lib/utils";
-import { canPerform } from "@/lib/rbac/allowed-actions";
-import { USER_SHEET_ACTION } from "@/lib/people/user-actions";
 import type { UserResponseDto } from "@/types/dto/users/users.dto";
 
 export function UserProfileHeader({
@@ -33,6 +31,9 @@ export function UserProfileHeader({
   poleLabel,
   departmentLabel,
   canOpenProfileForm,
+  canEditAccount,
+  canEditProfile,
+  canToggleStatus,
   onEditAccount,
   onEditProfile,
   onDesignateInterim,
@@ -41,14 +42,13 @@ export function UserProfileHeader({
   poleLabel: string | null;
   departmentLabel: string | null;
   canOpenProfileForm: boolean;
+  canEditAccount: boolean;
+  canEditProfile: boolean;
+  canToggleStatus: boolean;
   onEditAccount: () => void;
   onEditProfile: () => void;
   onDesignateInterim?: () => void;
 }) {
-  const allowed = user.allowedActions ?? [];
-  const canEditAccount = canPerform(USER_SHEET_ACTION.accountUpdate, allowed);
-  const canEditProfile = canPerform(USER_SHEET_ACTION.profileUpdate, allowed);
-  const canToggleStatus = canPerform(USER_SHEET_ACTION.statusUpdate, allowed);
   const canDesignate = Boolean(onDesignateInterim);
   const [statusOpen, setStatusOpen] = useState(false);
   const showMenu = canEditAccount || canEditProfile || canToggleStatus || canDesignate;

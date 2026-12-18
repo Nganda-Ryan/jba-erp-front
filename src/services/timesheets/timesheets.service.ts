@@ -15,18 +15,35 @@ import type {
   TimesheetDto,
   TimesheetListQueryDto,
   TimesheetListResponseDto,
+  TimesheetSelfListQueryDto,
   TimesheetSubmitResultDto,
   TimesheetWeekValidationResultDto,
   ValidateTimesheetWeekBodyDto,
 } from "@/types/dto/timesheets/timesheets.dto";
 
+function fallbackMeta(total: number): TimesheetListResponseDto["meta"] {
+  return {
+    total,
+    page: 1,
+    limit: Math.max(total, 1),
+    totalPages: total === 0 ? 0 : 1,
+    hasNextPage: false,
+    hasPreviousPage: false,
+  };
+}
+
 function normalizeList(
   payload: TimesheetDto[] | TimesheetListResponseDto,
 ): TimesheetListResponseDto {
   if (Array.isArray(payload)) {
-    return { items: payload };
+    return { items: payload, projects: [], meta: fallbackMeta(payload.length) };
   }
-  return { items: payload.items ?? [] };
+  const items = payload.items ?? [];
+  return {
+    items,
+    projects: payload.projects ?? [],
+    meta: payload.meta ?? fallbackMeta(items.length),
+  };
 }
 
 function normalizeChecks(
@@ -77,6 +94,16 @@ export async function getTimesheets(
 ): Promise<TimesheetListResponseDto> {
   const { data } = await apiPrivate.get<TimesheetDto[] | TimesheetListResponseDto>(
     "api/v1/timesheets",
+    { params: query },
+  );
+  return normalizeList(data);
+}
+
+export async function getMyTimesheets(
+  query?: TimesheetSelfListQueryDto,
+): Promise<TimesheetListResponseDto> {
+  const { data } = await apiPrivate.get<TimesheetListResponseDto>(
+    "api/v1/timesheets/me",
     { params: query },
   );
   return normalizeList(data);

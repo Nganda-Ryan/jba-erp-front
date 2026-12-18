@@ -7,6 +7,7 @@ import type {
   AttachmentListQueryDto,
   AttachmentListResponseDto,
   AttachmentSignedUrlDto,
+  MyPoleDocumentsDto,
   UploadAttachmentInputDto,
 } from "@/types/dto/attachments/attachments.dto";
 
@@ -15,6 +16,11 @@ export async function getAttachmentEntityTypes(): Promise<AttachmentEntityTypeDt
     "api/v1/attachments/entity-types",
   );
   return data.items;
+}
+
+export async function getMyPoleDocuments(): Promise<MyPoleDocumentsDto> {
+  const { data } = await apiPrivate.get<MyPoleDocumentsDto>("api/v1/me/pole-documents");
+  return data;
 }
 
 export async function getAttachments(

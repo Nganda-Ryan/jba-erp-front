@@ -20,8 +20,6 @@ import { Label } from "@/components/ui/label";
 import { RichTextContent } from "@/components/ui/rich-text-content";
 import { RichTextEditor } from "@/components/ui/rich-text-editor";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useCanManageProject } from "@/hooks/useCanManageProject";
-import { useProject } from "@/hooks/useProjects";
 import { useTask, useTaskUpdate } from "@/hooks/useTasks";
 import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
@@ -40,22 +38,20 @@ import { useSessionUser } from "@/store/sessionUserStore";
 type DrawerProjectTaskDetailProps = {
   taskId: string | null;
   open: boolean;
+  canWrite: boolean;
   onOpenChange: (open: boolean) => void;
 };
 
 export function DrawerProjectTaskDetail({
   taskId,
   open,
+  canWrite,
   onOpenChange,
 }: DrawerProjectTaskDetailProps) {
   const session = useSessionUser();
   const detailQuery = useTask(taskId, open && Boolean(taskId));
   const task = detailQuery.data?.error ? null : detailQuery.data?.data;
-  const projectQuery = useProject(task?.projectId ?? "", open && Boolean(task?.projectId));
-  const project = projectQuery.data?.error ? null : projectQuery.data?.data;
-
-  const canManage = useCanManageProject(project?.pmUserId);
-  const canWork = canWorkOnTask(task, session?.userId ?? "", canManage);
+  const canWork = canWorkOnTask(task, session?.userId ?? "", canWrite);
 
   const updateTask = useTaskUpdate(taskId ?? "");
   const [descriptionDraft, setDescriptionDraft] = useState(
@@ -114,12 +110,12 @@ export function DrawerProjectTaskDetail({
                   {task.isBlocked ? (
                     <Badge variant="danger">{t("projects.tasks.blocked")}</Badge>
                   ) : null}
-                  {project ? (
+                  {task.projectId ? (
                     <Link
-                      href={`/projects/${project.id}?tab=path`}
+                      href={`/projects/${task.projectId}?tab=path`}
                       className="inline-flex min-w-0 items-center gap-1 text-sm text-primary underline-offset-2 hover:underline"
                     >
-                      <span className="truncate">{project.name}</span>
+                      <span className="truncate">{t("projects.tasks.detail.project")}</span>
                       <ExternalLink size={14} className="shrink-0" aria-hidden />
                     </Link>
                   ) : null}

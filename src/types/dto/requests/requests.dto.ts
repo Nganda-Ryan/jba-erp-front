@@ -70,6 +70,8 @@ export type RequestListQueryDto = {
   status?: RequestStatusDto;
   from?: string;
   to?: string;
+  /** Server-side text search (requests tab only). */
+  q?: string;
 };
 
 export type RequestListResponseDto = {

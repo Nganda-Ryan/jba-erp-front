@@ -13,6 +13,8 @@ export const ATTACHMENT_ENTITY_TYPE_TASK = "TASK" as const;
 export const ATTACHMENT_ENTITY_TYPE_COMPETENCY_POLE = "COMPETENCY_POLE" as const;
 /** Absence justification (`entityId` = `leave_remote_requests.id`, type ABSENCE). */
 export const ATTACHMENT_ENTITY_TYPE_ABSENCE = "ABSENCE" as const;
+/** Expense supporting documents (`entityId` = `expenses.id`). */
+export const ATTACHMENT_ENTITY_TYPE_EXPENSE = "EXPENSE" as const;
 export const ABSENCE_JUSTIFICATION_ATTACHMENT_FILE_NAME = "JUSTIFICATION" as const;
 /** One attachment entity type per project gate: `PROJECT_GATE.<GATE_TYPE>`. */
 export const ATTACHMENT_ENTITY_TYPE_PROJECT_GATE_PREFIX = "PROJECT_GATE." as const;
@@ -47,4 +49,5 @@ export const ATTACHMENT_ENTITY_TYPES_WITHOUT_DOCUMENT_TYPE = [
   ATTACHMENT_ENTITY_TYPE_PROJECT,
   ATTACHMENT_ENTITY_TYPE_TASK,
   ATTACHMENT_ENTITY_TYPE_COMPETENCY_POLE,
+  ATTACHMENT_ENTITY_TYPE_EXPENSE,
 ] as const;
