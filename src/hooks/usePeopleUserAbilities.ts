@@ -17,16 +17,20 @@ export function usePeopleUserAbilities(
   const canReadRoles = useCan(CATALOG_PERMISSION.rolesRead);
   const canWriteRoles = useCan(CATALOG_PERMISSION.rolesWrite);
   const canReadSalary = useCan(CATALOG_PERMISSION.salaryRead);
+  const canReadPayroll = useCan(CATALOG_PERMISSION.payrollRead);
   const canReadHrDossier = useCan(CATALOG_PERMISSION.hrRead);
   const canReadOnboarding = useCan(CATALOG_PERMISSION.onboardingRead);
   const canWriteOnboarding = useCan(CATALOG_PERMISSION.onboardingWrite);
   const canReadRoleDelegations = useCan(CATALOG_PERMISSION.roleDelegationsRead);
+  const canWriteRoleDelegations = useCan(CATALOG_PERMISSION.roleDelegationsWrite);
   const orgProfile = useOrgProfileAbilities();
 
   const allowedActions = user?.allowedActions ?? [];
   const isSelf = Boolean(user && session && session.userId === user.userId);
   const canDesignateInterim =
-    Boolean(user) && canPerform(USER_SHEET_ACTION.delegationCreate, allowedActions);
+    Boolean(user) &&
+    (canPerform(USER_SHEET_ACTION.delegationCreate, allowedActions) ||
+      canWriteRoleDelegations);
 
   return {
     isSelf,
@@ -35,7 +39,7 @@ export function usePeopleUserAbilities(
     canToggleStatus: canWriteUsers,
     canViewRoleAssignments: canReadRoles,
     canAssignRoles: canWriteRoles,
-    canViewHr: canReadSalary || canReadHrDossier,
+    canViewHr: canReadSalary || canReadPayroll || canReadHrDossier,
     canViewOnboarding:
       Boolean(user) &&
       (isSelf || canReadOnboarding || canWriteOnboarding),

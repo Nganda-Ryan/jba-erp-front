@@ -37,6 +37,35 @@ export async function getAttachments(
   return data;
 }
 
+const MIME_BY_EXTENSION: Record<string, string> = {
+  pdf: "application/pdf",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+  webp: "image/webp",
+  txt: "text/plain",
+  csv: "text/csv",
+};
+
+function mimeForUpload(file: Blob, originalFilename: string): string {
+  const declared = file.type.trim().toLowerCase();
+  if (declared === "image/jpg") return "image/jpeg";
+  if (declared === "application/x-pdf") return "application/pdf";
+  if (declared && declared !== "application/octet-stream") return declared;
+  const ext = originalFilename.split(".").pop()?.toLowerCase() ?? "";
+  return MIME_BY_EXTENSION[ext] ?? declared;
+}
+
+function filePart(file: Blob, originalFilename: string): Blob {
+  const type = mimeForUpload(file, originalFilename);
+  if (!type || file.type === type) return file;
+  return new Blob([file], { type });
+}
+
+function logicalFileName(value: string): string {
+  return value.trim().slice(0, 100);
+}
+
 export async function postAttachment(
   input: UploadAttachmentInputDto,
   file: Blob,
@@ -45,8 +74,8 @@ export async function postAttachment(
   const form = new FormData();
   form.append("entityType", input.entityType);
   form.append("entityId", input.entityId);
-  form.append("fileName", input.fileName);
-  form.append("file", file, originalFilename);
+  form.append("fileName", logicalFileName(input.fileName));
+  form.append("file", filePart(file, originalFilename), originalFilename);
   const { data } = await apiPrivate.post<AttachmentDto>("api/v1/attachments", form);
   return data;
 }
@@ -58,8 +87,8 @@ export async function patchAttachment(
   fileName?: string,
 ): Promise<AttachmentDto> {
   const form = new FormData();
-  if (fileName) form.append("fileName", fileName);
-  form.append("file", file, originalFilename);
+  if (fileName) form.append("fileName", logicalFileName(fileName));
+  form.append("file", filePart(file, originalFilename), originalFilename);
   const { data } = await apiPrivate.patch<AttachmentDto>(
     `api/v1/attachments/${id}`,
     form,

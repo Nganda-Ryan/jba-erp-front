@@ -21,7 +21,7 @@ import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
 import { canDeclareAbsenceForOthers } from "@/lib/absence/absence-actions";
 import { toAbsenceDomainStatus } from "@/lib/absence/status";
-import { formatBusinessDateTime, formatPeriod } from "@/lib/time";
+import { formatAbsencePeriod, formatBusinessDateTime } from "@/lib/time";
 import { useSessionUser } from "@/store/sessionUserStore";
 import type { AbsenceDto } from "@/types/dto/absence/absences.dto";
 
@@ -58,6 +58,8 @@ export function AbsencesPanel({ mode }: { mode: Mode }) {
     (item) => item.id === session?.org.scheduleProfileId,
   );
   const presenceDeadline = mySchedule?.presenceDeadline ?? "09:45";
+  const workStart = mySchedule?.workStart ?? "08:00";
+  const workEnd = mySchedule?.workEnd ?? "17:00";
 
   const listQuery = useAbsenceList(
     {
@@ -128,7 +130,13 @@ export function AbsencesPanel({ mode }: { mode: Mode }) {
         key: "startDate",
         label: t("absence.requests.col.period"),
         priority: "high",
-        render: (_value, row) => formatPeriod(row.startDate, row.endDate),
+        render: (_value, row) =>
+          formatAbsencePeriod(
+            row.startDate,
+            row.endDate,
+            row.startTime,
+            row.endTime,
+          ),
       },
       {
         key: "status",
@@ -232,6 +240,8 @@ export function AbsencesPanel({ mode }: { mode: Mode }) {
         open={formOpen}
         onOpenChange={setFormOpen}
         presenceDeadline={presenceDeadline}
+        workStart={workStart}
+        workEnd={workEnd}
       />
 
       <DrawerAbsenceDetail

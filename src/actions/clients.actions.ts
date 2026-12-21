@@ -1,6 +1,8 @@
 "use server";
 
 import { handleApi } from "@/lib/api/handle-api";
+import { CATALOG_PERMISSION } from "@/lib/rbac/catalog-permission-codes";
+import { requireCatalogPermissionForAction } from "@/lib/rbac/require-catalog-permission-action";
 import {
   deleteClient,
   getClient,
@@ -56,18 +58,27 @@ export async function findClientProjectsAction(
 export async function createClientAction(
   body: CreateClientBodyDto,
 ): Promise<ApiResponse<ClientDto>> {
-  return handleApi(() => postClient(body));
+  return handleApi(async () => {
+    await requireCatalogPermissionForAction(CATALOG_PERMISSION.clientsWrite);
+    return postClient(body);
+  });
 }
 
 export async function updateClientAction(
   clientId: string,
   body: PatchClientBodyDto,
 ): Promise<ApiResponse<ClientDto>> {
-  return handleApi(() => patchClient(clientId, body));
+  return handleApi(async () => {
+    await requireCatalogPermissionForAction(CATALOG_PERMISSION.clientsWrite);
+    return patchClient(clientId, body);
+  });
 }
 
 export async function removeClientAction(
   clientId: string,
 ): Promise<ApiResponse<{ id: string }>> {
-  return handleApi(() => deleteClient(clientId));
+  return handleApi(async () => {
+    await requireCatalogPermissionForAction(CATALOG_PERMISSION.clientsWrite);
+    return deleteClient(clientId);
+  });
 }

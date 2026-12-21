@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { CircleHelp } from "lucide-react";
-import { Controller, useForm, useWatch } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 
+import { ExpenseAttachmentsSection } from "@/components/features/finance/expenses/ExpenseAttachmentsSection";
+import { ExpenseLineProofField } from "@/components/features/finance/expenses/ExpenseLineProofField";
 import { Button } from "@/components/ui/button";
 import { Combobox, type Option } from "@/components/ui/combobox";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -20,51 +20,64 @@ import {
 } from "@/components/ui/drawer";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import { applyApiMutationError } from "@/hooks/useApiMutationError";
+import { useAttachmentUploadTo } from "@/hooks/useAttachments";
 import { useActiveCashoutTypes } from "@/hooks/useCashoutTypes";
-import { useExpenseCreate, useExpenseUpdate } from "@/hooks/useExpenses";
+import { useExpenseLineCreate, useExpenseLineUpdate } from "@/hooks/useExpenses";
 import { t } from "@/i18n/t";
 import {
   expenseDateBounds,
   isExpenseDateAllowed,
 } from "@/lib/finance/expense-date-rules";
-import { expenseKindLabel } from "@/lib/finance/expense-labels";
+import { ATTACHMENT_ENTITY_TYPE_EXPENSE } from "@/lib/storage/attachment-entity-types";
 import type {
+  ExpenseDocumentDetailDto,
   ExpenseDto,
-  ExpenseKindDto,
 } from "@/types/dto/finance/expenses.dto";
 
 type FormValues = {
-  kind: ExpenseKindDto;
   cashoutTypeId: string;
   label: string;
-  amount: string;
+  description: string;
+  quotedAmount: string;
+  actualAmount: string;
   expenseDate: string;
 };
 
-type DrawerExpenseFormProps = {
-  open: boolean;
-  expense?: ExpenseDto | null;
-  onOpenChange: (open: boolean) => void;
-  onCreated?: (expense: ExpenseDto) => void;
-};
+function uniqueProofFileName(file: File, used: Set<string>): string {
+  const base = file.name.trim().slice(0, 100) || "preuve";
+  if (!used.has(base)) {
+    used.add(base);
+    return base;
+  }
+  let index = 2;
+  let candidate = `${base.slice(0, 90)}-${index}`;
+  while (used.has(candidate)) {
+    index += 1;
+    candidate = `${base.slice(0, 90)}-${index}`;
+  }
+  used.add(candidate);
+  return candidate;
+}
 
-export function DrawerExpenseForm({
+export function DrawerExpenseLineForm({
   open,
+  document,
   expense,
   onOpenChange,
-  onCreated,
-}: DrawerExpenseFormProps) {
+}: {
+  open: boolean;
+  document: ExpenseDocumentDetailDto;
+  expense?: ExpenseDto | null;
+  onOpenChange: (open: boolean) => void;
+}) {
   const isEdit = Boolean(expense);
-  const router = useRouter();
-  const create = useExpenseCreate();
-  const update = useExpenseUpdate();
+  const create = useExpenseLineCreate();
+  const update = useExpenseLineUpdate();
+  const uploadProof = useAttachmentUploadTo();
   const [discardOpen, setDiscardOpen] = useState(false);
+  const [proofFiles, setProofFiles] = useState<File[]>([]);
+  const [proofError, setProofError] = useState<string | null>(null);
   const typesQuery = useActiveCashoutTypes(open);
   const types = typesQuery.data?.error ? [] : (typesQuery.data?.data ?? []);
   const typeOptions: Option[] = types.map((type) => ({
@@ -77,31 +90,28 @@ export function DrawerExpenseForm({
       label: `${expense.cashoutTypeName} ${t("expenses.form.cashoutTypeInactive")}`,
     });
   }
-  const kindOptions: Option[] = [
-    { value: "ALREADY_PAID", label: expenseKindLabel("ALREADY_PAID") },
-    { value: "TO_PAY", label: expenseKindLabel("TO_PAY") },
-  ];
+  const disbursed = Boolean(document.disbursedAt);
+  const showActual = document.kind === "TO_PAY" && disbursed;
+  const proofRequiredOnCreate = !isEdit && document.kind === "ALREADY_PAID";
+  const dateBounds = expenseDateBounds(document.kind, disbursed);
+  const pending = create.isPending || update.isPending || uploadProof.isPending;
 
   const {
     register,
     control,
     handleSubmit,
     setError,
-    setValue,
-    getValues,
     formState: { errors, isDirty },
   } = useForm<FormValues>({
     defaultValues: {
-      kind: expense?.kind ?? "ALREADY_PAID",
       cashoutTypeId: expense?.cashoutTypeId ?? "",
       label: expense?.label ?? "",
-      amount: expense ? String(expense.amount) : "",
+      description: expense?.description ?? "",
+      quotedAmount: expense ? String(expense.quotedAmount) : "",
+      actualAmount: expense?.actualAmount != null ? String(expense.actualAmount) : "",
       expenseDate: expense?.expenseDate ?? "",
     },
   });
-  const kind = useWatch({ control, name: "kind" }) ?? expense?.kind ?? "ALREADY_PAID";
-  const dateBounds = expenseDateBounds(kind);
-  const pending = create.isPending || update.isPending;
 
   function close() {
     onOpenChange(false);
@@ -109,7 +119,7 @@ export function DrawerExpenseForm({
 
   function requestClose() {
     if (pending) return;
-    if (isDirty) {
+    if (isDirty || proofFiles.length > 0) {
       setDiscardOpen(true);
       return;
     }
@@ -117,18 +127,27 @@ export function DrawerExpenseForm({
   }
 
   async function onSubmit(values: FormValues) {
+    if (proofRequiredOnCreate && proofFiles.length === 0) {
+      setProofError(t("expenses.form.proofRequired"));
+      return;
+    }
+    setProofError(null);
     const toastId = toast.loading(
       isEdit ? t("expenses.form.saving") : t("expenses.form.creating"),
     );
-    const amount = Number(values.amount);
+    const actualAmount = showActual ? Number(values.actualAmount) : undefined;
+    const quotedAmount = showActual && !isEdit ? Number(values.actualAmount) : Number(values.quotedAmount);
+    const description = values.description.trim();
     if (isEdit && expense) {
       const res = await update.mutateAsync({
         id: expense.id,
         body: {
           cashoutTypeId: values.cashoutTypeId,
           label: values.label.trim(),
-          amount,
+          description: description.length > 0 ? description : null,
+          quotedAmount,
           expenseDate: values.expenseDate,
+          ...(actualAmount !== undefined ? { actualAmount } : {}),
         },
       });
       if (res.error || !res.data) {
@@ -136,7 +155,6 @@ export function DrawerExpenseForm({
           res,
           toastId,
           setError,
-          router,
           fallbackMessage: t("errors.expenses.save"),
         });
         return;
@@ -146,24 +164,41 @@ export function DrawerExpenseForm({
       return;
     }
     const res = await create.mutateAsync({
-      kind: values.kind,
-      cashoutTypeId: values.cashoutTypeId,
-      label: values.label.trim(),
-      amount,
-      expenseDate: values.expenseDate,
+      documentId: document.id,
+      body: {
+        cashoutTypeId: values.cashoutTypeId,
+        label: values.label.trim(),
+        ...(description.length > 0 ? { description } : {}),
+        quotedAmount,
+        expenseDate: values.expenseDate,
+        ...(actualAmount !== undefined ? { actualAmount } : {}),
+      },
     });
     if (res.error || !res.data) {
       applyApiMutationError({
         res,
         toastId,
         setError,
-        router,
         fallbackMessage: t("errors.expenses.save"),
       });
       return;
     }
-    toast.success(t("expenses.form.created"), { id: toastId });
-    onCreated?.(res.data);
+    const usedNames = new Set<string>();
+    let uploadFailed = false;
+    for (const file of proofFiles) {
+      const uploadRes = await uploadProof.mutateAsync({
+        entityType: ATTACHMENT_ENTITY_TYPE_EXPENSE,
+        entityId: res.data.id,
+        fileName: uniqueProofFileName(file, usedNames),
+        file,
+      });
+      if (uploadRes.error) uploadFailed = true;
+    }
+    if (uploadFailed) {
+      toast.warning(t("expenses.form.proofUploadFailed"), { id: toastId });
+    } else {
+      toast.success(t("expenses.form.created"), { id: toastId });
+    }
     close();
   }
 
@@ -195,64 +230,6 @@ export function DrawerExpenseForm({
             </DrawerHeader>
             <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4">
               <div className="space-y-1.5">
-                <div className="flex items-center gap-1.5">
-                  <Label>
-                    <span className="text-destructive" aria-hidden>
-                      *
-                    </span>{" "}
-                    {t("expenses.form.kind")}
-                  </Label>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <button
-                        type="button"
-                        className="inline-flex text-muted-foreground hover:text-foreground"
-                        aria-label={t("expenses.form.kindHelp")}
-                      >
-                        <CircleHelp size={14} aria-hidden />
-                      </button>
-                    </TooltipTrigger>
-                    <TooltipContent
-                      className="z-[100010] max-w-xs text-pretty"
-                      side="top"
-                    >
-                      {t("expenses.form.kindHelp")}
-                    </TooltipContent>
-                  </Tooltip>
-                </div>
-                <Controller
-                  name="kind"
-                  control={control}
-                  rules={{ required: t("expenses.form.kindRequired") }}
-                  render={({ field }) => (
-                    <Combobox
-                      value={field.value}
-                      options={kindOptions}
-                      placeholder={t("expenses.form.kindPlaceholder")}
-                      disabled={isEdit || pending}
-                      popoverClassName="z-[100020]"
-                      onChange={(value) => {
-                        const nextKind = value as ExpenseKindDto;
-                        field.onChange(nextKind);
-                        const currentDate = getValues("expenseDate");
-                        if (
-                          currentDate &&
-                          !isExpenseDateAllowed(nextKind, currentDate)
-                        ) {
-                          setValue("expenseDate", "", { shouldValidate: true });
-                        }
-                      }}
-                    />
-                  )}
-                />
-                {errors.kind ? (
-                  <p className="text-sm text-destructive" role="alert">
-                    {errors.kind.message}
-                  </p>
-                ) : null}
-              </div>
-
-              <div className="space-y-1.5">
                 <Label>
                   <span className="text-destructive" aria-hidden>
                     *
@@ -262,9 +239,7 @@ export function DrawerExpenseForm({
                 <Controller
                   name="cashoutTypeId"
                   control={control}
-                  rules={{
-                    required: t("expenses.form.cashoutTypeRequired"),
-                  }}
+                  rules={{ required: t("expenses.form.cashoutTypeRequired") }}
                   render={({ field }) => (
                     <Combobox
                       value={field.value}
@@ -287,7 +262,6 @@ export function DrawerExpenseForm({
                   </p>
                 ) : null}
               </div>
-
               <div className="space-y-1.5">
                 <Label htmlFor="expense-label">
                   <span className="text-destructive" aria-hidden>
@@ -299,13 +273,11 @@ export function DrawerExpenseForm({
                   id="expense-label"
                   maxLength={200}
                   aria-required
-                  aria-invalid={Boolean(errors.label)}
                   disabled={pending}
                   {...register("label", {
                     required: t("expenses.form.labelRequired"),
                     validate: (value) =>
-                      value.trim().length > 0 ||
-                      t("expenses.form.labelRequired"),
+                      value.trim().length > 0 || t("expenses.form.labelRequired"),
                   })}
                 />
                 {errors.label ? (
@@ -314,42 +286,88 @@ export function DrawerExpenseForm({
                   </p>
                 ) : null}
               </div>
-
+              <div className="space-y-1.5">
+                <Label htmlFor="expense-description">
+                  {t("expenses.form.description")}
+                </Label>
+                <textarea
+                  id="expense-description"
+                  maxLength={2000}
+                  rows={3}
+                  disabled={pending}
+                  className="w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm dark:bg-input/30"
+                  {...register("description")}
+                />
+              </div>
               <div className="grid gap-3 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <Label htmlFor="expense-amount">
-                    <span className="text-destructive" aria-hidden>
-                      *
-                    </span>{" "}
-                    {t("expenses.form.amount")}
-                  </Label>
-                  <Input
-                    id="expense-amount"
-                    type="number"
-                    min={1}
-                    step={1}
-                    inputMode="numeric"
-                    aria-required
-                    aria-invalid={Boolean(errors.amount)}
-                    disabled={pending}
-                    {...register("amount", {
-                      required: t("expenses.form.amountRequired"),
-                      validate: (value) => {
-                        const parsed = Number(value);
-                        return (
-                          (Number.isInteger(parsed) && parsed > 0) ||
-                          t("expenses.form.amountInvalid")
-                        );
-                      },
-                    })}
-                  />
-                  {errors.amount ? (
-                    <p className="text-sm text-destructive" role="alert">
-                      {errors.amount.message}
-                    </p>
-                  ) : null}
-                </div>
-
+                {showActual && !isEdit ? null : (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="expense-amount">
+                      <span className="text-destructive" aria-hidden>
+                        *
+                      </span>{" "}
+                      {t("expenses.form.amount")}
+                    </Label>
+                    <Input
+                      id="expense-amount"
+                      type="number"
+                      min={1}
+                      step={1}
+                      inputMode="numeric"
+                      aria-required
+                      disabled={pending || showActual}
+                      {...register("quotedAmount", {
+                        required: t("expenses.form.amountRequired"),
+                        validate: (value) => {
+                          const parsed = Number(value);
+                          return (
+                            (Number.isInteger(parsed) && parsed > 0) ||
+                            t("expenses.form.amountInvalid")
+                          );
+                        },
+                      })}
+                    />
+                    {errors.quotedAmount ? (
+                      <p className="text-sm text-destructive" role="alert">
+                        {errors.quotedAmount.message}
+                      </p>
+                    ) : null}
+                  </div>
+                )}
+                {showActual ? (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="expense-actual">
+                      <span className="text-destructive" aria-hidden>
+                        *
+                      </span>{" "}
+                      {t("expenses.form.actualAmount")}
+                    </Label>
+                    <Input
+                      id="expense-actual"
+                      type="number"
+                      min={1}
+                      step={1}
+                      inputMode="numeric"
+                      aria-required
+                      disabled={pending}
+                      {...register("actualAmount", {
+                        required: t("expenses.form.amountRequired"),
+                        validate: (value) => {
+                          const parsed = Number(value);
+                          return (
+                            (Number.isInteger(parsed) && parsed > 0) ||
+                            t("expenses.form.amountInvalid")
+                          );
+                        },
+                      })}
+                    />
+                    {errors.actualAmount ? (
+                      <p className="text-sm text-destructive" role="alert">
+                        {errors.actualAmount.message}
+                      </p>
+                    ) : null}
+                  </div>
+                ) : null}
                 <div className="space-y-1.5">
                   <Label>
                     <span className="text-destructive" aria-hidden>
@@ -363,9 +381,12 @@ export function DrawerExpenseForm({
                     rules={{
                       required: t("expenses.form.expenseDateRequired"),
                       validate: (value) => {
-                        if (!isExpenseDateAllowed(kind, value)) {
-                          return kind === "ALREADY_PAID"
-                            ? t("expenses.form.expenseDateReimbursementOnly")
+                        if (!isExpenseDateAllowed(document.kind, value, disbursed)) {
+                          if (document.kind === "ALREADY_PAID") {
+                            return t("expenses.form.expenseDateReimbursementOnly");
+                          }
+                          return disbursed
+                            ? t("expenses.form.expenseDateActualOnly")
                             : t("expenses.form.expenseDateAdvanceOnly");
                         }
                         return true;
@@ -390,6 +411,24 @@ export function DrawerExpenseForm({
                   ) : null}
                 </div>
               </div>
+              {isEdit && expense ? (
+                <ExpenseAttachmentsSection
+                  expenseId={expense.id}
+                  canManage={expense.abilities.canManageAttachments}
+                  title={t("expenses.form.proof")}
+                />
+              ) : (
+                <ExpenseLineProofField
+                  files={proofFiles}
+                  disabled={pending}
+                  required={proofRequiredOnCreate}
+                  error={proofError ?? undefined}
+                  onFilesChange={(files) => {
+                    setProofFiles(files);
+                    if (files.length > 0) setProofError(null);
+                  }}
+                />
+              )}
             </div>
             <DrawerFooter className="flex-row justify-end gap-2">
               <Button type="button" variant="outline" onClick={requestClose}>

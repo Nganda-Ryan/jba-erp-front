@@ -1,3 +1,5 @@
+import { getPermissionCopy, type PermissionLocale } from "@/lib/permissions/permission-copy";
+import { permissionModuleLabel } from "@/lib/permissions/module-labels";
 import type {
   PermissionCatalogItemDto,
   PermissionCatalogModuleDto,
@@ -8,25 +10,44 @@ export type PermissionDomainGroup = {
   items: PermissionCatalogItemDto[];
 };
 
+function matchesPermissionSearch(
+  item: PermissionCatalogItemDto,
+  module: string,
+  q: string,
+  locale: PermissionLocale,
+): boolean {
+  if (!q) return true;
+  const copy = getPermissionCopy(item.code, locale);
+  const moduleLabel = permissionModuleLabel(module, locale);
+  const haystack = [
+    item.code,
+    module,
+    item.domain,
+    moduleLabel,
+    copy.label,
+    copy.description,
+  ]
+    .join(" ")
+    .toLowerCase();
+  return haystack.includes(q);
+}
+
 /** Group catalogue rows using API `modules` when present, else legacy `domains`. */
 export function groupPermissionCatalogModules(
   modules: PermissionCatalogModuleDto[] | undefined,
   items: PermissionCatalogItemDto[],
   domains: string[],
   search: string,
+  locale: PermissionLocale = "fr",
 ): PermissionDomainGroup[] {
   if (modules?.length) {
     const q = search.trim().toLowerCase();
     const filteredModules = modules
       .map((entry) => ({
         domain: entry.module,
-        items: q
-          ? entry.permissions.filter(
-              (item) =>
-                item.code.toLowerCase().includes(q) ||
-                entry.module.toLowerCase().includes(q),
-            )
-          : entry.permissions,
+        items: entry.permissions.filter((item) =>
+          matchesPermissionSearch(item, entry.module, q, locale),
+        ),
       }))
       .filter((group) => group.items.length > 0)
       .map((group) => ({
@@ -35,22 +56,19 @@ export function groupPermissionCatalogModules(
       }));
     return filteredModules;
   }
-  return groupPermissionCatalog(items, domains, search);
+  return groupPermissionCatalog(items, domains, search, locale);
 }
 
 export function groupPermissionCatalog(
   items: PermissionCatalogItemDto[],
   domains: string[],
   search: string,
+  locale: PermissionLocale = "fr",
 ): PermissionDomainGroup[] {
   const q = search.trim().toLowerCase();
-  const filtered = q
-    ? items.filter(
-        (item) =>
-          item.code.toLowerCase().includes(q) ||
-          item.domain.toLowerCase().includes(q),
-      )
-    : items;
+  const filtered = items.filter((item) =>
+    matchesPermissionSearch(item, item.domain, q, locale),
+  );
 
   const byDomain = new Map<string, PermissionCatalogItemDto[]>();
   for (const item of filtered) {

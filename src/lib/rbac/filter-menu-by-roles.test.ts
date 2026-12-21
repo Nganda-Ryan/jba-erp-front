@@ -56,7 +56,7 @@ describe("filterMenuByRoles", () => {
     assert.equal(filtered.length, 0);
   });
 
-  it("hides Temps Équipe when DEV has timesheets.read but no team role", () => {
+  it("shows Temps Équipe when DEV has global timesheets.read", () => {
     const temps: MenuItem[] = [
       {
         label: "Temps",
@@ -80,8 +80,7 @@ describe("filterMenuByRoles", () => {
       isPoleLead: false,
     });
     assert.equal(filtered.length, 1);
-    assert.equal(filtered[0]?.href, "/time/me");
-    assert.equal(filtered[0]?.children, undefined);
+    assert.equal(filtered[0]?.children?.length, 2);
   });
 
   it("hides Temps Équipe when the user only has self attendance.write", () => {

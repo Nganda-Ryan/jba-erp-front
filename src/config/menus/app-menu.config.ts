@@ -17,7 +17,9 @@ import type { MenuItem } from "@/config/menus/types";
 import { t } from "@/i18n/t";
 import {
   CATALOG_PERMISSION,
+  FINANCE_BILLING_VIEW_PERMISSIONS,
   ORG_STRUCTURE_VIEW_PERMISSIONS,
+  PEOPLE_DIRECTORY_PERMISSIONS,
 } from "@/lib/rbac/catalog-permission-codes";
 import { ROUTE_ACCESS } from "@/lib/rbac/route-access";
 
@@ -94,7 +96,7 @@ export function buildAppMenuConfig(): MenuItem[] {
         {
           label: t("expenses.billingMenu"),
           href: "/finance",
-          requiredPermissionsAny: [CATALOG_PERMISSION.financeRead],
+          requiredPermissionsAny: [...FINANCE_BILLING_VIEW_PERMISSIONS],
         },
       ],
     },
@@ -107,6 +109,7 @@ export function buildAppMenuConfig(): MenuItem[] {
         {
           label: "Annuaire",
           href: "/people",
+          requiredPermissionsAny: [...PEOPLE_DIRECTORY_PERMISSIONS],
         },
         {
           label: t("onboarding.menu.label"),

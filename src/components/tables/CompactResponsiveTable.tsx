@@ -763,7 +763,7 @@ export const CompactResponsiveTable = <T extends object>({
                         {renderCardCellValue(
                           row,
                           col,
-                          "text-xs font-medium text-gray-900 dark:text-gray-100",
+                          "text-sm font-medium text-gray-900 dark:text-gray-100",
                         )}
                       </div>
                     ))}
@@ -785,7 +785,7 @@ export const CompactResponsiveTable = <T extends object>({
                           {renderCardCellValue(
                             row,
                             col,
-                            "text-xs text-gray-800 dark:text-gray-200",
+                            "text-sm text-gray-800 dark:text-gray-200",
                           )}
                         </div>
                       ))}
@@ -808,7 +808,7 @@ export const CompactResponsiveTable = <T extends object>({
                           {renderCardCellValue(
                             row,
                             col,
-                            "text-[11px] text-gray-700 dark:text-gray-300",
+                            "text-sm text-gray-700 dark:text-gray-300",
                           )}
                         </div>
                       ))}
@@ -939,14 +939,14 @@ export const CompactResponsiveTable = <T extends object>({
             </tr>
           </thead>
 
-          <tbody className="divide-y divide-gray-100 bg-transparent text-xs dark:divide-border">
+          <tbody className="divide-y divide-gray-100 bg-transparent text-sm dark:divide-border">
             {isLoading ? (
               Array.from({ length: SKELETON_COUNT }).map((_, i) => (
                 <SkeletonRow key={i} columnsCount={effectiveColumnCount} />
               ))
             ) : rows.length === 0 ? (
               <tr>
-                <td colSpan={effectiveColumnCount} className="p-0 text-xs">
+                <td colSpan={effectiveColumnCount} className="p-0 text-sm">
                   {hasSearch || anyFilterActive ? (
                     <NoResultsState locale={locale} />
                   ) : (

@@ -30,8 +30,11 @@ import { useOrgProfileAbilities } from "@/hooks/useOrgProfileAbilities";
 import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
 import { ErrorCode } from "@/lib/constants/error-codes.enum";
+import { canManagePoleDocuments } from "@/lib/permissions/effective-permission";
 import { CATALOG_PERMISSION } from "@/lib/rbac/catalog-permission-codes";
 import { cn } from "@/lib/utils";
+import { usePermissionsStore } from "@/store/permissionsStore";
+import { useSessionUser } from "@/store/sessionUserStore";
 import type { CompetencyPoleDto } from "@/types/dto/organization/competency-poles.dto";
 
 function departmentAdminHref(departmentId: string | null | undefined) {
@@ -79,6 +82,8 @@ function CompetencyPoleDetail({ poleId }: { poleId: string }) {
   const access = useCanAccess(CATALOG_PERMISSION.orgChartRead);
   const orgProfileAccess = useOrgProfileAbilities();
   const canWritePoles = useCan(CATALOG_PERMISSION.polesWrite);
+  const permissions = usePermissionsStore((state) => state.permissions);
+  const session = useSessionUser();
   const poleQuery = useCompetencyPole(poleId, access.loaded && access.allowed);
   const removePole = useCompetencyPoleDelete();
 
@@ -105,6 +110,9 @@ function CompetencyPoleDetail({ poleId }: { poleId: string }) {
     orgProfileAccess.canRead &&
     orgProfileAccess.canEdit &&
     canWritePoles;
+  const canManageDocuments = Boolean(
+    pole && canManagePoleDocuments(permissions, pole, session?.userId),
+  );
 
   useEffect(() => {
     reportedMissing.current = false;
@@ -234,7 +242,11 @@ function CompetencyPoleDetail({ poleId }: { poleId: string }) {
             ) : null}
 
             {showResourcesPanel && pole ? (
-              <PoleEntityDocuments poleId={pole.id} enabled />
+              <PoleEntityDocuments
+                poleId={pole.id}
+                canWrite={canManageDocuments}
+                enabled
+              />
             ) : null}
           </>
         )}

@@ -8,6 +8,7 @@ export {
   todayBusinessDateInTimeZone,
 } from "./business-date";
 export {
+  formatAbsencePeriod,
   formatBusinessDate,
   formatBusinessDateTime,
   formatInstant,

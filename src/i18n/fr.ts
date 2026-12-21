@@ -13,7 +13,9 @@ export const fr = {
   "layout.header.profile": "Profil",
   "errors.generic": "Une erreur est survenue.",
   "errors.login":
-    "Connexion impossible. Vérifiez l’email ou contactez l’administrateur.",
+    "Connexion impossible. Vérifiez le nom d’utilisateur et le mot de passe.",
+  "errors.loginAccess":
+    "Connexion impossible. Vérifiez que votre compte existe et qu’il est actif.",
   "errors.apiNotFound":
     "L’API est injoignable sur cette adresse. Vérifiez la configuration du déploiement.",
   "errors.configAuthSecret":
@@ -207,6 +209,7 @@ export const fr = {
   "people.table.collaborator": "Collaborateur",
   "people.table.pole": "Pôle",
   "people.table.status": "Statut",
+  "people.table.createdAt": "Créé le",
   "people.userChip.loading": "Chargement…",
   "people.userChip.unavailable": "Compte indisponible",
   "people.badge.lead": "Lead",
@@ -362,6 +365,8 @@ export const fr = {
   "storage.documentUploader.maxSizeHint": "(max. {max} par fichier)",
   "storage.documentUploader.maxFilesHint": "{count} fichiers max.",
   "storage.documentUploader.fileTooLarge": "Fichier trop volumineux (max. {max}).",
+  "storage.documentUploader.fileTypeInvalid":
+    "Type de fichier non autorisé. Utilisez un PDF, PNG, JPG, WebP, TXT ou CSV.",
   "storage.documentUploader.maxFilesReached": "Nombre maximal de fichiers atteint ({count}).",
   "storage.documentUploader.linkedMany": "{count} documents liés au dossier.",
   "people.profile.tab": "Profil",
@@ -580,6 +585,7 @@ export const fr = {
   "errors.ENOTFOUND": "Serveur API introuvable.",
   "errors.ERR_NETWORK": "Erreur réseau lors de l’appel à l’API.",
 
+  "errors.AUTH_1001": "Nom d’utilisateur ou mot de passe incorrect",
   "errors.AUTH_1004": "Accès non autorisé",
   "errors.AUTH_1010": "Lien Telegram invalide",
   "errors.AUTH_1011": "Lien Telegram expiré",
@@ -603,6 +609,9 @@ export const fr = {
   "errors.PERM_1203": "Accès à cette ressource interdit",
   "errors.PERM_1204": "Les rôles système ne peuvent pas être modifiés",
   "errors.VAL_1301": "Erreur de validation des données",
+  "errors.upload.unsupportedType":
+    "Ce fichier n’est pas un PDF, une image (PNG, JPG, WebP) ou un texte autorisé.",
+  "errors.upload.invalidFile": "Le fichier envoyé est invalide ou trop volumineux.",
   "errors.VAL_1302": "Date incohérente avec une date liée",
   "errors.VAL_1303": "Fuseau horaire invalide",
   "errors.VAL_1304": "Permissions de rôle invalides",

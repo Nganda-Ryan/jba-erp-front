@@ -1,5 +1,6 @@
 /** Aligné sur `@jba/shared-contracts` (core-api). Ne pas inventer de codes ici. */
 export const ErrorCode = {
+  INVALID_CREDENTIALS: "AUTH_1001",
   UNAUTHORIZED: "AUTH_1004",
   TELEGRAM_LINK_INVALID: "AUTH_1010",
   TELEGRAM_LINK_EXPIRED: "AUTH_1011",

@@ -6,6 +6,7 @@ import { attendanceMessages } from "./sections/attendance";
 import { cashoutTypesMessages } from "./sections/cashout-types";
 import { expensesMessages } from "./sections/expenses";
 import { leaveRequestsMessages } from "./sections/leave-requests";
+import { loginMessages } from "./sections/login";
 import { orgChartMessages } from "./sections/org-chart";
 import { peopleRoleAssignmentsMessages } from "./sections/people-role-assignments";
 import { clientsMessages } from "./sections/clients";
@@ -30,6 +31,7 @@ const messages: Record<string, string> = {
   ...configurationMessages,
   ...scheduleProfilesMessages,
   ...leaveRequestsMessages,
+  ...loginMessages,
   ...absencesMessages,
   ...attendanceMessages,
   ...cashoutTypesMessages,

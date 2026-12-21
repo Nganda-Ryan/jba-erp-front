@@ -214,34 +214,34 @@ const RoleFormFields = forwardRef<RoleFormFieldsHandle, RoleFormFieldsProps>(
             ) : null}
           </div>
         ) : null}
+        <div className="flex flex-row gap-2">
+          <div className="flex flex-col gap-1.5 flex-1">
+            <Label htmlFor="role-name">{t("admin.roles.form.name")}</Label>
+            <Input
+              id="role-name"
+              disabled={isSystemRole}
+              {...register("name", {
+                required: t("admin.roles.form.nameRequired"),
+              })}
+            />
+            {errors.name ? (
+              <p className="text-sm text-destructive">{errors.name.message}</p>
+            ) : null}
+          </div>
 
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="role-name">{t("admin.roles.form.name")}</Label>
-          <Input
-            id="role-name"
-            disabled={isSystemRole}
-            {...register("name", {
-              required: t("admin.roles.form.nameRequired"),
-            })}
-          />
-          {errors.name ? (
-            <p className="text-sm text-destructive">{errors.name.message}</p>
-          ) : null}
+          <div className="flex flex-col gap-1.5 flex-1">
+            <Label htmlFor="role-description">
+              {t("admin.roles.form.description")}
+            </Label>
+            <Input
+              id="role-description"
+              disabled={isSystemRole}
+              {...register("description")}
+            />
+          </div>
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="role-description">
-            {t("admin.roles.form.description")}
-          </Label>
-          <Input
-            id="role-description"
-            disabled={isSystemRole}
-            {...register("description")}
-          />
-        </div>
-
-        <div className="flex flex-col gap-1.5">
-          <Label>{t("admin.roles.form.permissions")}</Label>
           {formLoading ? (
             <p className="text-sm text-muted-foreground">
               {t("admin.roles.detail.loading")}
@@ -281,7 +281,7 @@ const RoleFormFields = forwardRef<RoleFormFieldsHandle, RoleFormFieldsProps>(
         </div>
       </form>
 
-      <DrawerFooter>
+      <DrawerFooter className="flex justify-end flex-row gap-2">
         <Button type="button" variant="outline" onClick={requestClose}>
           {t("admin.roles.form.cancel")}
         </Button>
@@ -349,7 +349,7 @@ export function DrawerRoleForm({
         else formFieldsRef.current?.requestClose();
       }}
     >
-      <DrawerContent className="data-[vaul-drawer-direction=right]:sm:max-w-[720px]">
+      <DrawerContent className="data-[vaul-drawer-direction=right]:sm:max-w-180">
         <DrawerHeader>
           <DrawerTitle>
             {isEdit

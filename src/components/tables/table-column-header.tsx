@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 
 export function TableColumnHeader({
   label,
+  labelClassName,
   locale = "fr",
   sortable = false,
   sortActive = false,
@@ -22,6 +23,7 @@ export function TableColumnHeader({
   onFilterChange,
 }: {
   label: string;
+  labelClassName?: string;
   locale?: "fr" | "en";
   sortable?: boolean;
   sortActive?: boolean;
@@ -56,6 +58,7 @@ export function TableColumnHeader({
           type="button"
           className={cn(
             "inline-flex min-h-8 max-w-full items-center gap-1 rounded-md px-1 text-left text-xs font-semibold tracking-wide uppercase",
+            labelClassName,
             "text-muted-foreground hover:bg-muted hover:text-foreground",
             "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
             sortActive && "text-foreground",
@@ -67,7 +70,12 @@ export function TableColumnHeader({
           <SortIcon className="size-3.5 shrink-0" aria-hidden />
         </button>
       ) : (
-        <span className="truncate px-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+        <span
+          className={cn(
+            "truncate px-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase",
+            labelClassName,
+          )}
+        >
           {label}
         </span>
       )}

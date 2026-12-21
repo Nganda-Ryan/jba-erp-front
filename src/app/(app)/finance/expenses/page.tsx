@@ -1,67 +1,63 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import {
-  Banknote,
-  CircleCheck,
-  Eye,
-  MoreHorizontal,
-  Pencil,
-  Plus,
-  Send,
-  Trash2,
-} from "lucide-react";
+import { Plus } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import { Guard } from "@/components/auth/Guard";
 import PageBreadcrumb from "@/components/common/PageBreadcrumb";
-import { DrawerExpenseDetail } from "@/components/features/finance/expenses/DrawerExpenseDetail";
-import { DrawerExpenseForm } from "@/components/features/finance/expenses/DrawerExpenseForm";
+import { DrawerExpenseDocumentForm } from "@/components/features/finance/expenses/DrawerExpenseDocumentForm";
+import { DrawerExpenseDocumentTitle } from "@/components/features/finance/expenses/DrawerExpenseDocumentTitle";
+import { ExpenseDocumentActionsMenu } from "@/components/features/finance/expenses/ExpenseDocumentActionsMenu";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import {
   ResponsiveTable,
   type TableColumn,
 } from "@/components/tables/ResponsiveTable";
 import { applyApiMutationError } from "@/hooks/useApiMutationError";
 import {
-  useExpenseAccept,
-  useExpenseComplete,
-  useExpenseDelete,
-  useExpenseDisburse,
-  useExpenseList,
-  useExpenseSubmit,
+  useExpenseDocumentDelete,
+  useExpenseDocumentDisburse,
+  useExpenseDocumentList,
+  useExpenseDocumentRecall,
+  useExpenseDocumentSettle,
+  useExpenseDocumentSubmit,
+  useExpenseSettlementSubmit,
 } from "@/hooks/useExpenses";
 import { usePermissionsLoaded } from "@/hooks/useMyPermissions";
 import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
-import { ErrorCode } from "@/lib/constants/error-codes.enum";
+import { expenseTransitionFallback } from "@/lib/finance/expense-transition-error";
 import {
-  expenseKindLabel,
+  expenseDocumentKindLabel,
+  expenseDocumentStatusLabel,
+  expenseKindBadgeVariant,
   expenseStatusBadgeVariant,
-  expenseStatusLabel,
 } from "@/lib/finance/expense-labels";
 import { formatPriceXaf, formatShortDate } from "@/lib/utils";
 import { useSessionUser } from "@/store/sessionUserStore";
+import type { ApiResponse } from "@/types/api-response";
 import {
+  EXPENSE_DOCUMENT_STATUSES,
   EXPENSE_KINDS,
-  EXPENSE_STATUSES,
-  type ExpenseDto,
+  type ExpenseDocumentDto,
+  type ExpenseDocumentStatusDto,
   type ExpenseKindDto,
-  type ExpenseStatusDto,
 } from "@/types/dto/finance/expenses.dto";
 
-type ExpenseConfirmKind = "submit" | "disburse" | "complete" | "accept" | "delete";
+type ConfirmKind =
+  | "submit"
+  | "recall"
+  | "disburse"
+  | "submitSettlement"
+  | "settle"
+  | "delete";
 
 export default function FinanceExpensesPage() {
+  const router = useRouter();
   const session = useSessionUser();
   const permissionsLoaded = usePermissionsLoaded();
   const ready = Boolean(session?.userId) && permissionsLoaded;
@@ -69,33 +65,20 @@ export default function FinanceExpensesPage() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [orderBy, setOrderBy] = useState<
-    "createdAt" | "expenseDate" | "amount" | "label"
+    "createdAt" | "title" | "reference" | "quotedTotal"
   >("createdAt");
   const [order, setOrder] = useState<"ASC" | "DESC">("DESC");
   const [search, setSearch] = useState("");
   const [kindFilter, setKindFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
-  const [editing, setEditing] = useState<ExpenseDto | null>(null);
-  const [detailId, setDetailId] = useState<string | null>(null);
-  const [confirmAction, setConfirmAction] = useState<{
-    expense: ExpenseDto;
-    kind: ExpenseConfirmKind;
-  } | null>(null);
+  const [titleTarget, setTitleTarget] = useState<ExpenseDocumentDto | null>(null);
+  const [actionTarget, setActionTarget] = useState<ExpenseDocumentDto | null>(
+    null,
+  );
+  const [confirmKind, setConfirmKind] = useState<ConfirmKind | null>(null);
 
-  const submit = useExpenseSubmit();
-  const disburse = useExpenseDisburse();
-  const complete = useExpenseComplete();
-  const accept = useExpenseAccept();
-  const remove = useExpenseDelete();
-  const workflowPending =
-    submit.isPending ||
-    disburse.isPending ||
-    complete.isPending ||
-    accept.isPending ||
-    remove.isPending;
-
-  const listQuery = useExpenseList(
+  const listQuery = useExpenseDocumentList(
     {
       page,
       limit: pageSize,
@@ -103,12 +86,19 @@ export default function FinanceExpensesPage() {
       orderBy,
       q: search.trim().length > 0 ? search.trim() : undefined,
       kind: (kindFilter || undefined) as ExpenseKindDto | undefined,
-      status: (statusFilter || undefined) as ExpenseStatusDto | undefined,
+      status: (statusFilter || undefined) as ExpenseDocumentStatusDto | undefined,
     },
     ready,
   );
 
-  const expenses = listQuery.data?.error ? null : listQuery.data?.data;
+  const submit = useExpenseDocumentSubmit();
+  const recall = useExpenseDocumentRecall();
+  const disburse = useExpenseDocumentDisburse();
+  const submitSettlement = useExpenseSettlementSubmit();
+  const settle = useExpenseDocumentSettle();
+  const removeDocument = useExpenseDocumentDelete();
+
+  const documents = listQuery.data?.error ? null : listQuery.data?.data;
   const listError =
     listQuery.data?.error === true
       ? getApiErrorMessage(listQuery.data, t("expenses.loadError"))
@@ -116,73 +106,13 @@ export default function FinanceExpensesPage() {
         ? t("expenses.loadError")
         : null;
   const isLoading = !ready || listQuery.isPending;
-
-  async function runExpenseAction() {
-    if (!confirmAction) return;
-    const { expense, kind } = confirmAction;
-    if (kind === "delete") {
-      const toastId = toast.loading(t("expenses.toast.deleting"));
-      const res = await remove.mutateAsync(expense.id);
-      if (res.error) {
-        applyApiMutationError({
-          res,
-          toastId,
-          fallbackMessage: t("errors.expenses.delete"),
-        });
-        return;
-      }
-      toast.success(t("expenses.toast.deleted"), { id: toastId });
-      setConfirmAction(null);
-      if (detailId === expense.id) setDetailId(null);
-      return;
-    }
-
-    const config = {
-      submit: {
-        run: () => submit.mutateAsync(expense.id),
-        loading: t("expenses.toast.submitting"),
-        success: t("expenses.toast.submitted"),
-      },
-      disburse: {
-        run: () => disburse.mutateAsync(expense.id),
-        loading: t("expenses.toast.disbursing"),
-        success: t("expenses.toast.disbursed"),
-      },
-      complete: {
-        run: () => complete.mutateAsync(expense.id),
-        loading: t("expenses.toast.completing"),
-        success: t("expenses.toast.completed"),
-      },
-      accept: {
-        run: () => accept.mutateAsync(expense.id),
-        loading: t("expenses.toast.accepting"),
-        success: t("expenses.toast.accepted"),
-      },
-    }[kind];
-
-    const toastId = toast.loading(config.loading);
-    const res = await config.run();
-    if (res.error) {
-      const details = res.details as { reason?: string } | undefined;
-      if (res.code === ErrorCode.RESOURCE_STATE_CONFLICT) {
-        toast.error(
-          details?.reason === "PROOF_REQUIRED"
-            ? t("errors.expenses.proofRequired")
-            : t("errors.expenses.transition"),
-          { id: toastId },
-        );
-      } else {
-        applyApiMutationError({
-          res,
-          toastId,
-          fallbackMessage: t("errors.expenses.transition"),
-        });
-      }
-      return;
-    }
-    toast.success(config.success, { id: toastId });
-    setConfirmAction(null);
-  }
+  const pending =
+    submit.isPending ||
+    recall.isPending ||
+    disburse.isPending ||
+    submitSettlement.isPending ||
+    settle.isPending ||
+    removeDocument.isPending;
 
   const columnFilterSelection = useMemo(() => {
     const next: Record<string, string> = {};
@@ -191,180 +121,186 @@ export default function FinanceExpensesPage() {
     return next;
   }, [kindFilter, statusFilter]);
 
-  const columns: TableColumn<ExpenseDto>[] = [
+  function openConfirm(row: ExpenseDocumentDto, kind: ConfirmKind) {
+    setActionTarget(row);
+    setConfirmKind(kind);
+  }
+
+  async function runTransition(
+    action: () => Promise<ApiResponse<unknown>>,
+    loadingKey: string,
+    successKey: string,
+  ) {
+    const toastId = toast.loading(t(loadingKey));
+    const res = await action();
+    if (res.error || !res.data) {
+      applyApiMutationError({
+        res,
+        toastId,
+        fallbackMessage: t("errors.expenses.transition"),
+        onDomainError: (errorRes) => {
+          const message = expenseTransitionFallback(errorRes);
+          if (message === t("errors.expenses.transition")) return false;
+          toast.error(message, { id: toastId });
+          return true;
+        },
+      });
+      return;
+    }
+    toast.success(t(successKey), { id: toastId });
+    setConfirmKind(null);
+    setActionTarget(null);
+  }
+
+  async function confirmAction() {
+    if (!actionTarget || !confirmKind) return;
+    if (confirmKind === "submit") {
+      await runTransition(
+        () => submit.mutateAsync(actionTarget.id),
+        "expenses.toast.submitting",
+        "expenses.toast.submitted",
+      );
+      return;
+    }
+    if (confirmKind === "recall") {
+      await runTransition(
+        () => recall.mutateAsync(actionTarget.id),
+        "expenses.toast.recalling",
+        "expenses.toast.recalled",
+      );
+      return;
+    }
+    if (confirmKind === "disburse") {
+      await runTransition(
+        () => disburse.mutateAsync(actionTarget.id),
+        "expenses.toast.disbursing",
+        "expenses.toast.disbursed",
+      );
+      return;
+    }
+    if (confirmKind === "submitSettlement") {
+      await runTransition(
+        () => submitSettlement.mutateAsync(actionTarget.id),
+        "expenses.toast.settlementSubmitting",
+        "expenses.toast.settlementSubmitted",
+      );
+      return;
+    }
+    if (confirmKind === "settle") {
+      await runTransition(
+        () => settle.mutateAsync(actionTarget.id),
+        "expenses.toast.settling",
+        "expenses.toast.settled",
+      );
+      return;
+    }
+    if (confirmKind === "delete") {
+      await runTransition(
+        () => removeDocument.mutateAsync(actionTarget.id),
+        "expenses.toast.deleting",
+        "expenses.toast.deleted",
+      );
+    }
+  }
+
+  const columns: TableColumn<ExpenseDocumentDto>[] = [
     {
-      key: "label",
-      label: t("expenses.column.expense"),
+      key: "title",
+      label: t("expenses.column.document"),
       priority: "high",
       sortable: true,
-      sortKey: "label",
+      sortKey: "title",
       filter: {
         values: EXPENSE_KINDS.map((kind) => ({
-          label: expenseKindLabel(kind),
+          label: expenseDocumentKindLabel(kind),
           value: kind,
         })),
       },
       filterKey: "kind",
       render: (_value, row) => (
         <div className="flex min-w-0 flex-col gap-1">
-          <span className="truncate font-medium">{row.label}</span>
-          <Badge
-            variant="secondary"
-            className="w-fit max-w-full truncate font-normal"
-          >
-            <span className="truncate">
-            {expenseKindLabel(row.kind)} : {row.cashoutTypeCode}
+          <span className="truncate font-medium">{row.title}</span>
+          <div className="flex min-w-0 items-center gap-1.5">
+            <Badge
+              variant={expenseKindBadgeVariant(row.kind)}
+              className="w-fit max-w-full truncate font-normal"
+            >
+              {expenseDocumentKindLabel(row.kind)}
+            </Badge>
+            <span className="truncate text-muted-foreground">
+              {row.reference}
             </span>
-          </Badge>
+          </div>
         </div>
       ),
     },
     {
-      key: "expenseDate",
+      key: "createdAt",
       label: t("expenses.column.dateAuthor"),
       priority: "high",
       sortable: true,
-      sortKey: "expenseDate",
+      sortKey: "createdAt",
       render: (_value, row) => (
         <div className="flex min-w-0 flex-col gap-0.5">
-          <span>{formatShortDate(row.expenseDate, t("expenses.detail.field.unset"))}</span>
-          <span className="truncate text-xs text-muted-foreground">
+          <span>{formatShortDate(row.createdAt, t("expenses.detail.field.unset"))}</span>
+          <span className="truncate text-muted-foreground">
             {row.createdByName ?? t("expenses.authorUnset")}
           </span>
         </div>
       ),
     },
     {
-      key: "amount",
+      key: "quotedTotal",
       label: t("expenses.column.amount"),
       priority: "high",
       sortable: true,
-      sortKey: "amount",
+      sortKey: "quotedTotal",
       render: (_value, row) => (
         <span className="block w-full text-right tabular-nums">
-          {formatPriceXaf(row.amount)}
+          {formatPriceXaf(row.quotedTotal)}
         </span>
       ),
+    },
+    {
+      key: "lineCount",
+      label: t("expenses.column.lines"),
+      priority: "medium",
+      render: (_value, row) =>
+        t("expenses.linesCount", undefined, { count: String(row.lineCount) }),
     },
     {
       key: "status",
       label: t("expenses.column.status"),
       priority: "high",
       filter: {
-        values: EXPENSE_STATUSES.map((status) => ({
+        values: EXPENSE_DOCUMENT_STATUSES.map((status) => ({
           label: t(`expenses.status.${status}`),
           value: status,
         })),
       },
       render: (_value, row) => (
         <Badge variant={expenseStatusBadgeVariant(row.status)}>
-          {expenseStatusLabel(row.status, row.kind)}
+          {expenseDocumentStatusLabel(row.status, row.kind)}
         </Badge>
       ),
     },
     {
       key: "actions",
       label: t("expenses.column.actions"),
-      priority: "low",
-      render: (_value, row) => {
-        const { abilities } = row;
-        const hasWorkflow =
-          abilities.canSubmit ||
-          abilities.canDisburse ||
-          abilities.canComplete ||
-          abilities.canAccept;
-        const completeBlocked =
-          abilities.canComplete && row.attachmentCount === 0;
-
-        return (
-          <div
-            className="flex justify-end"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="size-8 text-muted-foreground"
-                  aria-label={t("expenses.column.actions")}
-                >
-                  <MoreHorizontal size={16} aria-hidden />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onSelect={() => setDetailId(row.id)}>
-                  <Eye className="text-muted-foreground" aria-hidden />
-                  {t("expenses.view")}
-                </DropdownMenuItem>
-                {abilities.canEdit ? (
-                  <DropdownMenuItem onSelect={() => setEditing(row)}>
-                    <Pencil className="text-muted-foreground" aria-hidden />
-                    {t("expenses.detail.edit")}
-                  </DropdownMenuItem>
-                ) : null}
-                {hasWorkflow ? <DropdownMenuSeparator /> : null}
-                {abilities.canSubmit ? (
-                  <DropdownMenuItem
-                    onSelect={() =>
-                      setConfirmAction({ expense: row, kind: "submit" })
-                    }
-                  >
-                    <Send className="text-muted-foreground" aria-hidden />
-                    {t("expenses.detail.submit")}
-                  </DropdownMenuItem>
-                ) : null}
-                {abilities.canDisburse ? (
-                  <DropdownMenuItem
-                    onSelect={() =>
-                      setConfirmAction({ expense: row, kind: "disburse" })
-                    }
-                  >
-                    <Banknote className="text-muted-foreground" aria-hidden />
-                    {t("expenses.detail.disburse")}
-                  </DropdownMenuItem>
-                ) : null}
-                {abilities.canComplete ? (
-                  <DropdownMenuItem
-                    disabled={completeBlocked}
-                    onSelect={() =>
-                      setConfirmAction({ expense: row, kind: "complete" })
-                    }
-                  >
-                    <CircleCheck className="text-muted-foreground" aria-hidden />
-                    {t("expenses.detail.complete")}
-                  </DropdownMenuItem>
-                ) : null}
-                {abilities.canAccept ? (
-                  <DropdownMenuItem
-                    onSelect={() =>
-                      setConfirmAction({ expense: row, kind: "accept" })
-                    }
-                  >
-                    <CircleCheck className="text-muted-foreground" aria-hidden />
-                    {t("expenses.detail.accept")}
-                  </DropdownMenuItem>
-                ) : null}
-                {abilities.canDelete ? (
-                  <>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem
-                      variant="destructive"
-                      onSelect={() =>
-                        setConfirmAction({ expense: row, kind: "delete" })
-                      }
-                    >
-                      <Trash2 className="text-destructive" aria-hidden />
-                      {t("expenses.detail.delete")}
-                    </DropdownMenuItem>
-                  </>
-                ) : null}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        );
-      },
+      priority: "high",
+      render: (_value, row) => (
+        <ExpenseDocumentActionsMenu
+          document={row}
+          onView={() => router.push(`/finance/expenses/${row.id}`)}
+          onEditTitle={() => setTitleTarget(row)}
+          onSubmit={() => openConfirm(row, "submit")}
+          onRecall={() => openConfirm(row, "recall")}
+          onDisburse={() => openConfirm(row, "disburse")}
+          onSubmitSettlement={() => openConfirm(row, "submitSettlement")}
+          onSettle={() => openConfirm(row, "settle")}
+          onDelete={() => openConfirm(row, "delete")}
+        />
+      ),
     },
   ];
 
@@ -380,6 +316,57 @@ export default function FinanceExpensesPage() {
       <span className="hidden md:inline">{t("expenses.new")}</span>
     </Button>
   );
+
+  const confirmCopy = (() => {
+    if (confirmKind === "submit") {
+      return {
+        title: t("expenses.confirm.submitTitle"),
+        description: t("expenses.confirm.submitDescription"),
+        confirmLabel: t("expenses.detail.submit"),
+        confirmVariant: "default" as const,
+      };
+    }
+    if (confirmKind === "recall") {
+      return {
+        title: t("expenses.confirm.recallTitle"),
+        description: t("expenses.confirm.recallDescription"),
+        confirmLabel: t("expenses.detail.recall"),
+        confirmVariant: "default" as const,
+      };
+    }
+    if (confirmKind === "disburse") {
+      return {
+        title: t("expenses.confirm.disburseTitle"),
+        description: t("expenses.confirm.disburseDescription"),
+        confirmLabel: t("expenses.detail.disburse"),
+        confirmVariant: "default" as const,
+      };
+    }
+    if (confirmKind === "submitSettlement") {
+      return {
+        title: t("expenses.confirm.submitSettlementTitle"),
+        description: t("expenses.confirm.submitSettlementDescription"),
+        confirmLabel: t("expenses.detail.submitSettlement"),
+        confirmVariant: "default" as const,
+      };
+    }
+    if (confirmKind === "settle") {
+      return {
+        title: t("expenses.confirm.settleTitle"),
+        description: t("expenses.confirm.settleDescription"),
+        confirmLabel: t("expenses.detail.settle"),
+        confirmVariant: "default" as const,
+      };
+    }
+    return {
+      title: t("expenses.confirm.deleteTitle"),
+      description: t("expenses.confirm.deleteDescription", undefined, {
+        title: actionTarget?.title ?? "",
+      }),
+      confirmLabel: t("expenses.detail.delete"),
+      confirmVariant: "destructive" as const,
+    };
+  })();
 
   return (
     <div className="space-y-4">
@@ -420,16 +407,16 @@ export default function FinanceExpensesPage() {
         ) : null}
         <ResponsiveTable
           columns={columns}
-          data={expenses?.items ?? []}
+          data={documents?.items ?? []}
           keyField="id"
           isLoading={listQuery.isPlaceholderData}
           showSearch
           searchPlaceholder={t("expenses.searchPlaceholder")}
-          onRowClick={(row) => setDetailId(row.id)}
+          onRowClick={(row) => router.push(`/finance/expenses/${row.id}`)}
           initialSelectedFilters={columnFilterSelection}
           headerActions={headerActions}
           pagination={{
-            totalItems: expenses?.meta.total ?? 0,
+            totalItems: documents?.meta.total ?? 0,
             currentPage: page,
             pageSize,
             order,
@@ -451,9 +438,9 @@ export default function FinanceExpensesPage() {
             onSortChange: (nextOrderBy, nextOrder) => {
               if (
                 nextOrderBy === "createdAt" ||
-                nextOrderBy === "expenseDate" ||
-                nextOrderBy === "amount" ||
-                nextOrderBy === "label"
+                nextOrderBy === "title" ||
+                nextOrderBy === "reference" ||
+                nextOrderBy === "quotedTotal"
               ) {
                 setOrderBy(nextOrderBy);
                 setOrder(nextOrder);
@@ -462,79 +449,38 @@ export default function FinanceExpensesPage() {
             },
           }}
         />
-        {createOpen ? (
-          <DrawerExpenseForm
-            key="create"
-            open
-            onOpenChange={setCreateOpen}
-            onCreated={(expense) => setDetailId(expense.id)}
-          />
-        ) : null}
-        {editing ? (
-          <DrawerExpenseForm
-            key={editing.id}
-            open
-            expense={editing}
-            onOpenChange={(open) => {
-              if (!open) setEditing(null);
-            }}
-          />
-        ) : null}
-        <DrawerExpenseDetail
-          open={detailId != null}
-          expenseId={detailId}
-          onOpenChange={(open) => {
-            if (!open) setDetailId(null);
-          }}
-        />
-        <ConfirmDialog
-          open={confirmAction != null}
-          onOpenChange={(open) => {
-            if (!open) setConfirmAction(null);
-          }}
-          title={
-            confirmAction
-              ? {
-                  submit: t("expenses.confirm.submitTitle"),
-                  disburse: t("expenses.confirm.disburseTitle"),
-                  complete: t("expenses.confirm.completeTitle"),
-                  accept: t("expenses.confirm.acceptTitle"),
-                  delete: t("expenses.confirm.deleteTitle"),
-                }[confirmAction.kind]
-              : ""
-          }
-          description={
-            confirmAction
-              ? confirmAction.kind === "delete"
-                ? t("expenses.confirm.deleteDescription", undefined, {
-                    label: confirmAction.expense.label,
-                  })
-                : {
-                    submit: t("expenses.confirm.submitDescription"),
-                    disburse: t("expenses.confirm.disburseDescription"),
-                    complete: t("expenses.confirm.completeDescription"),
-                    accept: t("expenses.confirm.acceptDescription"),
-                  }[confirmAction.kind]
-              : undefined
-          }
-          confirmLabel={
-            confirmAction
-              ? {
-                  submit: t("expenses.detail.submit"),
-                  disburse: t("expenses.detail.disburse"),
-                  complete: t("expenses.detail.complete"),
-                  accept: t("expenses.detail.accept"),
-                  delete: t("expenses.detail.delete"),
-                }[confirmAction.kind]
-              : ""
-          }
-          confirmVariant={
-            confirmAction?.kind === "delete" ? "destructive" : "default"
-          }
-          pending={workflowPending}
-          onConfirm={() => void runExpenseAction()}
-        />
       </Guard>
+      {createOpen ? (
+        <DrawerExpenseDocumentForm
+          open={createOpen}
+          onOpenChange={setCreateOpen}
+        />
+      ) : null}
+      {titleTarget ? (
+        <DrawerExpenseDocumentTitle
+          open
+          documentId={titleTarget.id}
+          title={titleTarget.title}
+          onOpenChange={(open) => {
+            if (!open) setTitleTarget(null);
+          }}
+        />
+      ) : null}
+      <ConfirmDialog
+        open={confirmKind != null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setConfirmKind(null);
+            setActionTarget(null);
+          }
+        }}
+        title={confirmCopy.title}
+        description={confirmCopy.description}
+        confirmLabel={confirmCopy.confirmLabel}
+        confirmVariant={confirmCopy.confirmVariant}
+        pending={pending}
+        onConfirm={() => void confirmAction()}
+      />
     </div>
   );
 }

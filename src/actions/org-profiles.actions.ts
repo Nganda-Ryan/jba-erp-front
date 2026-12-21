@@ -1,6 +1,8 @@
 "use server";
 
 import { handleApi } from "@/lib/api/handle-api";
+import { CATALOG_PERMISSION } from "@/lib/rbac/catalog-permission-codes";
+import { requireCatalogPermissionForAction } from "@/lib/rbac/require-catalog-permission-action";
 import {
   getOrgMemberProfile,
   getScheduleProfiles,
@@ -23,7 +25,10 @@ export async function updateOrgMemberProfileAction(
   userId: string,
   body: UpdateOrgMemberProfileBodyDto,
 ): Promise<ApiResponse<OrgMemberProfileDto>> {
-  return handleApi(() => putOrgMemberProfile(userId, body));
+  return handleApi(async () => {
+    await requireCatalogPermissionForAction(CATALOG_PERMISSION.orgProfilesWrite);
+    return putOrgMemberProfile(userId, body);
+  });
 }
 
 export async function findScheduleProfilesAction(): Promise<

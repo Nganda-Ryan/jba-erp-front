@@ -68,7 +68,7 @@ export function RoutineClient() {
             </CardHeader>
             <CardContent>
               <Button asChild variant="outline">
-                <Link href="/projects">{t("routine.timesheet.cta")}</Link>
+                <Link href="/time/me?tab=activities">{t("routine.timesheet.cta")}</Link>
               </Button>
             </CardContent>
           </Card>

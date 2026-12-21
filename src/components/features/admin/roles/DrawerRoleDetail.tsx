@@ -183,7 +183,7 @@ export function DrawerRoleDetail({
           ) : null}
 
           {role && !role.isSystem && canWrite ? (
-            <DrawerFooter>
+            <DrawerFooter className="flex justify-end flex-row gap-2">
               <Button
                 type="button"
                 variant="outline"

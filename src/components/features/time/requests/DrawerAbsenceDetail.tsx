@@ -33,9 +33,8 @@ import {
 import { ABSENCE_JUSTIFICATION_MIME_TYPES } from "@/lib/absence/justification-file";
 import { toAbsenceDomainStatus } from "@/lib/absence/status";
 import {
-  formatBusinessDate,
+  formatAbsencePeriod,
   formatBusinessDateTime,
-  formatPeriod,
 } from "@/lib/time";
 import { useSessionUser } from "@/store/sessionUserStore";
 
@@ -137,7 +136,12 @@ export function DrawerAbsenceDetail({
               <>
                 <div className="space-y-2 text-sm">
                   <p className="font-medium">
-                    {formatPeriod(absence.startDate, absence.endDate)}
+                    {formatAbsencePeriod(
+                      absence.startDate,
+                      absence.endDate,
+                      absence.startTime,
+                      absence.endTime,
+                    )}
                   </p>
                   <DomainStatusBadge
                     code={toAbsenceDomainStatus(absence.status)}
@@ -218,8 +222,12 @@ export function DrawerAbsenceDetail({
                     ) : null}
                     <li>
                       <p className="text-muted-foreground">
-                        {formatBusinessDate(absence.startDate)} →{" "}
-                        {formatBusinessDate(absence.endDate)}
+                        {formatAbsencePeriod(
+                          absence.startDate,
+                          absence.endDate,
+                          absence.startTime,
+                          absence.endTime,
+                        )}
                       </p>
                     </li>
                   </ol>

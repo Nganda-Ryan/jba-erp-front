@@ -13,7 +13,7 @@ import {
 } from "@/components/common/QueryTabNav";
 import { PresenceTeamPanel } from "@/components/features/time/PresenceTeamPanel";
 import { LeaveRequestsPanel } from "@/components/features/time/requests/LeaveRequestsPanel";
-import { TimesheetsTeamPanel } from "@/components/features/time/timesheets/TimesheetsTeamPanel";
+import { DailyActivitiesTeamPanel } from "@/components/features/time/timesheets/DailyActivitiesTeamPanel";
 import { useIsHydrated } from "@/hooks/useIsHydrated";
 import { useEffectivePermissions, usePermissionsLoaded } from "@/hooks/useMyPermissions";
 import { t } from "@/i18n/t";
@@ -76,7 +76,14 @@ export default function TimeTeamPage() {
         icon: Inbox,
       });
     }
-    if (canAccessTeamTimesheetsTab(assignments, roles)) {
+    if (
+      canAccessTeamTimesheetsTab(
+        assignments,
+        roles,
+        holderFlags.isProjectManager,
+        permissions,
+      )
+    ) {
       next.push({
         id: "timesheets",
         label: t("time.team.tab.timesheets"),
@@ -118,7 +125,7 @@ export default function TimeTeamPage() {
               activeId={active.id}
             />
             {active.id === "requests" ? <LeaveRequestsPanel mode="team" /> : null}
-            {active.id === "timesheets" ? <TimesheetsTeamPanel /> : null}
+            {active.id === "timesheets" ? <DailyActivitiesTeamPanel /> : null}
             {active.id === "presence" ? <PresenceTeamPanel /> : null}
           </>
         )}

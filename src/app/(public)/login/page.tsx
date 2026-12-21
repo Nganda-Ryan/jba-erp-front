@@ -3,8 +3,10 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
+import AccessLoginBootstrap from "@/components/auth/AccessLoginBootstrap";
 import SignInForm from "@/components/auth/SignInForm";
 import SignInFormSkeleton from "@/components/auth/SignInFormSkeleton";
+import { isAccessAuthMode } from "@/lib/auth/auth-mode";
 import { getPostLoginRedirectPath } from "@/lib/routing/redirect-by-context";
 import {
   decodeSessionClaims,
@@ -28,6 +30,10 @@ async function LoginPageContent() {
   const token = (await cookies()).get(SESSION_COOKIE_NAME)?.value;
   const session = await decodeSessionClaims(token);
   if (session) redirect(getPostLoginRedirectPath());
+
+  if (isAccessAuthMode()) {
+    return <AccessLoginBootstrap />;
+  }
 
   return <SignInForm />;
 }

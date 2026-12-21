@@ -1,14 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Eye, FileText, Paperclip, Trash2 } from "lucide-react";
+import { Eye, FileText, Paperclip, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 
 import { EmptyStatePanel } from "@/components/common/EmptyStatePanel";
+import { ProjectDocumentListSkeleton } from "@/components/features/projects/ProjectDocumentListSkeleton";
 import { GenericDocumentUploader } from "@/components/storage/GenericDocumentUploader";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { Skeleton } from "@/components/ui/skeleton";
 import {
   useAttachmentDelete,
   useAttachmentList,
@@ -26,14 +26,18 @@ import type { AttachmentDto } from "@/types/dto/attachments/attachments.dto";
 export function ExpenseAttachmentsSection({
   expenseId,
   canManage,
+  entityType = ATTACHMENT_ENTITY_TYPE_EXPENSE,
+  title,
 }: {
   expenseId: string;
   canManage: boolean;
+  entityType?: string;
+  title?: string;
 }) {
   const [uploadOpen, setUploadOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<AttachmentDto | null>(null);
-  const listQuery = useAttachmentList(ATTACHMENT_ENTITY_TYPE_EXPENSE, expenseId, true);
-  const deleteAttachment = useAttachmentDelete(ATTACHMENT_ENTITY_TYPE_EXPENSE, expenseId);
+  const listQuery = useAttachmentList(entityType, expenseId, true);
+  const deleteAttachment = useAttachmentDelete(entityType, expenseId);
   const signedUrl = useAttachmentSignedUrl();
 
   const items = listQuery.data?.error ? [] : (listQuery.data?.data?.items ?? []);
@@ -68,20 +72,19 @@ export function ExpenseAttachmentsSection({
     <>
       <section className="space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+          <h3 className="flex items-center gap-1.5 text-sm font-medium text-foreground">
             <Paperclip className="size-4 text-muted-foreground" aria-hidden />
-            {t("expenses.detail.attachmentsTitle")}
+            {title ?? t("expenses.detail.attachmentsTitle")}
           </h3>
           {canManage ? (
             <Button
               type="button"
-              size="icon"
-              variant="ghost"
-              className="size-8 shrink-0 text-muted-foreground"
-              aria-label={t("expenses.detail.addAttachment")}
+              size="sm"
+              variant="outline"
               onClick={() => setUploadOpen(true)}
             >
-              <Paperclip size={16} aria-hidden />
+              <Upload className="size-4" aria-hidden />
+              {t("expenses.detail.addAttachment")}
             </Button>
           ) : null}
         </div>
@@ -92,13 +95,8 @@ export function ExpenseAttachmentsSection({
         ) : null}
 
         {listQuery.isPending ? (
-          <div
-            className="grid grid-cols-2 gap-2"
-            role="status"
-            aria-label={t("expenses.detail.attachmentsLoading")}
-          >
-            <Skeleton className="h-9 w-full rounded-md" />
-            <Skeleton className="h-9 w-full rounded-md" />
+          <div role="status" aria-label={t("expenses.detail.attachmentsLoading")}>
+            <ProjectDocumentListSkeleton />
           </div>
         ) : listFailed ? (
           <p className="text-sm text-destructive" role="alert">
@@ -107,49 +105,45 @@ export function ExpenseAttachmentsSection({
         ) : items.length === 0 ? (
           <EmptyStatePanel message={t("expenses.detail.attachmentsEmpty")} />
         ) : (
-          <ul className="grid grid-cols-2 gap-2">
+          <ul className="space-y-2">
             {items.map((item) => (
               <li
                 key={item.id}
-                className="flex h-9 min-w-0 items-center gap-1 rounded-md border border-border/70 bg-muted/30 px-1.5"
+                className="flex min-w-0 items-center gap-2 rounded-lg border border-border/70 bg-muted/40 px-3 py-2 text-sm"
               >
                 <FileText
-                  className="size-3.5 shrink-0 text-muted-foreground"
+                  className="size-4 shrink-0 text-muted-foreground"
                   aria-hidden
                 />
-                <span
-                  className="min-w-0 flex-1 truncate text-sm leading-none"
-                  title={
-                    item.originalFilename !== item.fileName
-                      ? `${item.fileName} · ${item.originalFilename}`
-                      : item.fileName
-                  }
-                >
-                  {item.fileName}
-                </span>
-                <div className="flex shrink-0 items-center">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-medium">{item.fileName}</p>
+                  <p className="truncate text-xs text-muted-foreground">
+                    {item.originalFilename}
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-0.5">
                   <Button
                     type="button"
-                    size="icon"
                     variant="ghost"
-                    className="size-7 shrink-0"
-                    aria-label={t("expenses.detail.viewAttachment")}
+                    size="icon"
+                    className="size-8"
                     disabled={busy}
+                    aria-label={t("expenses.detail.viewAttachment")}
                     onClick={() => void openFile(item.id)}
                   >
-                    <Eye className="size-3.5 text-muted-foreground" aria-hidden />
+                    <Eye className="size-4 text-muted-foreground" aria-hidden />
                   </Button>
                   {canManage ? (
                     <Button
                       type="button"
-                      size="icon"
                       variant="ghost"
-                      className="size-7 shrink-0"
-                      aria-label={t("expenses.detail.deleteAttachment")}
+                      size="icon"
+                      className="size-8"
                       disabled={busy}
+                      aria-label={t("expenses.detail.deleteAttachment")}
                       onClick={() => setDeleteTarget(item)}
                     >
-                      <Trash2 className="size-3.5 text-destructive" aria-hidden />
+                      <Trash2 className="size-4 text-destructive" aria-hidden />
                     </Button>
                   ) : null}
                 </div>
@@ -163,7 +157,7 @@ export function ExpenseAttachmentsSection({
         <GenericDocumentUploader
           open={uploadOpen}
           onOpenChange={setUploadOpen}
-          entityType={ATTACHMENT_ENTITY_TYPE_EXPENSE}
+          entityType={entityType}
           entityId={expenseId}
           entityTypesWithoutDocumentType={ATTACHMENT_ENTITY_TYPES_WITHOUT_DOCUMENT_TYPE}
           allowCustomFileName

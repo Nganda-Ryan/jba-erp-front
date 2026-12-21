@@ -201,6 +201,9 @@ export function UserRoleAssignmentsCard({
         <DrawerRoleAssignmentForm
           open
           userId={userId}
+          assignedRoleIds={rows
+            .filter((row) => row.scopeType === "GLOBAL")
+            .map((row) => row.roleId)}
           onOpenChange={setFormOpen}
           onSaved={() => setFormOpen(false)}
         />

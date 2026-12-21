@@ -19,6 +19,9 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAttachmentReplace, useAttachmentUpload } from "@/hooks/useAttachments";
+import { useCan } from "@/hooks/useCan";
+import { CATALOG_PERMISSION } from "@/lib/rbac/catalog-permission-codes";
+import { usesDomainAttachmentAccess } from "@/lib/storage/attachment-entity-types";
 import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
 import {
@@ -71,7 +74,7 @@ export type GenericDocumentUploaderProps = {
 };
 
 function fileNameForBatchItem(baseName: string, file: File, index: number, total: number): string {
-  const trimmed = baseName.trim();
+  const trimmed = baseName.trim().slice(0, 100);
   if (total <= 1) return trimmed;
   const stem = file.name.replace(/\.[^.]+$/, "").trim() || `fichier-${index + 1}`;
   const suffix = `_${stem}`.slice(0, 50);
@@ -246,7 +249,18 @@ export function GenericDocumentUploader({
     hasType,
   ]);
 
-  const canSubmit = metadataReady && files.length > 0 && Boolean(entityId);
+  const domainAttachment = usesDomainAttachmentAccess(activeEntityType);
+  const canStorageRead = useCan(CATALOG_PERMISSION.storageRead);
+  const canStorageWrite = useCan(CATALOG_PERMISSION.storageWrite);
+  const canStorageDelete = useCan(CATALOG_PERMISSION.storageDelete);
+  const canSubmit =
+    metadataReady &&
+    files.length > 0 &&
+    Boolean(entityId) &&
+    (domainAttachment ||
+      canStorageWrite ||
+      (isReplace && (canStorageWrite || canStorageDelete))) &&
+    (domainAttachment || canStorageRead || canStorageWrite);
   const slotsLeft = effectiveMaxFiles - files.length;
 
   const reset = useCallback(() => {
@@ -284,6 +298,9 @@ export function GenericDocumentUploader({
       const tooMany = rejections.some((rejection) =>
         rejection.errors.some((error) => error.code === "too-many-files"),
       );
+      const invalidType = rejections.some((rejection) =>
+        rejection.errors.some((error) => error.code === "file-invalid-type"),
+      );
       if (tooLarge) {
         toast.error(
           t("storage.documentUploader.fileTooLarge", undefined, {
@@ -298,6 +315,10 @@ export function GenericDocumentUploader({
             count: effectiveMaxFiles,
           }),
         );
+        return;
+      }
+      if (invalidType) {
+        toast.error(t("storage.documentUploader.fileTypeInvalid"));
       }
     },
     [maxFileSizeBytes, effectiveMaxFiles],

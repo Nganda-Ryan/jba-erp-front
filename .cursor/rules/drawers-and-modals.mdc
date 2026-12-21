@@ -8,7 +8,7 @@ alwaysApply: true
 - **Nommage** : panneau métier = `Drawer*` (`DrawerPoleForm.tsx`, `export function DrawerPoleForm`). Pas de suffixe `*Drawer`. Exception : primitives `src/components/ui/drawer.tsx`.
 - **Drawer** : création / modification (formulaire). **Modal** (`ConfirmDialog`) : confirmation, suppression, abandon de saisie. Pas de formulaire de création dans un `Dialog`. Pas de suppression dans un drawer.
 - Réutiliser `ConfirmDialog`. Footer drawer : Annuler + primaire. Footer confirm : Annuler + destructive/primaire.
-- Footer à **deux actions** (drawer, confirm, sheet filtres tableau) : **toujours une seule ligne** (`flex-row`). Interdit d’empiler Annuler / Tout effacer et le primaire.
+- Footer à **deux actions** (drawer, confirm, sheet filtres tableau) : **toujours une seule ligne** (`flex-row`), y compris sur mobile. Jamais empilés ni superposés. Voir `button-actions-row.mdc`.
 - Vaul : `handleOnly` par défaut, `data-vaul-no-drag` / `select-text`. Ne pas réactiver le drag sur tout le formulaire.
 
 ## Structure d’un drawer de création (référence `DrawerProjectForm`)
@@ -22,9 +22,9 @@ alwaysApply: true
         <DrawerDescription>{t("…form.hint")}</DrawerDescription>
       </DrawerHeader>
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4">{/* champs */}</div>
-      <DrawerFooter className="flex-row justify-end gap-2">
-        <Button type="button" variant="outline" onClick={requestClose}>{t("…cancel")}</Button>
-        <Button type="submit" disabled={pending}>{pending ? t("…saving") : t("…create")}</Button>
+      <DrawerFooter className="flex-row gap-2">
+        <Button type="button" variant="outline" className="h-9 min-w-0 flex-1" onClick={requestClose}>{t("…cancel")}</Button>
+        <Button type="submit" className="h-9 min-w-0 flex-1" disabled={pending}>{pending ? t("…saving") : t("…create")}</Button>
       </DrawerFooter>
     </form>
   </DrawerContent>

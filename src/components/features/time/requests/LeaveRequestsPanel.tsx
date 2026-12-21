@@ -26,12 +26,18 @@ import { useRequestList } from "@/hooks/useRequests";
 import { applyApiMutationError } from "@/hooks/useApiMutationError";
 import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
+import { useCan } from "@/hooks/useCan";
 import { canProxyLeaveCreate } from "@/lib/leave/leave-actions";
+import { CATALOG_PERMISSION } from "@/lib/rbac/catalog-permission-codes";
 import {
   canShowTeamRequestDecideActions,
   canShowTeamRequestForwardActions,
 } from "@/lib/requests/request-row-actions";
-import { formatBusinessDateTime, formatPeriod } from "@/lib/time";
+import {
+  formatAbsencePeriod,
+  formatBusinessDateTime,
+  formatPeriod,
+} from "@/lib/time";
 import {
   useSessionRoleAssignments,
   useSessionRoles,
@@ -156,11 +162,15 @@ export function LeaveRequestsPanel({ mode }: { mode: RequestListMode }) {
     type: DecisableRequestType;
   } | null>(null);
 
-  const canProxyLeave = canProxyLeaveCreate(assignments, roles);
+  const canWriteLeaveRequests = useCan(CATALOG_PERMISSION.leaveRequestsWrite);
+  const canProxyLeave =
+    canProxyLeaveCreate(assignments, roles) || canWriteLeaveRequests;
   const currentUserId = session?.userId ?? "";
   const timezone = session?.timezone ?? "UTC";
 
   const presenceDeadline = DEFAULT_SCHEDULE_PROFILE_VALUES.presenceDeadline;
+  const workStart = DEFAULT_SCHEDULE_PROFILE_VALUES.workStart;
+  const workEnd = DEFAULT_SCHEDULE_PROFILE_VALUES.workEnd;
 
   const listQuery = useRequestList(
     mode,
@@ -235,7 +245,15 @@ export function LeaveRequestsPanel({ mode }: { mode: RequestListMode }) {
     key: "startDate",
     label: t("leave.requests.col.period"),
     priority: mode === "team" ? "low" : "high",
-    render: (_value, row) => formatPeriod(row.startDate, row.endDate),
+    render: (_value, row) =>
+      row.type === "ABSENCE"
+        ? formatAbsencePeriod(
+            row.startDate,
+            row.endDate,
+            row.startTime,
+            row.endTime,
+          )
+        : formatPeriod(row.startDate, row.endDate),
   };
   const statusColumn: TableColumn<RequestDto> = {
     key: "status",
@@ -503,6 +521,8 @@ export function LeaveRequestsPanel({ mode }: { mode: RequestListMode }) {
             }
           }}
           presenceDeadline={presenceDeadline}
+          workStart={workStart}
+          workEnd={workEnd}
           defaultType={type ?? "LEAVE"}
           editing={editing}
         />

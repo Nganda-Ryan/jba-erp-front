@@ -74,12 +74,20 @@ export function canAccessTeamPresenceTab(
   ]);
 }
 
-/** Timesheets équipe : revue (PM / régie) ou suivi (lead / PMO), pas la saisie perso. */
+/** Timesheets équipe : revue (PM / régie), suivi (lead / PMO), ou `timesheets.read`. */
 export function canAccessTeamTimesheetsTab(
   assignments: readonly RoleAssignmentSummaryDto[],
   roles: readonly string[],
+  isProjectManager = false,
+  permissions: readonly EffectivePermissionLike[] = [],
 ): boolean {
+  if (
+    hasGlobalCatalogPermission(permissions, [CATALOG_PERMISSION.timesheetsRead])
+  ) {
+    return true;
+  }
   return (
+    isProjectManager ||
     hasAnyRole(assignments, roles, ROUTE_ACCESS.timesheetsReview) ||
     hasAnyRole(assignments, roles, ROUTE_ACCESS.timesheetsMonitoring)
   );
@@ -95,6 +103,11 @@ export function canAccessTimeTeamPage(
   return (
     canAccessTeamRequests(permissions, flags) ||
     canAccessTeamPresenceTab(permissions) ||
-    canAccessTeamTimesheetsTab(assignments, roles)
+    canAccessTeamTimesheetsTab(
+      assignments,
+      roles,
+      flags.isProjectManager,
+      permissions,
+    )
   );
 }

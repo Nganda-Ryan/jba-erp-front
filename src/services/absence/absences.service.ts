@@ -50,6 +50,8 @@ export async function postAbsence(
     startDate: body.startDate,
   };
   if (body.endDate) payload.endDate = body.endDate;
+  if (body.startTime) payload.startTime = body.startTime;
+  if (body.endTime) payload.endTime = body.endTime;
   if (body.userId) payload.userId = body.userId;
   if (body.projectId) payload.projectId = body.projectId;
   const { data } = await apiPrivate.post<AbsenceDto>(

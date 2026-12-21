@@ -4,68 +4,163 @@ import { apiPrivate } from "@/lib/api/client";
 import { compactQueryParams } from "@/lib/api/list-query-params";
 import type {
   CreateExpenseBodyDto,
+  CreateExpenseDocumentBodyDto,
+  ExpenseDocumentDetailDto,
+  ExpenseDocumentListQueryDto,
+  ExpenseDocumentListResponseDto,
   ExpenseDto,
-  ExpenseListQueryDto,
-  ExpenseListResponseDto,
   PatchExpenseBodyDto,
+  PatchExpenseDocumentBodyDto,
+  ReturnExpenseBodyDto,
 } from "@/types/dto/finance/expenses.dto";
 
-export async function getExpenses(
-  query?: ExpenseListQueryDto,
-): Promise<ExpenseListResponseDto> {
-  const { data } = await apiPrivate.get<ExpenseListResponseDto>("api/v1/expenses", {
-    params: compactQueryParams({
-      page: query?.page,
-      limit: query?.limit,
-      order: query?.order,
-      orderBy: query?.orderBy,
-      kind: query?.kind,
-      status: query?.status,
-      q: query?.q?.trim() || undefined,
-    }),
-  });
+export async function getExpenseDocuments(
+  query?: ExpenseDocumentListQueryDto,
+): Promise<ExpenseDocumentListResponseDto> {
+  const { data } = await apiPrivate.get<ExpenseDocumentListResponseDto>(
+    "api/v1/expense-documents",
+    {
+      params: compactQueryParams({
+        page: query?.page,
+        limit: query?.limit,
+        order: query?.order,
+        orderBy: query?.orderBy,
+        kind: query?.kind,
+        status: query?.status,
+        q: query?.q?.trim() || undefined,
+      }),
+    },
+  );
   return data;
 }
 
-export async function getExpense(id: string): Promise<ExpenseDto> {
-  const { data } = await apiPrivate.get<ExpenseDto>(`api/v1/expenses/${id}`);
+export async function getExpenseDocument(
+  id: string,
+): Promise<ExpenseDocumentDetailDto> {
+  const { data } = await apiPrivate.get<ExpenseDocumentDetailDto>(
+    `api/v1/expense-documents/${id}`,
+  );
   return data;
 }
 
-export async function postExpense(body: CreateExpenseBodyDto): Promise<ExpenseDto> {
-  const { data } = await apiPrivate.post<ExpenseDto>("api/v1/expenses", body);
+export async function postExpenseDocument(
+  body: CreateExpenseDocumentBodyDto,
+): Promise<ExpenseDocumentDetailDto> {
+  const { data } = await apiPrivate.post<ExpenseDocumentDetailDto>(
+    "api/v1/expense-documents",
+    body,
+  );
   return data;
 }
 
-export async function patchExpense(
+export async function patchExpenseDocument(
+  id: string,
+  body: PatchExpenseDocumentBodyDto,
+): Promise<ExpenseDocumentDetailDto> {
+  const { data } = await apiPrivate.patch<ExpenseDocumentDetailDto>(
+    `api/v1/expense-documents/${id}`,
+    body,
+  );
+  return data;
+}
+
+export async function deleteExpenseDocument(id: string): Promise<{ id: string }> {
+  const { data } = await apiPrivate.delete<{ id: string }>(
+    `api/v1/expense-documents/${id}`,
+  );
+  return data;
+}
+
+export async function submitExpenseDocument(
+  id: string,
+): Promise<ExpenseDocumentDetailDto> {
+  const { data } = await apiPrivate.post<ExpenseDocumentDetailDto>(
+    `api/v1/expense-documents/${id}/submit`,
+  );
+  return data;
+}
+
+export async function recallExpenseDocument(
+  id: string,
+): Promise<ExpenseDocumentDetailDto> {
+  const { data } = await apiPrivate.post<ExpenseDocumentDetailDto>(
+    `api/v1/expense-documents/${id}/recall`,
+  );
+  return data;
+}
+
+export async function disburseExpenseDocument(
+  id: string,
+): Promise<ExpenseDocumentDetailDto> {
+  const { data } = await apiPrivate.post<ExpenseDocumentDetailDto>(
+    `api/v1/expense-documents/${id}/disburse`,
+  );
+  return data;
+}
+
+export async function submitExpenseSettlement(
+  id: string,
+): Promise<ExpenseDocumentDetailDto> {
+  const { data } = await apiPrivate.post<ExpenseDocumentDetailDto>(
+    `api/v1/expense-documents/${id}/submit-settlement`,
+  );
+  return data;
+}
+
+export async function settleExpenseDocument(
+  id: string,
+): Promise<ExpenseDocumentDetailDto> {
+  const { data } = await apiPrivate.post<ExpenseDocumentDetailDto>(
+    `api/v1/expense-documents/${id}/settle`,
+  );
+  return data;
+}
+
+export async function postExpenseLine(
+  documentId: string,
+  body: CreateExpenseBodyDto,
+): Promise<ExpenseDto> {
+  const { data } = await apiPrivate.post<ExpenseDto>(
+    `api/v1/expense-documents/${documentId}/expenses`,
+    body,
+  );
+  return data;
+}
+
+export async function patchExpenseLine(
   id: string,
   body: PatchExpenseBodyDto,
 ): Promise<ExpenseDto> {
-  const { data } = await apiPrivate.patch<ExpenseDto>(`api/v1/expenses/${id}`, body);
+  const { data } = await apiPrivate.patch<ExpenseDto>(
+    `api/v1/expenses/${id}`,
+    body,
+  );
   return data;
 }
 
-export async function deleteExpense(id: string): Promise<{ id: string }> {
-  const { data } = await apiPrivate.delete<{ id: string }>(`api/v1/expenses/${id}`);
+export async function deleteExpenseLine(id: string): Promise<{ id: string }> {
+  const { data } = await apiPrivate.delete<{ id: string }>(
+    `api/v1/expenses/${id}`,
+  );
   return data;
 }
 
-export async function submitExpense(id: string): Promise<ExpenseDto> {
-  const { data } = await apiPrivate.post<ExpenseDto>(`api/v1/expenses/${id}/submit`);
+export async function acceptExpenseLine(
+  id: string,
+): Promise<ExpenseDocumentDetailDto> {
+  const { data } = await apiPrivate.post<ExpenseDocumentDetailDto>(
+    `api/v1/expenses/${id}/accept`,
+  );
   return data;
 }
 
-export async function disburseExpense(id: string): Promise<ExpenseDto> {
-  const { data } = await apiPrivate.post<ExpenseDto>(`api/v1/expenses/${id}/disburse`);
-  return data;
-}
-
-export async function completeExpense(id: string): Promise<ExpenseDto> {
-  const { data } = await apiPrivate.post<ExpenseDto>(`api/v1/expenses/${id}/complete`);
-  return data;
-}
-
-export async function acceptExpense(id: string): Promise<ExpenseDto> {
-  const { data } = await apiPrivate.post<ExpenseDto>(`api/v1/expenses/${id}/accept`);
+export async function returnExpenseLine(
+  id: string,
+  body: ReturnExpenseBodyDto,
+): Promise<ExpenseDocumentDetailDto> {
+  const { data } = await apiPrivate.post<ExpenseDocumentDetailDto>(
+    `api/v1/expenses/${id}/return`,
+    body,
+  );
   return data;
 }

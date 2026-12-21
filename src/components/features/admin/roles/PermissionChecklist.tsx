@@ -18,6 +18,10 @@ import {
 } from "@/components/ui/tooltip";
 import { t } from "@/i18n/t";
 import { groupPermissionCatalogModules } from "@/lib/permissions/group-catalog";
+import {
+  getPermissionCopy,
+  type PermissionLocale,
+} from "@/lib/permissions/permission-copy";
 import { permissionModuleLabel } from "@/lib/permissions/module-labels";
 import {
   canAssignSalaryPermissions,
@@ -41,6 +45,7 @@ type PermissionChecklistProps = {
   idPrefix?: string;
   errorMessage?: string;
   layout?: "compact" | "assign";
+  locale?: PermissionLocale;
 };
 
 export function PermissionChecklist({
@@ -55,12 +60,13 @@ export function PermissionChecklist({
   idPrefix = "perm",
   errorMessage,
   layout = "compact",
+  locale = "fr",
 }: PermissionChecklistProps) {
   const [search, setSearch] = useState("");
   const selected = useMemo(() => new Set(value), [value]);
   const groups = useMemo(
-    () => groupPermissionCatalogModules(modules, items, domains, search),
-    [modules, items, domains, search],
+    () => groupPermissionCatalogModules(modules, items, domains, search, locale),
+    [modules, items, domains, search, locale],
   );
 
   const canSalary = canAssignSalaryPermissions(roleCode);
@@ -193,7 +199,7 @@ export function PermissionChecklist({
                           aria-hidden
                         />
                         <span className="truncate">
-                          {permissionModuleLabel(group.domain)}
+                          {permissionModuleLabel(group.domain, locale)}
                         </span>
                         <span className="text-xs font-normal text-muted-foreground">
                           {moduleSelected}/{codes.length}
@@ -233,6 +239,7 @@ export function PermissionChecklist({
                         const checked = selected.has(item.code);
                         const itemDisabled =
                           locked || salaryLocked || (readOnly && !checked);
+                        const copy = getPermissionCopy(item.code, locale);
 
                         return (
                           <li key={item.code}>
@@ -249,10 +256,20 @@ export function PermissionChecklist({
                                 checked={checked}
                                 disabled={itemDisabled}
                                 onChange={() => toggle(item.code)}
-                                aria-label={item.code}
+                                aria-label={copy.label}
                               />
-                              <span className="min-w-0 flex-1 font-mono text-xs">
-                                {item.code}
+                              <span className="min-w-0 flex-1">
+                                <span className="block text-sm font-medium text-foreground">
+                                  {copy.label}
+                                </span>
+                                {copy.description ? (
+                                  <span className="mt-0.5 block text-xs text-muted-foreground">
+                                    {copy.description}
+                                  </span>
+                                ) : null}
+                                <span className="mt-0.5 block font-mono text-[11px] text-muted-foreground/80">
+                                  {item.code}
+                                </span>
                               </span>
                               {item.isSalaryRestricted ? (
                                 <Tooltip>

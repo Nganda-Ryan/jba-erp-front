@@ -10,6 +10,8 @@ import type { ApiResponse } from "@/types/api-response";
 type AbsenceFormValues = {
   startDate: string;
   endDate: string;
+  startTime?: string;
+  endTime?: string;
 };
 
 function overlapMessage(details: unknown): string | null {
@@ -50,6 +52,7 @@ export function applyAbsenceFormApiErrors(
 
   if (res.code === ErrorCode.DATE_ORDER_INVALID) {
     setError("endDate", { message: t("errors.VAL_1302") });
+    setError("endTime", { message: t("absence.form.endTimeAfterStart") });
     if (toastId !== undefined) toast.dismiss(toastId);
     return true;
   }

@@ -15,7 +15,7 @@ alwaysApply: true
 
 ## Filtres tableau (mobile) — obligatoire
 
-Sheet filtres (`TableMobileToolbar`) : **Tout effacer** et **Afficher** sont toujours **sur la même ligne** (`flex-row`, `flex-1`, même hauteur). Jamais empilés en colonne. Les deux sont de vrais `Button` (outline + primaire), pas un lien / `ghost` / texte seul.
+Sheet filtres (`TableMobileToolbar`) : **Tout effacer** et **Afficher** sont toujours **sur la même ligne** (`flex-row`, `flex-1`, même hauteur), y compris sur mobile. Jamais empilés ni superposés. Les deux sont de vrais `Button` (outline + primaire), pas un lien / `ghost` / texte seul. Voir `button-actions-row.mdc`.
 
 Barre desktop (`ResponsiveTable`) : dès qu’un filtre est actif, afficher le bouton d’effacement (icône `Eraser`, `aria-label` i18n) **à côté des champs**, même hauteur (`h-8`). Pas seulement dans `DesktopFiltersRow` : il doit rester visible si les filtres sont en `filters` **ou** en `filterExtras`.
 

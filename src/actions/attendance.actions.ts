@@ -1,6 +1,8 @@
 "use server";
 
 import { handleApi } from "@/lib/api/handle-api";
+import { CATALOG_PERMISSION } from "@/lib/rbac/catalog-permission-codes";
+import { requireCatalogPermissionForAction } from "@/lib/rbac/require-catalog-permission-action";
 import {
   getAttendanceList,
   getMyAttendanceList,
@@ -43,31 +45,46 @@ import type {
 export async function getAttendanceTodayAction(): Promise<
   ApiResponse<AttendanceTodayDto>
 > {
-  return handleApi(() => getAttendanceToday());
+  return handleApi(async () => {
+    await requireCatalogPermissionForAction(CATALOG_PERMISSION.attendanceRead);
+    return getAttendanceToday();
+  });
 }
 
 export async function getAttendanceListAction(
   query: AttendanceListQueryDto,
 ): Promise<ApiResponse<AttendanceListResponseDto>> {
-  return handleApi(() => getAttendanceList(query));
+  return handleApi(async () => {
+    await requireCatalogPermissionForAction(CATALOG_PERMISSION.attendanceRead);
+    return getAttendanceList(query);
+  });
 }
 
 export async function getMyAttendanceListAction(
   query: AttendanceSelfListQueryDto,
 ): Promise<ApiResponse<AttendanceListResponseDto>> {
-  return handleApi(() => getMyAttendanceList(query));
+  return handleApi(async () => {
+    await requireCatalogPermissionForAction(CATALOG_PERMISSION.attendanceRead);
+    return getMyAttendanceList(query);
+  });
 }
 
 export async function postAttendanceCheckInAction(
   body: CheckInBodyDto = {},
 ): Promise<ApiResponse<AttendanceDto>> {
-  return handleApi(() => postAttendanceCheckIn(body));
+  return handleApi(async () => {
+    await requireCatalogPermissionForAction(CATALOG_PERMISSION.attendanceWrite);
+    return postAttendanceCheckIn(body);
+  });
 }
 
 export async function postAttendanceLateNoticeAction(
   body: LateNoticeBodyDto = {},
 ): Promise<ApiResponse<LateNoticeResultDto>> {
-  return handleApi(() => postAttendanceLateNotice(body));
+  return handleApi(async () => {
+    await requireCatalogPermissionForAction(CATALOG_PERMISSION.attendanceWrite);
+    return postAttendanceLateNotice(body);
+  });
 }
 
 export async function getTeamAttendanceListAction(

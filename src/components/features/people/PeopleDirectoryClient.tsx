@@ -33,6 +33,7 @@ import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
 import { replaceSearchParams } from "@/lib/navigation/replace-search-params";
 import { CATALOG_PERMISSION } from "@/lib/rbac/catalog-permission-codes";
+import { formatShortDate } from "@/lib/utils";
 import { useSessionUser } from "@/store/sessionUserStore";
 import type { OrgMemberProfileDto } from "@/types/dto/organization/org-member-profile.dto";
 import type { UserResponseDto } from "@/types/dto/users/users.dto";
@@ -69,13 +70,24 @@ const UserAccountStatusConfirm = dynamic(
 const PEOPLE_SEARCH_DEBOUNCE_MS = 300;
 
 function parseStatusParam(value: string | null): "active" | "inactive" | "all" {
-  if (value === "inactive" || value === "all") return value;
-  return "active";
+  if (value === "active" || value === "inactive") return value;
+  return "all";
 }
 
 function statusToIsActive(status: "active" | "inactive" | "all"): boolean | undefined {
   if (status === "all") return undefined;
   return status === "active";
+}
+
+type PeopleSortKey = "fullName" | "email" | "createdAt";
+
+function parseOrderByParam(value: string | null): PeopleSortKey {
+  if (value === "email" || value === "createdAt") return value;
+  return "fullName";
+}
+
+function parseOrderParam(value: string | null): "ASC" | "DESC" {
+  return value === "DESC" ? "DESC" : "ASC";
 }
 
 function orgProfileFromUser(user: UserResponseDto): OrgMemberProfileDto | null {
@@ -108,6 +120,8 @@ export function PeopleDirectoryClient() {
   const poleId = searchParams.get("poleId") ?? "";
   const status = parseStatusParam(searchParams.get("status"));
   const isActive = statusToIsActive(status);
+  const orderBy = parseOrderByParam(searchParams.get("orderBy"));
+  const order = parseOrderParam(searchParams.get("order"));
   const replaceParams = useCallback(
     (patch: Record<string, string | null>) => {
       replaceSearchParams(pathname, patch);
@@ -118,8 +132,8 @@ export function PeopleDirectoryClient() {
   const listQuery = useUserList({
     page,
     limit: pageSize,
-    order: "ASC",
-    orderBy: "fullName",
+    order,
+    orderBy,
     q: q.trim() || undefined,
     poleId: poleId || undefined,
     isActive,
@@ -168,6 +182,7 @@ export function PeopleDirectoryClient() {
       {
         key: "fullName",
         label: t("people.table.collaborator"),
+        headerClassName: "text-sm",
         priority: "medium",
         render: (_value, row) => (
           <span className="inline-flex min-w-0 items-center gap-2">
@@ -176,7 +191,7 @@ export function PeopleDirectoryClient() {
               <span className="inline-flex min-w-0 items-center gap-2">
                 <UserChip user={row} variant="name" />
               </span>
-              <span className="truncate text-xs text-muted-foreground" title={row.email}>
+              <span className="truncate text-sm text-muted-foreground" title={row.email}>
                 {row.email}
               </span>
             </span>
@@ -186,6 +201,7 @@ export function PeopleDirectoryClient() {
       {
         key: "org",
         label: t("people.table.pole"),
+        headerClassName: "text-sm",
         priority: "medium",
         render: (_value, row) => row.org.poleName ?? t("people.poleUnset"),
       },
@@ -193,6 +209,7 @@ export function PeopleDirectoryClient() {
         key: "isActive",
         filterKey: "status",
         label: t("people.table.status"),
+        headerClassName: "text-sm",
         priority: "low",
         filter: {
           values: [
@@ -200,7 +217,22 @@ export function PeopleDirectoryClient() {
             { value: "inactive", label: t("people.filter.statusInactive") },
           ],
         },
-        render: (_value, row) => <AccountStatusBadge isActive={row.isActive} />,
+        render: (_value, row) => (
+          <AccountStatusBadge isActive={row.isActive} className="text-sm" />
+        ),
+      },
+      {
+        key: "createdAt",
+        label: t("people.table.createdAt"),
+        headerClassName: "text-sm",
+        priority: "medium",
+        sortable: true,
+        sortKey: "createdAt",
+        render: (_value, row) => (
+          <span className="whitespace-nowrap">
+            {row.createdAt ? formatShortDate(row.createdAt) : "—"}
+          </span>
+        ),
       },
       {
         key: "actions",
@@ -324,8 +356,8 @@ export function PeopleDirectoryClient() {
           totalItems: users?.meta.total ?? 0,
           currentPage: page,
           pageSize,
-          order: "ASC",
-          orderBy: "fullName",
+          order,
+          orderBy,
           onPageChange: (nextPage) => replaceParams({ page: String(nextPage) }),
           onPageSizeChange: (size) =>
             replaceParams({ limit: String(size), page: "1" }),
@@ -338,10 +370,17 @@ export function PeopleDirectoryClient() {
             replaceParams({ q: term || null, page: "1" });
           },
           onFilterChange: (next) => {
-            const statusValue = "status" in next ? (next.status ? next.status : "all") : null;
-            replaceParams({
-              status: statusValue,
+            const patch: Record<string, string | null> = {
               poleId: next.poleId || null,
+              page: "1",
+            };
+            if ("status" in next) patch.status = next.status || null;
+            replaceParams(patch);
+          },
+          onSortChange: (nextOrderBy, nextOrder) => {
+            replaceParams({
+              orderBy: nextOrderBy === "fullName" ? null : nextOrderBy,
+              order: nextOrder === "ASC" ? null : nextOrder,
               page: "1",
             });
           },

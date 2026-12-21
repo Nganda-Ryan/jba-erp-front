@@ -57,7 +57,13 @@ export type ProjectPhaseRequirementsDto = {
   isPastTarget: boolean;
   gateType: ProjectGateTypeDto | null;
   gate: ProjectGateDto | null;
+  /**
+   * System gate to confirm before leaving this step. Distinct from `gateType`,
+   * which is the document target of the selected path step.
+   */
+  gateToValidate?: ProjectGateTypeDto | null;
   canAttachGateDocuments: boolean;
+  canUploadGateDocuments: boolean;
   requirements: ProjectPhaseRequirementDto[];
   phaseGates?: Array<{
     id: string;

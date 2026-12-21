@@ -28,4 +28,15 @@ describe("getApiErrorMessage", () => {
       fr["errors.PERM_1201"],
     );
   });
+
+  it("VAL_1301 fichier MIME → message type autorisé", () => {
+    assert.equal(
+      getApiErrorMessage({
+        code: ErrorCode.VALIDATION_ERROR,
+        detail: "VAL_1301",
+        details: { field: "file", reason: "MIME_CONTENT_MISMATCH" },
+      }),
+      fr["errors.upload.unsupportedType"],
+    );
+  });
 });

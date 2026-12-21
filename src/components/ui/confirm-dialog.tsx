@@ -48,6 +48,7 @@ export function ConfirmDialog({
           <Button
             type="button"
             variant="outline"
+            className="h-9 min-w-0 flex-1"
             disabled={pending}
             onClick={() => onOpenChange(false)}
           >
@@ -56,6 +57,7 @@ export function ConfirmDialog({
           <Button
             type="button"
             variant={confirmVariant}
+            className="h-9 min-w-0 flex-1"
             disabled={pending}
             onClick={onConfirm}
           >

@@ -13,20 +13,22 @@ import {
 } from "@/components/common/QueryTabNav";
 import { PresenceSelfPanel } from "@/components/features/time/PresenceSelfPanel";
 import { LeaveRequestsPanel } from "@/components/features/time/requests/LeaveRequestsPanel";
-import { TimesheetsSelfPanel } from "@/components/features/time/timesheets/TimesheetsSelfPanel";
+import { DailyActivitiesSelfPanel } from "@/components/features/time/timesheets/DailyActivitiesSelfPanel";
+import { MonthlyTimesheetsSelfPanel } from "@/components/features/time/timesheets/MonthlyTimesheetsSelfPanel";
 import { useCan } from "@/hooks/useCan";
 import { useIsHydrated } from "@/hooks/useIsHydrated";
 import { t } from "@/i18n/t";
 import { CATALOG_PERMISSION } from "@/lib/rbac/catalog-permission-codes";
 import { usePermissionsStore } from "@/store/permissionsStore";
 
-type SelfTabId = "presence" | "requests" | "timesheets";
+type SelfTabId = "presence" | "requests" | "activities" | "timesheets";
 
 function normalizeSelfTab(
   value: string | null,
   showPresence: boolean,
 ): SelfTabId {
   if (value === "timesheets") return "timesheets";
+  if (value === "activities") return "activities";
   if (value === "requests" || value === "leave" || value === "remote") {
     return "requests";
   }
@@ -61,6 +63,12 @@ function TimeSelfPageContent() {
         icon: Inbox,
       },
       {
+        id: "activities",
+        label: t("time.me.tab.activities"),
+        href: "/time/me?tab=activities",
+        icon: ClipboardList,
+      },
+      {
         id: "timesheets",
         label: t("time.me.tab.timesheets"),
         href: "/time/me?tab=timesheets",
@@ -76,7 +84,7 @@ function TimeSelfPageContent() {
   if (permissionsPending) {
     return (
       <div className="flex flex-col gap-3">
-        <QueryTabNavSkeleton tabCount={3} />
+        <QueryTabNavSkeleton tabCount={4} />
       </div>
     );
   }
@@ -100,7 +108,8 @@ function TimeSelfPageContent() {
       {active.id === "requests" ? (
         <LeaveRequestsPanel mode="self" />
       ) : null}
-      {active.id === "timesheets" ? <TimesheetsSelfPanel /> : null}
+      {active.id === "activities" ? <DailyActivitiesSelfPanel /> : null}
+      {active.id === "timesheets" ? <MonthlyTimesheetsSelfPanel /> : null}
     </div>
   );
 }

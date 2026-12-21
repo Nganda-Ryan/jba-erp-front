@@ -22,6 +22,7 @@ import {
 import { ResponsiveTable, type TableColumn } from "@/components/tables/ResponsiveTable";
 import { applyApiMutationError } from "@/hooks/useApiMutationError";
 import { useCan } from "@/hooks/useCan";
+import { usePermissionsLoaded } from "@/hooks/useMyPermissions";
 import { useProjectDelete, useProjectList } from "@/hooks/useProjects";
 import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
@@ -43,6 +44,10 @@ import {
 
 export default function ProjectsPage() {
   const router = useRouter();
+  const permissionsLoaded = usePermissionsLoaded();
+  const canReadProjects = useCan(CATALOG_PERMISSION.projectsRead);
+  const canBrowseProjects = useCan(CATALOG_PERMISSION.projectsBrowse);
+  const canViewPortfolio = canReadProjects || canBrowseProjects;
   const canWrite = useCan(CATALOG_PERMISSION.projectsWrite);
   const remove = useProjectDelete();
   const [createOpen, setCreateOpen] = useState(false);
@@ -56,19 +61,22 @@ export default function ProjectsPage() {
   const [healthFilter, setHealthFilter] = useState("");
   const [search, setSearch] = useState("");
 
-  const listQuery = useProjectList({
-    page,
-    limit: pageSize,
-    order,
-    orderBy,
-    q: search.trim() || undefined,
-    type: PROJECT_TYPES.includes(typeFilter as ProjectTypeDto)
-      ? (typeFilter as ProjectTypeDto)
-      : undefined,
-    healthStatus: PROJECT_HEALTH_STATUSES.includes(healthFilter as ProjectHealthStatusDto)
-      ? (healthFilter as ProjectHealthStatusDto)
-      : undefined,
-  });
+  const listQuery = useProjectList(
+    {
+      page,
+      limit: pageSize,
+      order,
+      orderBy,
+      q: search.trim() || undefined,
+      type: PROJECT_TYPES.includes(typeFilter as ProjectTypeDto)
+        ? (typeFilter as ProjectTypeDto)
+        : undefined,
+      healthStatus: PROJECT_HEALTH_STATUSES.includes(healthFilter as ProjectHealthStatusDto)
+        ? (healthFilter as ProjectHealthStatusDto)
+        : undefined,
+    },
+    permissionsLoaded,
+  );
 
   const projects = listQuery.data?.error ? null : listQuery.data?.data;
   const denied = listQuery.data?.code === ErrorCode.RESOURCE_FORBIDDEN || listQuery.data?.code === ErrorCode.PERMISSION_DENIED;
@@ -183,8 +191,8 @@ export default function ProjectsPage() {
       />
 
       <Guard
-        loaded={!listQuery.isPending}
-        allowed={!denied}
+        loaded={permissionsLoaded && !listQuery.isPending}
+        allowed={canViewPortfolio || !denied}
         loading={
           <ResponsiveTable
             columns={columns}

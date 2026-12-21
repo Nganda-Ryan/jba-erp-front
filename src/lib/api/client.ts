@@ -6,6 +6,8 @@ import axios, {
   type AxiosResponse,
 } from "axios";
 
+import { isAccessAuthMode } from "@/lib/auth/auth-mode";
+import { getAccessServiceTokenHeaders } from "@/lib/auth/cloudflare-access";
 import { getApiAcceptLanguage, getBaseUrl } from "@/lib/env/server";
 
 const common = {
@@ -22,11 +24,18 @@ export const publicClient: AxiosInstance = axios.create({
   ...common,
 });
 
+/** Headers that identify the BFF caller to core-api. */
+export function apiIdentityHeaders(email: string): Record<string, string> {
+  const headers: Record<string, string> = { "x-user-email": email };
+  if (isAccessAuthMode()) {
+    Object.assign(headers, getAccessServiceTokenHeaders());
+  }
+  return headers;
+}
+
 /**
- * Routes protégées. Identité locale : header `x-user-email` (contrat core-api).
- * En production, Cloudflare Access posera `cf-access-authenticated-user-email`
- * sur l’edge ; le BFF Next continue d’envoyer l’email de session tant que
- * le worker n’accepte pas un JWT de service.
+ * Routes protégées. Local : `x-user-email`.
+ * Production Access : service token BFF + `x-user-email` de session.
  */
 export const apiPrivate: AxiosInstance = axios.create({
   baseURL: getBaseUrl(),
@@ -36,7 +45,12 @@ export const apiPrivate: AxiosInstance = axios.create({
 apiPrivate.interceptors.request.use(async (config) => {
   const { getServerUserEmail } = await import("@/lib/session");
   const email = await getServerUserEmail();
-  if (email) config.headers.set("x-user-email", email);
+  if (email) {
+    const identity = apiIdentityHeaders(email);
+    for (const [name, value] of Object.entries(identity)) {
+      config.headers.set(name, value);
+    }
+  }
   if (typeof FormData !== "undefined" && config.data instanceof FormData) {
     config.headers.delete("Content-Type");
   }

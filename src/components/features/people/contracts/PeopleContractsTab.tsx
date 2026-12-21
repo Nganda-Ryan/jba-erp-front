@@ -37,8 +37,12 @@ import type { EmploymentContractDto } from "@/types/dto/hr/employment-contracts.
 
 export function PeopleContractsTab({ userId }: { userId: string }) {
   const tab = usePeopleContractsTab(userId);
-  const canWrite = useCan(CATALOG_PERMISSION.salaryWrite);
-  const canReadSalary = useCan(CATALOG_PERMISSION.salaryRead);
+  const canSalaryWrite = useCan(CATALOG_PERMISSION.salaryWrite);
+  const canPayrollWrite = useCan(CATALOG_PERMISSION.payrollWrite);
+  const canWrite = canSalaryWrite || canPayrollWrite;
+  const canSalaryRead = useCan(CATALOG_PERMISSION.salaryRead);
+  const canPayrollRead = useCan(CATALOG_PERMISSION.payrollRead);
+  const canReadSalary = canSalaryRead || canPayrollRead;
   const activate = useEmploymentContractActivate(userId);
   const suspend = useEmploymentContractSuspend(userId);
   const reactivate = useEmploymentContractReactivate(userId);

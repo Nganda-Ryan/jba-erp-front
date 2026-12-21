@@ -54,7 +54,7 @@ describe("team-requests-access", () => {
     );
   });
 
-  it("hides team timesheets for DEV even with global timesheets.read", () => {
+  it("allows team timesheets for DEV with global timesheets.read", () => {
     const assignments: RoleAssignmentSummaryDto[] = [
       {
         roleCode: ROLE.DEV,
@@ -64,6 +64,13 @@ describe("team-requests-access", () => {
       },
     ];
     assert.equal(canAccessTeamTimesheetsTab(assignments, [ROLE.DEV]), false);
+    assert.equal(canAccessTeamTimesheetsTab(assignments, [ROLE.DEV], true), true);
+    assert.equal(
+      canAccessTeamTimesheetsTab(assignments, [ROLE.DEV], false, [
+        global("timesheets.read"),
+      ]),
+      true,
+    );
     assert.equal(
       canAccessTimeTeamPage(
         [global("timesheets:read"), global("timesheets:write")],
@@ -71,7 +78,7 @@ describe("team-requests-access", () => {
         assignments,
         [ROLE.DEV],
       ),
-      false,
+      true,
     );
   });
 

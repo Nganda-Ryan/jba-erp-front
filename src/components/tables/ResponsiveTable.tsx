@@ -33,6 +33,8 @@ export type TableColumnFilterPlacement = "header" | "column" | "both";
 export interface TableColumn<T> {
   key: string;
   label: string;
+  /** Classes appliquées au libellé de l’en-tête (ex. `text-sm`). */
+  headerClassName?: string;
   render?: (value: unknown, row: T) => React.ReactNode;
   priority?: "high" | "medium" | "low";
   /** Trie serveur : `key` ou `sortKey` doit matcher `orderBy` de l’API. */
@@ -1313,6 +1315,7 @@ export const ResponsiveTable = <T extends object>({
                   >
                     <TableColumnHeader
                       label={col.label}
+                      labelClassName={col.headerClassName}
                       locale={locale}
                       sortable={sortable}
                       sortActive={orderBy === sortKey}

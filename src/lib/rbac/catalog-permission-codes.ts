@@ -17,6 +17,7 @@ export const CATALOG_PERMISSION = {
   leaveRequestsWrite: "leave_requests.write",
   timesheetsRead: "timesheets.read",
   timesheetsWrite: "timesheets.write",
+  timesheetsGenerate: "timesheets.generate",
   projectsRead: "projects.read",
   projectsBrowse: "projects.browse",
   projectsWrite: "projects.write",
@@ -70,9 +71,34 @@ export const PROJECT_VIEW_PERMISSIONS = [
   CATALOG_PERMISSION.projectsBrowse,
 ] as const;
 
-/** Voir l’écran Directions / pôles (aligné API `org.chart.read`). */
+/** Voir l’écran Directions / pôles (API `org.chart.read` ; `*.read` catalogue historique). */
 export const ORG_STRUCTURE_VIEW_PERMISSIONS = [
   CATALOG_PERMISSION.orgChartRead,
+  CATALOG_PERMISSION.departmentsRead,
+  CATALOG_PERMISSION.polesRead,
   CATALOG_PERMISSION.departmentsWrite,
   CATALOG_PERMISSION.polesWrite,
+] as const;
+
+/** Annuaire / organigramme (`/people`). */
+export const PEOPLE_DIRECTORY_PERMISSIONS = [
+  CATALOG_PERMISSION.directoryRead,
+  CATALOG_PERMISSION.orgChartRead,
+  CATALOG_PERMISSION.orgTeamRead,
+] as const;
+
+/** Placeholder facturation (`/finance`) — `finance.read` aussi sur les types de décaissement. */
+export const FINANCE_BILLING_VIEW_PERMISSIONS = [
+  CATALOG_PERMISSION.financeRead,
+  CATALOG_PERMISSION.invoicesRead,
+  CATALOG_PERMISSION.reportsRead,
+] as const;
+
+/** Placeholder pipeline (`/business`). */
+export const BUSINESS_PIPELINE_VIEW_PERMISSIONS = [
+  CATALOG_PERMISSION.clientsRead,
+  CATALOG_PERMISSION.contractsRead,
+  CATALOG_PERMISSION.marketingRead,
+  CATALOG_PERMISSION.proposalsRead,
+  CATALOG_PERMISSION.scenariosRead,
 ] as const;

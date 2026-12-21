@@ -8,7 +8,10 @@ import {
   useUserCompetencyPoleContext,
 } from "@/hooks/useCompetencyPoleContext";
 import { t } from "@/i18n/t";
+import { canManagePoleDocuments } from "@/lib/permissions/effective-permission";
 import { cn } from "@/lib/utils";
+import { usePermissionsStore } from "@/store/permissionsStore";
+import { useSessionUser } from "@/store/sessionUserStore";
 
 export function PeopleOnboardingTab({
   user,
@@ -30,6 +33,11 @@ export function PeopleOnboardingTab({
   const pole = context?.pole ?? null;
   const poleId = pole?.id ?? null;
   const poleLabel = pole?.name?.trim() || null;
+  const permissions = usePermissionsStore((state) => state.permissions);
+  const session = useSessionUser();
+  const canWrite = Boolean(
+    pole && canManagePoleDocuments(permissions, pole, session?.userId),
+  );
 
   return (
     <div
@@ -39,6 +47,7 @@ export function PeopleOnboardingTab({
         <div className="space-y-2">
           <PoleEntityDocuments
             poleId={poleId}
+            canWrite={canWrite}
             enabled
             titleOverride={
               poleLabel

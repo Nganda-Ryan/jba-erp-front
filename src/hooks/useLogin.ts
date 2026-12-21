@@ -12,8 +12,8 @@ export function useLogin(callbackUrl?: string | null) {
   const router = useRouter();
 
   return useMutation({
-    mutationFn: async (email: string) => {
-      const result = await authLoginAction(email);
+    mutationFn: async (credentials: { username: string; password: string }) => {
+      const result = await authLoginAction(credentials);
       if (result.error) {
         throw new Error(getApiErrorMessage(result, t("errors.login")));
       }

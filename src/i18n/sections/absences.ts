@@ -18,9 +18,17 @@ export const absencesMessages = {
   "absence.form.createTitle": "Déclarer une absence imprévue",
   "absence.form.start": "Date de début",
   "absence.form.end": "Date de fin",
+  "absence.form.startTime": "Heure de début",
+  "absence.form.endTime": "Heure de fin",
   "absence.form.startRequired": "La date de début est obligatoire.",
+  "absence.form.startTimeRequired": "L’heure de début est obligatoire.",
+  "absence.form.endTimeRequired": "L’heure de fin est obligatoire.",
+  "absence.form.endTimeAfterStart":
+    "L’heure de fin doit être après l’heure de début.",
   "absence.form.endHelp":
     "Facultatif. Par défaut, l’absence couvre uniquement le jour de début.",
+  "absence.form.timeHelp":
+    "Obligatoire. Pour une absence partielle, indiquez le créneau, par exemple 12:00 à 14:00.",
   "absence.form.person": "Collaborateur",
   "absence.form.personHelp":
     "Vous-même, un N-1, ou tout collaborateur si vous avez l’écriture catalogue sur les demandes de congé.",

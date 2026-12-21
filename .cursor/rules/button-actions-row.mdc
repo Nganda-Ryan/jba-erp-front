@@ -1,0 +1,26 @@
+---
+description: Action buttons stay side by side, never stacked
+alwaysApply: true
+---
+
+# Boutons d’action côte à côte
+
+Dès qu’un pied, une barre ou un dialogue a **deux boutons d’action** (Annuler + confirmer, Tout effacer + Afficher, Annuler + Se déconnecter, etc.), ils sont **toujours sur la même ligne**, y compris sur mobile. Jamais l’un au-dessus de l’autre, jamais superposés.
+
+- Conteneur : `flex flex-row gap-2`. Pas de `flex-col`, `flex-col-reverse`, ni `sm:flex-row` (ça empile sous `sm`).
+- Chaque bouton : `min-w-0 flex-1` et la même hauteur (`h-9`).
+- `DialogFooter`, `ConfirmDialog`, `DrawerFooter`, sheet filtres : même règle. Le défaut de la primitive doit déjà être `flex-row`.
+
+```tsx
+// ❌ empilés (mobile)
+<DialogFooter className="flex-col-reverse sm:flex-row">
+  <Button variant="outline">Annuler</Button>
+  <Button variant="destructive">Se déconnecter</Button>
+</DialogFooter>
+
+// ✅ côte à côte, même sur petit écran
+<DialogFooter className="flex-row gap-2">
+  <Button variant="outline" className="h-9 min-w-0 flex-1">Annuler</Button>
+  <Button variant="destructive" className="h-9 min-w-0 flex-1">Se déconnecter</Button>
+</DialogFooter>
+```

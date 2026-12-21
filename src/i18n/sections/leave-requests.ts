@@ -79,7 +79,7 @@ export const leaveRequestsMessages = {
   "leave.decision.rejectTitle": "Refuser cette demande ?",
   "leave.decision.cancelTitle": "Annuler cette demande ?",
   "leave.decision.approveDescription":
-    "Le collaborateur sera considéré en congé sur la période et dispensé de timesheet.",
+    "Le collaborateur sera considéré en congé sur la période : pas de daily timesheet à remplir ces jours-là.",
   "leave.decision.approveAdjustDates":
     "Ajustez la période si besoin avant d’approuver la demande.",
   "leave.decision.rejectDescription":

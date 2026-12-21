@@ -1,6 +1,9 @@
 "use server";
 
-import { handleApi } from "@/lib/api/handle-api";
+import { apiFail, handleApi } from "@/lib/api/handle-api";
+import { isAccessAuthMode } from "@/lib/auth/auth-mode";
+import { ErrorCode } from "@/lib/constants/error-codes.enum";
+import { getVerifiedAccessEmail } from "@/lib/auth/cloudflare-access";
 import { getPostLoginRedirectPath } from "@/lib/routing/redirect-by-context";
 import {
   createSession,
@@ -23,8 +26,24 @@ function toSessionPayload(me: MeResponseDto): SessionPayload {
   };
 }
 
-export async function authLoginAction(email: string) {
+export async function authLoginAction(credentials: {
+  username: string;
+  password: string;
+}) {
+  if (isAccessAuthMode()) {
+    return apiFail(ErrorCode.RESOURCE_NOT_FOUND, ErrorCode.RESOURCE_NOT_FOUND);
+  }
   return handleApi(async () => {
+    const me = await authenticationService.login(credentials);
+    await createSession(toSessionPayload(me));
+    return { me, redirectTo: getPostLoginRedirectPath() };
+  });
+}
+
+/** Creates the portal session from a verified Cloudflare Access identity. */
+export async function authAccessSessionAction() {
+  return handleApi(async () => {
+    const email = await getVerifiedAccessEmail();
     const me = await authenticationService.getMeWithEmail(email);
     await createSession(toSessionPayload(me));
     return { me, redirectTo: getPostLoginRedirectPath() };
@@ -34,7 +53,10 @@ export async function authLoginAction(email: string) {
 export async function authLogoutAction() {
   return handleApi(async () => {
     await deleteSession();
-    return { ok: true as const };
+    return {
+      ok: true as const,
+      redirectTo: isAccessAuthMode() ? "/cdn-cgi/access/logout" : "/login",
+    };
   });
 }
 

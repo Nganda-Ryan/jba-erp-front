@@ -16,6 +16,8 @@ export type AbsenceDto = {
   requesterName?: string | null;
   startDate: string;
   endDate: string;
+  startTime: string | null;
+  endTime: string | null;
   status: AbsenceStatus;
   justificationDueAt: string;
   justificationState: AbsenceJustificationState;
@@ -44,6 +46,8 @@ export type AbsenceListResponseDto = {
 export type CreateAbsenceBodyDto = {
   startDate: string;
   endDate?: string;
+  startTime?: string;
+  endTime?: string;
   userId?: string;
   projectId?: string;
 };

@@ -31,6 +31,8 @@ type RequestBaseDto = {
   requesterName?: string | null;
   startDate: string;
   endDate: string;
+  startTime?: string | null;
+  endTime?: string | null;
   decidedByUserId: string | null;
   decidedByName?: string | null;
   decidedAt: string | null;

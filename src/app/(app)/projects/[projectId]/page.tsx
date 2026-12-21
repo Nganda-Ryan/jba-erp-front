@@ -34,13 +34,12 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { applyApiMutationError } from "@/hooks/useApiMutationError";
-import { useCanAccess } from "@/hooks/useCan";
+import { useCanManageProject } from "@/hooks/useCan";
 import { useProject, useProjectDelete } from "@/hooks/useProjects";
 import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
 import { ErrorCode } from "@/lib/constants/error-codes.enum";
 import { projectNextPhase } from "@/lib/projects/project-format";
-import { CATALOG_PERMISSION } from "@/lib/rbac/catalog-permission-codes";
 
 function ProjectDetailSkeleton() {
   return (
@@ -85,7 +84,9 @@ export default function ProjectDetailPage() {
   const [phaseAdvanceOpen, setPhaseAdvanceOpen] = useState(false);
 
   const project = projectQuery.data?.error ? null : (projectQuery.data?.data ?? null);
-  const manage = useCanAccess(CATALOG_PERMISSION.projectsWrite, project?.pmUserId);
+  const manage = useCanManageProject(
+    project ? { id: project.id, pmUserId: project.pmUserId } : null,
+  );
   const canManage = Boolean(project) && manage.loaded && manage.allowed;
   const denied = projectQuery.data?.code === ErrorCode.RESOURCE_FORBIDDEN || projectQuery.data?.code === ErrorCode.PERMISSION_DENIED;
   const missing = projectQuery.data?.code === ErrorCode.RESOURCE_NOT_FOUND;

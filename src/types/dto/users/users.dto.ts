@@ -34,6 +34,7 @@ export type UserResponseDto = {
   gender: "F" | "M" | null;
   timezone: string | null;
   isActive: boolean;
+  createdAt?: string | null;
   isProjectManager: boolean;
   isPoleLead: boolean;
   roles: string[];
@@ -85,7 +86,7 @@ export type UserListQueryDto = {
   page?: number;
   limit?: number;
   order?: "ASC" | "DESC";
-  orderBy?: "email" | "fullName";
+  orderBy?: "email" | "fullName" | "createdAt";
   isActive?: boolean;
   poleId?: string;
   q?: string;

@@ -1,6 +1,8 @@
 "use server";
 
 import { handleApi } from "@/lib/api/handle-api";
+import { CATALOG_PERMISSION } from "@/lib/rbac/catalog-permission-codes";
+import { requireCatalogPermissionForAction } from "@/lib/rbac/require-catalog-permission-action";
 import {
   getProject,
   getProjectMembers,
@@ -52,7 +54,10 @@ export async function findProjectMembersAction(
 export async function createProjectAction(
   body: CreateProjectBodyDto,
 ): Promise<ApiResponse<ProjectDto>> {
-  return handleApi(() => postProject(body));
+  return handleApi(async () => {
+    await requireCatalogPermissionForAction(CATALOG_PERMISSION.projectsWrite);
+    return postProject(body);
+  });
 }
 
 export async function updateProjectAction(

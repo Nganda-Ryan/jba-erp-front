@@ -46,7 +46,7 @@ Ne pas utiliser `CONTRACT` pour la carte Documents projet : `CONTRACT` = contrat
 | --- | --- | --- |
 | Carte **Documents** (`PoleEntityDocuments`) | `COMPETENCY_POLE` | `competency_poles.id` |
 
-Droits API : **lecture** = tout collaborateur avec profil org (`org_member_profiles`) si le pôle existe ; **écriture** = lead du pôle (`competency_poles.lead_user_id`) uniquement. Pas de permission `storage.*` globale.
+Droits API : **lecture** = tout collaborateur avec profil org (`org_member_profiles`) si le pôle existe ; **écriture** = lead du pôle (`competency_poles.lead_user_id`) ou `poles.write` (global / scopé à ce pôle). Pas de permission `storage.*` globale.
 
 ## Tâches projet (jalon + fiche tâche)
 

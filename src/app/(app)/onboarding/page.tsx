@@ -34,6 +34,7 @@ export default function OnboardingPage() {
       ) : (
         <PoleEntityDocuments
           poleId={pole.id}
+          canWrite={Boolean(data?.canWrite)}
           items={data?.items ?? []}
           titleOverride={t("people.onboarding.poleDocumentsTitle", undefined, { pole: pole.name })}
         />

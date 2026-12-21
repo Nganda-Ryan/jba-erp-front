@@ -37,7 +37,7 @@ function invalidateAttachments(
     queryKey: listQueryKey(entityType, entityId),
   });
   void queryClient.invalidateQueries({ queryKey: [...myPoleDocumentsQueryKey] });
-  if (entityType === "EXPENSE") {
+  if (entityType === "EXPENSE" || entityType === "EXPENSE_DOCUMENT") {
     void queryClient.invalidateQueries({ queryKey: ["expenses"] });
   }
 }
@@ -107,6 +107,32 @@ export function useAttachmentUpload(entityType: string, entityId: string) {
   });
 }
 
+export function useAttachmentUploadTo() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: {
+      entityType: string;
+      entityId: string;
+      fileName: string;
+      file: File;
+    }) => {
+      const formData = new FormData();
+      formData.append("file", input.file);
+      return uploadAttachmentAction(
+        input.entityType,
+        input.entityId,
+        input.fileName,
+        formData,
+      );
+    },
+    onSuccess: async (res, input) => {
+      if (!res.error) {
+        invalidateAttachments(queryClient, input.entityType, input.entityId);
+      }
+    },
+  });
+}
+
 export function useAttachmentReplace(entityType: string, entityId: string) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -136,7 +162,7 @@ export function useAttachmentDelete(entityType: string, entityId: string) {
           queryKey: listQueryKey(entityType, entityId),
         });
         await queryClient.invalidateQueries({ queryKey: [...myPoleDocumentsQueryKey] });
-        if (entityType === "EXPENSE") {
+        if (entityType === "EXPENSE" || entityType === "EXPENSE_DOCUMENT") {
           await queryClient.invalidateQueries({ queryKey: ["expenses"] });
         }
       }

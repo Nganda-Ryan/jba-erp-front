@@ -118,6 +118,7 @@ export const projectsMessages = {
   "projects.phasePath.attachProjectAria": "Joindre un document projet",
   "projects.phasePath.validateGate": "Confirmer le jalon",
   "projects.phasePath.advance": "Passer à la phase suivante",
+  "projects.phasePath.advanceTo": "Passer à {phase}",
   "projects.phasePath.attachPhaseGate": "Déposer",
   "projects.phasePath.phaseGateReady": "Déposé",
   "projects.phasePath.attachPhaseGateAria": "Déposer le document de ce gate",

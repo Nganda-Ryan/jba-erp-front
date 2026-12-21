@@ -1,6 +1,9 @@
 "use client";
 
-import { hasEffectivePermission } from "@/lib/permissions/effective-permission";
+import {
+  canManageProjectPermission,
+  hasEffectivePermission,
+} from "@/lib/permissions/effective-permission";
 import { usePermissionsStore } from "@/store/permissionsStore";
 import { useSessionUser } from "@/store/sessionUserStore";
 
@@ -24,5 +27,21 @@ export function useCanAccess(permission: string, ownerId?: string | null) {
     loaded: permissionsLoaded && session !== null,
     allowed: can || isOwner,
     isOwner,
+  };
+}
+
+/** Project mutations / attachments: PM or scoped `projects.write` (not catalogue-only `useCan`). */
+export function useCanManageProject(project: { id: string; pmUserId: string } | null | undefined) {
+  const permissions = usePermissionsStore((state) => state.permissions);
+  const permissionsLoaded = usePermissionsStore((state) => state.loaded);
+  const session = useSessionUser();
+  const allowed =
+    project != null &&
+    canManageProjectPermission(permissions, project, session?.userId ?? null);
+
+  return {
+    loaded: permissionsLoaded && session !== null,
+    allowed,
+    isPm: Boolean(project && session?.userId === project.pmUserId),
   };
 }

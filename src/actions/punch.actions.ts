@@ -1,6 +1,8 @@
 "use server";
 
 import { handleApi } from "@/lib/api/handle-api";
+import { CATALOG_PERMISSION } from "@/lib/rbac/catalog-permission-codes";
+import { requireCatalogPermissionForAction } from "@/lib/rbac/require-catalog-permission-action";
 import {
   getPunchChallengeStatus,
   postPunchChallenge,
@@ -12,11 +14,17 @@ import type {
 } from "@/types/dto/attendance/punch.dto";
 
 export async function issuePunchChallengeAction(): Promise<ApiResponse<PunchChallengeDto>> {
-  return handleApi(() => postPunchChallenge());
+  return handleApi(async () => {
+    await requireCatalogPermissionForAction(CATALOG_PERMISSION.attendanceKiosk);
+    return postPunchChallenge();
+  });
 }
 
 export async function getPunchChallengeStatusAction(): Promise<
   ApiResponse<PunchChallengeStatusDto>
 > {
-  return handleApi(() => getPunchChallengeStatus());
+  return handleApi(async () => {
+    await requireCatalogPermissionForAction(CATALOG_PERMISSION.attendanceKiosk);
+    return getPunchChallengeStatus();
+  });
 }

@@ -58,7 +58,8 @@ export const adminRolesMessages = {
     "Les changements non enregistrés seront perdus.",
   "admin.roles.form.discardConfirm": "Abandonner",
   "admin.roles.permissions.searchLabel": "Rechercher",
-  "admin.roles.permissions.searchPlaceholder": "Filtrer par code ou domaine",
+  "admin.roles.permissions.searchPlaceholder":
+    "Filtrer par nom, description, code ou domaine",
   "admin.roles.permissions.selectedCount": "{count} sélectionnée(s)",
   "admin.roles.permissions.empty": "Aucune permission ne correspond.",
   "admin.roles.permissions.loading": "Chargement du catalogue…",

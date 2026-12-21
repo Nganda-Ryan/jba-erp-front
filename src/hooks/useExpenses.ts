@@ -8,41 +8,53 @@ import {
 } from "@tanstack/react-query";
 
 import {
-  acceptExpenseAction,
-  completeExpenseAction,
-  createExpenseAction,
-  deleteExpenseAction,
-  disburseExpenseAction,
-  findExpenseAction,
-  findExpensesAction,
-  submitExpenseAction,
-  updateExpenseAction,
+  acceptExpenseLineAction,
+  createExpenseDocumentAction,
+  createExpenseLineAction,
+  deleteExpenseDocumentAction,
+  deleteExpenseLineAction,
+  disburseExpenseDocumentAction,
+  findExpenseDocumentAction,
+  findExpenseDocumentsAction,
+  recallExpenseDocumentAction,
+  returnExpenseLineAction,
+  settleExpenseDocumentAction,
+  submitExpenseDocumentAction,
+  submitExpenseSettlementAction,
+  updateExpenseDocumentAction,
+  updateExpenseLineAction,
 } from "@/actions/expenses.actions";
 import type { ApiResponse } from "@/types/api-response";
 import type {
   CreateExpenseBodyDto,
-  ExpenseDto,
-  ExpenseListQueryDto,
+  CreateExpenseDocumentBodyDto,
+  ExpenseDocumentDetailDto,
+  ExpenseDocumentListQueryDto,
   PatchExpenseBodyDto,
+  PatchExpenseDocumentBodyDto,
+  ReturnExpenseBodyDto,
 } from "@/types/dto/finance/expenses.dto";
 
 const rootKey = ["expenses"] as const;
 const STALE_MS = 30_000;
 
-export function useExpenseList(query: ExpenseListQueryDto, enabled = true) {
+export function useExpenseDocumentList(
+  query: ExpenseDocumentListQueryDto,
+  enabled = true,
+) {
   return useQuery({
     queryKey: [...rootKey, "list", query] as const,
-    queryFn: () => findExpensesAction(query),
+    queryFn: () => findExpenseDocumentsAction(query),
     placeholderData: keepPreviousData,
     enabled,
     staleTime: STALE_MS,
   });
 }
 
-export function useExpense(id: string | null, enabled = true) {
+export function useExpenseDocument(id: string | null, enabled = true) {
   return useQuery({
     queryKey: [...rootKey, "detail", id] as const,
-    queryFn: () => findExpenseAction(id!),
+    queryFn: () => findExpenseDocumentAction(id!),
     enabled: enabled && Boolean(id),
     staleTime: STALE_MS,
   });
@@ -55,39 +67,45 @@ function useInvalidateExpenses() {
   };
 }
 
-export function useExpenseCreate() {
+export function useExpenseDocumentCreate() {
   const invalidate = useInvalidateExpenses();
   return useMutation({
-    mutationFn: (body: CreateExpenseBodyDto) => createExpenseAction(body),
+    mutationFn: (body: CreateExpenseDocumentBodyDto) =>
+      createExpenseDocumentAction(body),
     onSuccess: async (res) => {
       if (!res.error) await invalidate();
     },
   });
 }
 
-export function useExpenseUpdate() {
+export function useExpenseDocumentUpdate() {
   const invalidate = useInvalidateExpenses();
   return useMutation({
-    mutationFn: ({ id, body }: { id: string; body: PatchExpenseBodyDto }) =>
-      updateExpenseAction(id, body),
+    mutationFn: ({
+      id,
+      body,
+    }: {
+      id: string;
+      body: PatchExpenseDocumentBodyDto;
+    }) => updateExpenseDocumentAction(id, body),
     onSuccess: async (res) => {
       if (!res.error) await invalidate();
     },
   });
 }
 
-export function useExpenseDelete() {
+export function useExpenseDocumentDelete() {
   const invalidate = useInvalidateExpenses();
   return useMutation({
-    mutationFn: (id: string) => deleteExpenseAction(id),
+    mutationFn: (id: string) => deleteExpenseDocumentAction(id),
     onSuccess: async (res) => {
       if (!res.error) await invalidate();
     },
   });
 }
 
-function useExpenseTransition(
-  mutationFn: (id: string) => Promise<ApiResponse<ExpenseDto>>,
+function useDocumentTransition(
+  mutationFn: (id: string) => Promise<ApiResponse<ExpenseDocumentDetailDto>>,
 ) {
   const invalidate = useInvalidateExpenses();
   return useMutation({
@@ -98,18 +116,74 @@ function useExpenseTransition(
   });
 }
 
-export function useExpenseSubmit() {
-  return useExpenseTransition(submitExpenseAction);
+export function useExpenseDocumentSubmit() {
+  return useDocumentTransition(submitExpenseDocumentAction);
 }
 
-export function useExpenseDisburse() {
-  return useExpenseTransition(disburseExpenseAction);
+export function useExpenseDocumentRecall() {
+  return useDocumentTransition(recallExpenseDocumentAction);
 }
 
-export function useExpenseComplete() {
-  return useExpenseTransition(completeExpenseAction);
+export function useExpenseDocumentDisburse() {
+  return useDocumentTransition(disburseExpenseDocumentAction);
 }
 
-export function useExpenseAccept() {
-  return useExpenseTransition(acceptExpenseAction);
+export function useExpenseSettlementSubmit() {
+  return useDocumentTransition(submitExpenseSettlementAction);
+}
+
+export function useExpenseDocumentSettle() {
+  return useDocumentTransition(settleExpenseDocumentAction);
+}
+
+export function useExpenseLineCreate() {
+  const invalidate = useInvalidateExpenses();
+  return useMutation({
+    mutationFn: ({
+      documentId,
+      body,
+    }: {
+      documentId: string;
+      body: CreateExpenseBodyDto;
+    }) => createExpenseLineAction(documentId, body),
+    onSuccess: async (res) => {
+      if (!res.error) await invalidate();
+    },
+  });
+}
+
+export function useExpenseLineUpdate() {
+  const invalidate = useInvalidateExpenses();
+  return useMutation({
+    mutationFn: ({ id, body }: { id: string; body: PatchExpenseBodyDto }) =>
+      updateExpenseLineAction(id, body),
+    onSuccess: async (res) => {
+      if (!res.error) await invalidate();
+    },
+  });
+}
+
+export function useExpenseLineDelete() {
+  const invalidate = useInvalidateExpenses();
+  return useMutation({
+    mutationFn: (id: string) => deleteExpenseLineAction(id),
+    onSuccess: async (res) => {
+      if (!res.error) await invalidate();
+    },
+  });
+}
+
+export function useExpenseLineAccept() {
+  return useDocumentTransition(acceptExpenseLineAction);
+}
+
+export function useExpenseLineReturn() {
+  const invalidate = useInvalidateExpenses();
+  return useMutation({
+    mutationFn: ({ id, body }: { id: string; body: ReturnExpenseBodyDto }) =>
+      returnExpenseLineAction(id, body),
+    onSuccess: async (res) => {
+      if (!res.error) await invalidate();
+    },
+  });
 }

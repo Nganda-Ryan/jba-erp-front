@@ -108,7 +108,7 @@ export const FAQ_ITEMS = [
   {
     question: "Qui peut se connecter ?",
     answer:
-      "Un compte actif dans core-api. En local, l’identité passe par l’email (x-user-email). En production, Cloudflare Access prendra le relais.",
+      "Un compte actif dans core-api. En local, nom d’utilisateur et mot de passe. En production, un code reçu par e-mail via Cloudflare Access.",
   },
   {
     question: "Pourquoi je ne vois pas la finance ?",

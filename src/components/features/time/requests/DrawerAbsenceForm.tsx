@@ -26,6 +26,7 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from "@/components/ui/drawer";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   Tooltip,
@@ -46,6 +47,7 @@ import {
   isValidInclusiveBusinessDateRange,
   todayBusinessDateInTimeZone,
 } from "@/lib/time";
+import { isHhMm, parseHhMm } from "@/lib/time/hhmm";
 import { parseIsoDate } from "@/lib/utils";
 import { useSessionRoles, useSessionUser } from "@/store/sessionUserStore";
 
@@ -53,16 +55,26 @@ type FormValues = {
   subjectUserId: string;
   startDate: string;
   endDate: string;
+  startTime: string;
+  endTime: string;
 };
+
+function clockValue(value: string): string {
+  return value.trim().slice(0, 5);
+}
 
 export function DrawerAbsenceForm({
   open,
   onOpenChange,
   presenceDeadline,
+  workStart,
+  workEnd,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   presenceDeadline: string;
+  workStart: string;
+  workEnd: string;
 }) {
   const session = useSessionUser();
   const roles = useSessionRoles();
@@ -89,6 +101,8 @@ export function DrawerAbsenceForm({
       subjectUserId: session?.userId ?? "",
       startDate: "",
       endDate: "",
+      startTime: workStart,
+      endTime: workEnd,
     },
   });
 
@@ -100,6 +114,8 @@ export function DrawerAbsenceForm({
       subjectUserId: session?.userId ?? "",
       startDate: "",
       endDate: "",
+      startTime: workStart,
+      endTime: workEnd,
     });
     setJustificationFile(undefined);
     setJustificationFieldKey((key) => key + 1);
@@ -119,10 +135,20 @@ export function DrawerAbsenceForm({
       setError("startDate", { message: t("leave.form.startNotPast") });
       return;
     }
-    if (
-      !isValidInclusiveBusinessDateRange(values.startDate, values.endDate)
-    ) {
+    if (!isValidInclusiveBusinessDateRange(values.startDate, values.endDate)) {
       setError("endDate", { message: t("leave.form.endNotBeforeStart") });
+      return;
+    }
+    const startClock = clockValue(values.startTime);
+    const endClock = clockValue(values.endTime);
+    const endDate = values.endDate || values.startDate;
+    if (
+      values.startDate === endDate &&
+      parseHhMm(endClock) !== null &&
+      parseHhMm(startClock) !== null &&
+      parseHhMm(endClock)! <= parseHhMm(startClock)!
+    ) {
+      setError("endTime", { message: t("absence.form.endTimeAfterStart") });
       return;
     }
 
@@ -142,6 +168,8 @@ export function DrawerAbsenceForm({
     const absenceUserId = userId ?? session?.userId ?? "";
     const res = await create.mutateAsync({
       startDate: values.startDate,
+      startTime: clockValue(values.startTime),
+      endTime: clockValue(values.endTime),
       ...(values.endDate ? { endDate: values.endDate } : {}),
       ...(userId ? { userId } : {}),
     });
@@ -283,6 +311,57 @@ export function DrawerAbsenceForm({
 
               <div className="space-y-1.5">
                 <div className="flex items-center gap-1.5">
+                  <Label htmlFor="absence-start-time">
+                    <span className="text-destructive" aria-hidden>
+                      *
+                    </span>{" "}
+                    {t("absence.form.startTime")}
+                  </Label>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <button
+                        type="button"
+                        aria-label={t("absence.form.timeHelp")}
+                      >
+                        <CircleHelp size={14} aria-hidden />
+                      </button>
+                    </TooltipTrigger>
+                    <TooltipContent className="z-[100010]">
+                      {t("absence.form.timeHelp")}
+                    </TooltipContent>
+                  </Tooltip>
+                </div>
+                <Controller
+                  name="startTime"
+                  control={control}
+                  rules={{
+                    required: t("absence.form.startTimeRequired"),
+                    validate: (value) =>
+                      isHhMm(clockValue(value)) ||
+                      t("absence.form.startTimeRequired"),
+                  }}
+                  render={({ field }) => (
+                    <Input
+                      id="absence-start-time"
+                      type="time"
+                      aria-required
+                      aria-invalid={Boolean(errors.startTime)}
+                      value={field.value}
+                      onChange={(event) =>
+                        field.onChange(clockValue(event.target.value))
+                      }
+                    />
+                  )}
+                />
+                {errors.startTime ? (
+                  <p className="text-sm text-destructive" role="alert">
+                    {errors.startTime.message}
+                  </p>
+                ) : null}
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="flex items-center gap-1.5">
                   <Label htmlFor="absence-end">{t("absence.form.end")}</Label>
                   <Tooltip>
                     <TooltipTrigger asChild>
@@ -325,6 +404,56 @@ export function DrawerAbsenceForm({
                 {errors.endDate ? (
                   <p className="text-sm text-destructive" role="alert">
                     {errors.endDate.message}
+                  </p>
+                ) : null}
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="absence-end-time">
+                  <span className="text-destructive" aria-hidden>
+                    *
+                  </span>{" "}
+                  {t("absence.form.endTime")}
+                </Label>
+                <Controller
+                  name="endTime"
+                  control={control}
+                  rules={{
+                    required: t("absence.form.endTimeRequired"),
+                    validate: (value, values) => {
+                      const endClock = clockValue(value);
+                      if (!isHhMm(endClock)) {
+                        return t("absence.form.endTimeRequired");
+                      }
+                      const startClock = clockValue(values.startTime);
+                      const endDate = values.endDate || values.startDate;
+                      if (
+                        values.startDate &&
+                        values.startDate === endDate &&
+                        isHhMm(startClock) &&
+                        parseHhMm(endClock)! <= parseHhMm(startClock)!
+                      ) {
+                        return t("absence.form.endTimeAfterStart");
+                      }
+                      return true;
+                    },
+                  }}
+                  render={({ field }) => (
+                    <Input
+                      id="absence-end-time"
+                      type="time"
+                      aria-required
+                      aria-invalid={Boolean(errors.endTime)}
+                      value={field.value}
+                      onChange={(event) =>
+                        field.onChange(clockValue(event.target.value))
+                      }
+                    />
+                  )}
+                />
+                {errors.endTime ? (
+                  <p className="text-sm text-destructive" role="alert">
+                    {errors.endTime.message}
                   </p>
                 ) : null}
               </div>

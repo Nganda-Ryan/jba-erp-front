@@ -103,6 +103,9 @@ export async function handleApi<T>(
       if (e.message.includes("BASE_URL")) {
         return toServerActionPayload(apiFail("CONFIG_BASE_URL", "CONFIG_BASE_URL"));
       }
+      if (e.message.includes("CF_ACCESS_") || e.message.includes("Cloudflare Access")) {
+        return toServerActionPayload(apiFail(ErrorCode.UNAUTHORIZED, ErrorCode.UNAUTHORIZED));
+      }
       const detail = e.message.trim() || ErrorCode.INTERNAL_SERVER_ERROR;
       return toServerActionPayload(
         apiFail(ErrorCode.INTERNAL_SERVER_ERROR, detail),

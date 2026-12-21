@@ -59,9 +59,13 @@ function ClientDetail() {
   const searchParams = useSearchParams();
   const tab = searchParams.get("tab");
   const active: ClientTabId = tab === "projects" ? "projects" : "info";
+  const readAccess = useCanAccess(CATALOG_PERMISSION.clientsRead);
   const writeAccess = useCanAccess(CATALOG_PERMISSION.clientsWrite);
   const canWrite = writeAccess.loaded && writeAccess.allowed;
-  const clientQuery = useClient(clientId);
+  const clientQuery = useClient(
+    clientId,
+    readAccess.loaded && readAccess.allowed,
+  );
   const remove = useClientDelete();
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -79,7 +83,8 @@ function ClientDetail() {
         ? t("clients.detail.loadError")
         : null;
   const missing = clientQuery.data?.code === ErrorCode.RESOURCE_NOT_FOUND;
-  const isLoading = !writeAccess.loaded || clientQuery.isPending;
+  const isLoading =
+    !readAccess.loaded || (readAccess.allowed && clientQuery.isPending);
 
   function goToList() {
     router.push("/projects/clients");
@@ -170,7 +175,7 @@ function ClientDetail() {
 
       <Guard
         loaded={!isLoading}
-        allowed={!denied}
+        allowed={readAccess.allowed && !denied}
         loading={<ClientDetailSkeleton />}
         fallback={
           <p className="text-sm text-destructive" role="alert">

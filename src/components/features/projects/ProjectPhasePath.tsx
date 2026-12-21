@@ -47,6 +47,7 @@ import { useGateTasks } from "@/hooks/useTasks";
 import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
 import { ErrorCode } from "@/lib/constants/error-codes.enum";
+import { gateTypeToValidateOnAdvance } from "@/lib/projects/phase-advance-gate";
 import {
   normalizeProjectPhase,
   projectNextPhase,
@@ -218,6 +219,18 @@ function findRequiredProofAttachment(
   return items.find((item) => isRequiredProofAttachment(item, gate, proofItems)) ?? null;
 }
 
+function attachmentForProofRequirement(
+  items: AttachmentDto[],
+  gate: ProjectGateDto | null,
+  requirement: ProjectPhaseRequirementDto,
+): AttachmentDto | null {
+  if (gate == null) return null;
+  const expectedFileName = projectPhaseRequiredDocumentLabel(requirement.code, gate.gateType);
+  const bySlot = items.find((item) => item.fileName === expectedFileName);
+  if (bySlot) return bySlot;
+  return findRequiredProofAttachment(items, gate, [requirement]);
+}
+
 function gateAttachmentListLabel(attachment: AttachmentDto): string {
   const legacyKey = LEGACY_PROJECT_FILE_NAME_LABEL_KEYS[attachment.fileName];
   if (legacyKey) return t(legacyKey);
@@ -247,7 +260,7 @@ function GateDocumentRow({
   onRequestUpload,
   onRequestDelete,
   actionsDisabled,
-  canAttachDocuments,
+  canUploadGateDocuments,
 }: {
   title: string;
   satisfied?: boolean;
@@ -259,7 +272,7 @@ function GateDocumentRow({
   onRequestUpload: (target: AttachmentUploadTarget) => void;
   onRequestDelete: (attachment: AttachmentDto) => void;
   actionsDisabled: boolean;
-  canAttachDocuments: boolean;
+  canUploadGateDocuments: boolean;
 }) {
   const signedUrl = useAttachmentSignedUrl();
 
@@ -326,7 +339,7 @@ function GateDocumentRow({
                 <Eye className="size-3.5" aria-hidden />
               )}
             </Button>
-            {canWrite && canAttachDocuments && !isPastTarget ? (
+            {canUploadGateDocuments && !isPastTarget ? (
               <Button
                 type="button"
                 size="icon"
@@ -340,7 +353,7 @@ function GateDocumentRow({
               </Button>
             ) : null}
           </>
-        ) : canWrite && canAttachDocuments && !isPastTarget && attachTarget != null ? (
+        ) : canUploadGateDocuments && !isPastTarget && attachTarget != null ? (
           <Button
             type="button"
             size="icon"
@@ -365,14 +378,14 @@ function GateMilestoneDocuments({
   isPastTarget,
   onRequestUpload,
   onAttachmentsChanged,
-  canAttachDocuments,
+  canUploadGateDocuments,
 }: {
   gate: ProjectGateDto | null;
   gateType: ProjectGateTypeDto | null;
   proofItems: ProjectPhaseRequirementDto[];
   canWrite: boolean;
   isPastTarget: boolean;
-  canAttachDocuments: boolean;
+  canUploadGateDocuments: boolean;
   onRequestUpload: (target: AttachmentUploadTarget) => void;
   onAttachmentsChanged: () => void;
 }) {
@@ -455,28 +468,29 @@ function GateMilestoneDocuments({
                       onRequestUpload={onRequestUpload}
                       onRequestDelete={setDeleteTarget}
                       actionsDisabled={actionsDisabled}
-                      canAttachDocuments={canAttachDocuments}
+                      canUploadGateDocuments={canUploadGateDocuments}
                     />
                   );
                 })
               : proofItems.map((requirement) => {
               const attachTarget = attachmentTargetForRequirement(requirement.code, { gate });
               const title = requiredDocumentRowTitle(requirement, gateType);
-              const satisfied = requirement.satisfied || requiredProof != null;
+              const attachment = attachmentForProofRequirement(items, gate, requirement);
+              const satisfied = requirement.satisfied || attachment != null;
               return (
                 <GateDocumentRow
                   key={requirement.code}
                   title={title}
                   satisfied={satisfied}
                   showRequirementBadge
-                  attachment={requiredProof}
+                  attachment={attachment}
                   canWrite={canWrite}
                   isPastTarget={isPastTarget}
                   attachTarget={attachTarget}
                   onRequestUpload={onRequestUpload}
                   onRequestDelete={setDeleteTarget}
                   actionsDisabled={actionsDisabled}
-                  canAttachDocuments={canAttachDocuments}
+                  canUploadGateDocuments={canUploadGateDocuments}
                 />
               );
             })}
@@ -492,7 +506,7 @@ function GateMilestoneDocuments({
                 onRequestUpload={onRequestUpload}
                 onRequestDelete={setDeleteTarget}
                 actionsDisabled={actionsDisabled}
-                canAttachDocuments={canAttachDocuments}
+                canUploadGateDocuments={canUploadGateDocuments}
               />
             ))}
           </ul>
@@ -761,7 +775,10 @@ function PhasePathGateDetail({
               proofItems={documentRequirements(activeRequirements.requirements)}
               canWrite={canWrite}
               isPastTarget={activeRequirements.isPastTarget}
-              canAttachDocuments={activeRequirements.canAttachGateDocuments}
+              canUploadGateDocuments={
+                activeRequirements.canUploadGateDocuments ??
+                (canWrite && activeRequirements.canAttachGateDocuments)
+              }
               onRequestUpload={onRequestUpload}
               onAttachmentsChanged={() => {
                 if (activeRequirements.gate) {
@@ -783,7 +800,7 @@ function PhasePathGateDetail({
                     <span className="text-xs text-muted-foreground">
                       {t("projects.phasePath.phaseGateReady")}
                     </span>
-                  ) : canWrite && !activeRequirements.isPastTarget ? (
+                  ) : activeRequirements.canUploadGateDocuments ? (
                     <Button
                       type="button"
                       size="sm"
@@ -947,8 +964,10 @@ export function ProjectPhasePath({
   );
   const gateForStep = activeRequirements?.gate ?? null;
   const gateIdForStep = gateForStep?.id ?? "";
-  const canAttachGateDocuments = activeRequirements?.canAttachGateDocuments ?? false;
-  const showGateExtraUpload = canWrite && canAttachGateDocuments && gateForStep != null;
+  const canUploadGateDocuments =
+    activeRequirements?.canUploadGateDocuments ??
+    (canWrite && (activeRequirements?.canAttachGateDocuments ?? false));
+  const showGateExtraUpload = canUploadGateDocuments && gateForStep != null;
 
   useGateTasks(
     gateIdForStep,
@@ -1008,12 +1027,11 @@ export function ProjectPhasePath({
   }
 
   async function advanceToNextPhase(next: ProjectPhaseDto) {
-    if (
-      activeRequirements?.gateType &&
-      activeRequirements.gate &&
-      !activeRequirements.gate.isValidated
-    ) {
-      const validateRes = await validateGate.mutateAsync(activeRequirements.gateType);
+    const gateTypeToValidate = activeRequirements
+      ? gateTypeToValidateOnAdvance(activeRequirements, next)
+      : null;
+    if (gateTypeToValidate) {
+      const validateRes = await validateGate.mutateAsync(gateTypeToValidate);
       if (validateRes.error) {
         toast.error(
           getApiErrorMessage(validateRes, t("projects.phasePath.gateValidateError")),

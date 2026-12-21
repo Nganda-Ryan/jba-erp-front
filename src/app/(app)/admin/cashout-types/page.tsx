@@ -89,8 +89,8 @@ export default function AdminCashoutTypesPage() {
       sortKey: "name",
       render: (_value, row) => (
         <div className="flex min-w-0 flex-col gap-0.5">
-          <span className="font-medium">{row.name}</span>
-          <span className="truncate font-mono text-xs text-muted-foreground">
+          <span className="text-sm font-medium">{row.name}</span>
+          <span className="truncate font-mono text-[11px] font-normal leading-tight text-muted-foreground">
             {row.code}
           </span>
         </div>

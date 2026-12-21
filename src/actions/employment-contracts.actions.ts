@@ -1,6 +1,15 @@
 "use server";
 
 import { handleApi } from "@/lib/api/handle-api";
+import { CATALOG_PERMISSION } from "@/lib/rbac/catalog-permission-codes";
+import { requireAnyCatalogPermissionForAction } from "@/lib/rbac/require-catalog-permission-action";
+
+async function assertSalaryWrite() {
+  await requireAnyCatalogPermissionForAction([
+    CATALOG_PERMISSION.salaryWrite,
+    CATALOG_PERMISSION.payrollWrite,
+  ]);
+}
 import {
   activateEmploymentContract,
   createEmploymentContract,
@@ -29,7 +38,10 @@ export async function createEmploymentContractAction(
   userId: string,
   body: CreateEmploymentContractBodyDto,
 ): Promise<ApiResponse<EmploymentContractDto>> {
-  return handleApi(() => createEmploymentContract(userId, body));
+  return handleApi(async () => {
+    await assertSalaryWrite();
+    return createEmploymentContract(userId, body);
+  });
 }
 
 export async function patchEmploymentContractAction(
@@ -37,28 +49,40 @@ export async function patchEmploymentContractAction(
   id: string,
   body: PatchEmploymentContractBodyDto,
 ): Promise<ApiResponse<EmploymentContractDto>> {
-  return handleApi(() => patchEmploymentContract(userId, id, body));
+  return handleApi(async () => {
+    await assertSalaryWrite();
+    return patchEmploymentContract(userId, id, body);
+  });
 }
 
 export async function activateEmploymentContractAction(
   userId: string,
   id: string,
 ): Promise<ApiResponse<EmploymentContractDto>> {
-  return handleApi(() => activateEmploymentContract(userId, id));
+  return handleApi(async () => {
+    await assertSalaryWrite();
+    return activateEmploymentContract(userId, id);
+  });
 }
 
 export async function suspendEmploymentContractAction(
   userId: string,
   id: string,
 ): Promise<ApiResponse<EmploymentContractDto>> {
-  return handleApi(() => suspendEmploymentContract(userId, id));
+  return handleApi(async () => {
+    await assertSalaryWrite();
+    return suspendEmploymentContract(userId, id);
+  });
 }
 
 export async function reactivateEmploymentContractAction(
   userId: string,
   id: string,
 ): Promise<ApiResponse<EmploymentContractDto>> {
-  return handleApi(() => reactivateEmploymentContract(userId, id));
+  return handleApi(async () => {
+    await assertSalaryWrite();
+    return reactivateEmploymentContract(userId, id);
+  });
 }
 
 export async function terminateEmploymentContractAction(
@@ -66,12 +90,18 @@ export async function terminateEmploymentContractAction(
   id: string,
   body: TerminateEmploymentContractBodyDto,
 ): Promise<ApiResponse<EmploymentContractDto>> {
-  return handleApi(() => terminateEmploymentContract(userId, id, body));
+  return handleApi(async () => {
+    await assertSalaryWrite();
+    return terminateEmploymentContract(userId, id, body);
+  });
 }
 
 export async function deleteEmploymentContractAction(
   userId: string,
   id: string,
 ): Promise<ApiResponse<{ id: string }>> {
-  return handleApi(() => deleteEmploymentContract(userId, id));
+  return handleApi(async () => {
+    await assertSalaryWrite();
+    return deleteEmploymentContract(userId, id);
+  });
 }

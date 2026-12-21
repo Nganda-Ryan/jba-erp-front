@@ -65,6 +65,20 @@ export function formatPeriod(startYmd: string, endYmd: string): string {
   return `${formatBusinessDate(startYmd)} – ${formatBusinessDate(endYmd)}`;
 }
 
+/** Période d’absence, avec heures locales si elles sont renseignées. */
+export function formatAbsencePeriod(
+  startYmd: string,
+  endYmd: string,
+  startTime?: string | null,
+  endTime?: string | null,
+): string {
+  if (!startTime || !endTime) return formatPeriod(startYmd, endYmd);
+  if (startYmd === endYmd) {
+    return `${formatBusinessDate(startYmd)} ${startTime}-${endTime}`;
+  }
+  return `${formatBusinessDate(startYmd)} ${startTime} au ${formatBusinessDate(endYmd)} ${endTime}`;
+}
+
 export function formatBusinessDateTime(
   isoUtc: string,
   timeZone: string,

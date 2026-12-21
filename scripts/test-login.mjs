@@ -3,7 +3,7 @@
  *
  *   npm run test:login              # .env.local ou shell (souvent localhost)
  *   npm run test:login:remote       # API Cloudflare prod (ignore .env.local)
- *   npm run test:login -- --remote --email marie@jba.local
+ *   npm run test:login -- --remote --username admin --password user1234
  */
 import { readFileSync, existsSync } from "node:fs";
 import path from "node:path";
@@ -46,16 +46,21 @@ function applyRemoteEnv() {
 }
 
 function parseArgs(argv) {
-  let email = "admin@jba.local";
+  let username = "admin";
+  let password = "user1234";
   let remote = false;
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--remote") {
       remote = true;
+    } else if (argv[i] === "--username" && argv[i + 1]) {
+      username = argv[++i].trim();
     } else if (argv[i] === "--email" && argv[i + 1]) {
-      email = argv[++i].trim().toLowerCase();
+      username = argv[++i].trim();
+    } else if (argv[i] === "--password" && argv[i + 1]) {
+      password = argv[++i];
     }
   }
-  return { email, remote };
+  return { username, password, remote };
 }
 
 function getBaseUrl() {
@@ -75,14 +80,16 @@ function requireAuthSecret() {
   return raw;
 }
 
-async function fetchMe(baseUrl, email) {
-  const url = new URL("api/v1/me", baseUrl).toString();
+async function postLogin(baseUrl, username, password) {
+  const url = new URL("api/v1/auth/login", baseUrl).toString();
   const res = await fetch(url, {
+    method: "POST",
     headers: {
       Accept: "application/json",
+      "Content-Type": "application/json",
       "Accept-Language": process.env.API_ACCEPT_LANGUAGE?.trim() || "fr-FR",
-      "x-user-email": email,
     },
+    body: JSON.stringify({ username, password }),
   });
   const text = await res.text();
   let body;
@@ -123,7 +130,7 @@ function ok(message) {
   console.log(`✓ ${message}`);
 }
 
-const { email, remote } = parseArgs(process.argv.slice(2));
+const { username, password, remote } = parseArgs(process.argv.slice(2));
 if (remote) {
   applyRemoteEnv();
 } else {
@@ -139,28 +146,28 @@ try {
   fail(e instanceof Error ? e.message : String(e));
 }
 
-console.log(`Login smoke test for ${email}${remote ? " (remote Cloudflare API)" : ""}`);
-console.log(`  GET ${new URL("api/v1/me", baseUrl).toString()}`);
+console.log(`Login smoke test for ${username}${remote ? " (remote Cloudflare API)" : ""}`);
+console.log(`  POST ${new URL("api/v1/auth/login", baseUrl).toString()}`);
 
-const { status, body } = await fetchMe(baseUrl, email);
+const { status, body } = await postLogin(baseUrl, username, password);
 
 if (status === 404) {
   fail(
-    `GET api/v1/me returned 404. Check BASE_URL (must be worker root, not …/api/v1). URL tried: ${new URL("api/v1/me", baseUrl)}`,
+    `POST api/v1/auth/login returned 404. Check BASE_URL (must be worker root, not …/api/v1). URL tried: ${new URL("api/v1/auth/login", baseUrl)}`,
   );
 }
 
 if (status === 401) {
-  fail(`GET api/v1/me returned 401 — account missing or inactive for ${email}.`);
+  fail(`POST api/v1/auth/login returned 401 — username or password rejected for ${username}.`);
 }
 
 if (status !== 200 || body.success !== true || !body.details) {
   console.error("Response:", JSON.stringify(body, null, 2));
-  fail(`GET api/v1/me failed with HTTP ${status}.`);
+  fail(`POST api/v1/auth/login failed with HTTP ${status}.`);
 }
 
 const me = body.details;
-ok(`API /me — ${me.fullName ?? me.email} (${(me.roles ?? []).join(", ")})`);
+ok(`API login — ${me.fullName ?? me.email} (${(me.roles ?? []).join(", ")})`);
 
 try {
   const { tokenLength, expiresAt } = await mintSessionJwt(me, authSecret);

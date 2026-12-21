@@ -6,10 +6,10 @@ export const routineMessages = {
   "routine.presence.description":
     "Scanner au kiosque et prévenir un retard depuis l’onglet Présence.",
   "routine.presence.cta": "Ouvrir ma présence",
-  "routine.timesheet.title": "Timesheet du jour",
+  "routine.timesheet.title": "Activités du jour",
   "routine.timesheet.description":
-    "Saisir les heures avant de partir. Aucune ligne n’est encore disponible.",
-  "routine.timesheet.cta": "Saisir le temps",
+    "Enregistrer les activités du jour avant de partir.",
+  "routine.timesheet.cta": "Saisir les activités",
   "routine.todo.title": "À faire aujourd’hui",
   "routine.todo.description":
     "Maximum 5 actions. La file se remplira avec les validations N+1 et les relances outil.",

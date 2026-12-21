@@ -18,7 +18,9 @@ import { CATALOG_PERMISSION } from "@/lib/rbac/catalog-permission-codes";
 export default function PeoplePage() {
   const searchParams = useSearchParams();
   const loaded = usePermissionsLoaded();
-  const canList = useCan(CATALOG_PERMISSION.directoryRead);
+  const canDirectoryRead = useCan(CATALOG_PERMISSION.directoryRead);
+  const canOrgTeamRead = useCan(CATALOG_PERMISSION.orgTeamRead);
+  const canList = canDirectoryRead || canOrgTeamRead;
   const canChart = useCan(CATALOG_PERMISSION.orgChartRead);
   const allowed = canList || canChart;
 
