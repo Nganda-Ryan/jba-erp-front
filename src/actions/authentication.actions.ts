@@ -27,7 +27,7 @@ function toSessionPayload(me: MeResponseDto): SessionPayload {
 }
 
 export async function authLoginAction(credentials: {
-  username: string;
+  email: string;
   password: string;
 }) {
   if (isAccessAuthMode()) {

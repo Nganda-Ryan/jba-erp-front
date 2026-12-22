@@ -13,7 +13,7 @@ export const fr = {
   "layout.header.profile": "Profil",
   "errors.generic": "Une erreur est survenue.",
   "errors.login":
-    "Connexion impossible. Vérifiez le nom d’utilisateur et le mot de passe.",
+    "Connexion impossible. Vérifiez l’adresse e-mail et le mot de passe.",
   "errors.loginAccess":
     "Connexion impossible. Vérifiez que votre compte existe et qu’il est actif.",
   "errors.apiNotFound":
@@ -235,7 +235,7 @@ export const fr = {
   "people.created": "Compte créé.",
   "people.form.title": "Nouveau compte",
   "people.form.hint":
-    "Ajoute un nouvel employé à l’annuaire.",
+    "Ajoute un nouvel employé à l’annuaire. L’activation envoie un e-mail de bienvenue avec le mot de passe initial.",
   "people.form.name": "Nom complet",
   "people.form.firstName": "Prénom",
   "people.form.lastName": "Nom",
@@ -585,7 +585,7 @@ export const fr = {
   "errors.ENOTFOUND": "Serveur API introuvable.",
   "errors.ERR_NETWORK": "Erreur réseau lors de l’appel à l’API.",
 
-  "errors.AUTH_1001": "Nom d’utilisateur ou mot de passe incorrect",
+  "errors.AUTH_1001": "Adresse e-mail ou mot de passe incorrect",
   "errors.AUTH_1004": "Accès non autorisé",
   "errors.AUTH_1010": "Lien Telegram invalide",
   "errors.AUTH_1011": "Lien Telegram expiré",

@@ -4,11 +4,11 @@ import { apiIdentityHeaders, apiPrivate, publicClient } from "@/lib/api/client";
 import type { MeResponseDto } from "@/types/dto/users/users.dto";
 
 export async function login(credentials: {
-  username: string;
+  email: string;
   password: string;
 }): Promise<MeResponseDto> {
   const { data } = await publicClient.post<MeResponseDto>("api/v1/auth/login", {
-    username: credentials.username.trim(),
+    email: credentials.email.trim().toLowerCase(),
     password: credentials.password,
   });
   return data;

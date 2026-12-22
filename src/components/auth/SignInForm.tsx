@@ -12,7 +12,7 @@ import { useLogin } from "@/hooks/useLogin";
 import { t } from "@/i18n/t";
 
 type SignInFormValues = {
-  username: string;
+  email: string;
   password: string;
 };
 
@@ -25,15 +25,20 @@ export default function SignInForm() {
     handleSubmit,
     formState: { errors },
   } = useForm<SignInFormValues>({
-    defaultValues: { username: "admin", password: "" },
+    defaultValues: { email: "", password: "" },
   });
 
-  const onSubmit = handleSubmit((values) => {
-    login.mutate({
-      username: values.username.trim(),
-      password: values.password,
-    });
-  });
+  const onSubmit = handleSubmit(
+    (values) => {
+      login.mutate({
+        email: values.email.trim().toLowerCase(),
+        password: values.password,
+      });
+    },
+    () => {
+      login.reset();
+    },
+  );
 
   return (
     <div className="flex w-full flex-1 flex-col px-6 lg:w-1/2">
@@ -60,25 +65,31 @@ export default function SignInForm() {
         <form noValidate onSubmit={onSubmit}>
           <div className="space-y-6">
             <div className="space-y-2">
-              <Label htmlFor="login-username">
+              <Label htmlFor="login-email">
                 <span className="text-destructive" aria-hidden>
                   *
                 </span>{" "}
-                {t("login.username")}
+                {t("login.email")}
               </Label>
               <Input
-                id="login-username"
-                type="text"
-                autoComplete="username"
-                placeholder={t("login.usernamePlaceholder")}
+                id="login-email"
+                type="email"
+                autoComplete="email"
+                autoCapitalize="none"
+                placeholder={t("login.emailPlaceholder")}
                 disabled={login.isPending}
                 aria-required
-                aria-invalid={Boolean(errors.username)}
-                {...register("username", { required: t("login.usernameRequired") })}
+                aria-invalid={Boolean(errors.email)}
+                {...register("email", {
+                  required: t("login.emailRequired"),
+                  onChange: (event) => {
+                    event.target.value = event.target.value.trim().toLowerCase();
+                  },
+                })}
               />
-              {errors.username ? (
+              {errors.email ? (
                 <p className="text-sm text-destructive" role="alert">
-                  {errors.username.message}
+                  {errors.email.message}
                 </p>
               ) : null}
             </div>
@@ -103,7 +114,6 @@ export default function SignInForm() {
                   {errors.password.message}
                 </p>
               ) : null}
-              <p className="text-xs text-muted-foreground">{t("login.seedHint")}</p>
             </div>
             <Button type="submit" className="w-full" disabled={login.isPending}>
               {login.isPending ? t("login.submitting") : t("login.submit")}
