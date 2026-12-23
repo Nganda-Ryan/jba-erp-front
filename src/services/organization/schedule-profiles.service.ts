@@ -23,6 +23,13 @@ export async function getScheduleProfile(
   return data;
 }
 
+export async function getMyScheduleProfile(): Promise<ScheduleProfileDto> {
+  const { data } = await apiPrivate.get<ScheduleProfileDto>(
+    "api/v1/me/schedule-profile",
+  );
+  return data;
+}
+
 export async function postScheduleProfile(
   body: CreateScheduleProfileBodyDto,
 ): Promise<ScheduleProfileDto> {

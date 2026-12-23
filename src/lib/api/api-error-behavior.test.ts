@@ -20,6 +20,12 @@ describe("resolveApiErrorBehavior", () => {
     });
   });
 
+  it("USER_1103 redirige vers login", () => {
+    assert.deepEqual(resolveApiErrorBehavior(ErrorCode.USER_INACTIVE), {
+      channel: "redirect_login",
+    });
+  });
+
   it("VAL_1301 avec field cible le formulaire", () => {
     assert.deepEqual(
       resolveApiErrorBehavior(ErrorCode.VALIDATION_ERROR, { field: "email" }),

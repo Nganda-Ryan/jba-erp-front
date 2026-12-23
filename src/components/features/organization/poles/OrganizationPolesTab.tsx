@@ -20,6 +20,7 @@ import { useDepartmentList } from "@/hooks/useDepartments";
 import { useCompetencyPoleList } from "@/hooks/useCompetencyPoles";
 import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
+import { compareFoldedLabels } from "@/lib/sort/folded-label";
 import { CATALOG_PERMISSION } from "@/lib/rbac/catalog-permission-codes";
 import type { CompetencyPoleDto } from "@/types/dto/organization/competency-poles.dto";
 
@@ -174,7 +175,7 @@ export function OrganizationPolesTab({
     }
     return [...departments]
       .filter((department) => grouped.has(department.id))
-      .sort((a, b) => a.name.localeCompare(b.name, "fr"))
+      .sort((a, b) => compareFoldedLabels(a.name, b.name))
       .map((department) => ({
         department,
         poles: grouped.get(department.id) ?? [],

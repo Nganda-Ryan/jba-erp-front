@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import AccessLoginBootstrap from "@/components/auth/AccessLoginBootstrap";
 import SignInForm from "@/components/auth/SignInForm";
 import SignInFormSkeleton from "@/components/auth/SignInFormSkeleton";
+import { endSessionIfAccountInactive } from "@/lib/auth/end-inactive-session";
 import { isAccessAuthMode } from "@/lib/auth/auth-mode";
 import { getPostLoginRedirectPath } from "@/lib/routing/redirect-by-context";
 import {
@@ -29,7 +30,10 @@ export default function LoginPage() {
 async function LoginPageContent() {
   const token = (await cookies()).get(SESSION_COOKIE_NAME)?.value;
   const session = await decodeSessionClaims(token);
-  if (session) redirect(getPostLoginRedirectPath());
+  if (session) {
+    const inactive = await endSessionIfAccountInactive();
+    if (!inactive) redirect(getPostLoginRedirectPath());
+  }
 
   if (isAccessAuthMode()) {
     return <AccessLoginBootstrap />;

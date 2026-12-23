@@ -20,6 +20,7 @@ import { useRoleAssignmentCreate } from "@/hooks/useRoleAssignments";
 import { useRoleList } from "@/hooks/useRoles";
 import { applyApiMutationError } from "@/hooks/useApiMutationError";
 import { t } from "@/i18n/t";
+import { roleLabel } from "@/lib/rbac/roles";
 
 type FormValues = {
   roleIds: string[];
@@ -48,7 +49,7 @@ export function DrawerRoleAssignmentForm({
   const roleOptions: Option[] =
     rolesQuery.data?.data?.map((role) => ({
       value: role.id,
-      label: `${role.code} - ${role.name}`,
+      label: roleLabel(role.code),
       disabled: assigned.has(role.id),
       keywords: [role.code, role.name],
     })) ?? [];

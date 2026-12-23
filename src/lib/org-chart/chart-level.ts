@@ -1,6 +1,7 @@
 import type { OrgTreeDto } from "@/types/dto/organization/org-tree.dto";
 
-export const ORG_CHART_MAX_LEVEL = 4;
+/** Toolbar levels 1–3; level 3 fully expands directions and poles (there is no deeper tier). */
+export const ORG_CHART_MAX_LEVEL = 3;
 
 export type OrgChartExpandedSets = {
   departmentIds: Set<string>;

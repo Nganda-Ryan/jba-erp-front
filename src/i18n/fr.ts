@@ -11,6 +11,8 @@ import { timesheetsMessages } from "./sections/timesheets";
 export const fr = {
   "layout.loading": "Chargement du contenu",
   "layout.header.profile": "Profil",
+  "form.fieldCharCount": "{current}/{max}",
+  "form.fieldCharLimitReached": "{max} caractères maximum.",
   "errors.generic": "Une erreur est survenue.",
   "errors.login":
     "Connexion impossible. Vérifiez l’adresse e-mail et le mot de passe.",
@@ -228,6 +230,8 @@ export const fr = {
   "people.status.active": "Actif",
   "people.status.inactive": "Désactivé",
   "people.status.deactivating": "Désactivation du compte…",
+  "people.status.activating": "Activation du compte…",
+  "people.status.activated": "Compte activé.",
   "people.status.reactivating": "Réactivation du compte…",
   "people.status.deactivated": "Compte désactivé.",
   "people.status.reactivated": "Compte réactivé.",
@@ -270,6 +274,10 @@ export const fr = {
   "people.deactivate.effectTelegram": "Le retrait du groupe Telegram Présence sera demandé.",
   "people.deactivate.effectDelegations": "Les délégations données ou reçues seront arrêtées.",
   "people.deactivate.confirm": "Désactiver le compte",
+  "people.activate.title": "Activer le compte ?",
+  "people.activate.description":
+    "Le compte de {name} pourra se connecter au portail.",
+  "people.activate.confirm": "Activer le compte",
   "people.reactivate.title": "Activer le compte ?",
   "people.reactivate.description":
     "Le compte de {name} pourra de nouveau se connecter. Les délégations arrêtées et le couplage Telegram ne sont pas restaurés.",
@@ -542,7 +550,7 @@ export const fr = {
     "Vous pourrez coupler Telegram plus tard. Le rappel d’intégration disparaîtra pour cette session.",
   "me.telegram.unlinkedTitle": "Compte Telegram non couplé",
   "me.telegram.unlinkedBody":
-    "Telegram sert à pointer votre présence, recevoir des rappels et ouvrir les Mini Apps. Aucune donnée sensible n’y transite.",
+    "Telegram sert à recevoir des rappels (timesheet de fin de journée) et à ouvrir les Mini Apps. Le pointage se fait dans le portail. Aucune donnée sensible n’y transite.",
   "me.telegram.couple": "Coupler mon compte Telegram",
   "me.telegram.linkedTitle": "Compte Telegram couplé",
   "me.telegram.linkedOn": "Compte Telegram couplé le {date}",
@@ -550,7 +558,7 @@ export const fr = {
   "me.telegram.unlink": "Dissocier",
   "me.telegram.unlinkTitle": "Dissocier Telegram ?",
   "me.telegram.unlinkDescription":
-    "Vous ne pourrez plus pointer ni recevoir de rappels par Telegram tant que vous ne l’aurez pas recouplé.",
+    "Vous ne recevrez plus de rappels Telegram tant que vous n’aurez pas recouplé le compte.",
   "me.telegram.unlinkConfirm": "Dissocier",
   "me.telegram.unlinking": "Dissociation…",
   "me.telegram.unlinkedSuccess": "Compte Telegram dissocié.",
@@ -571,6 +579,8 @@ export const fr = {
   "me.telegram.waiting": "En attente de validation dans Telegram…",
   "me.schedule.drawerTitle": "Profil horaire",
   "me.schedule.loading": "Chargement du profil horaire…",
+  "me.schedule.close": "Fermer",
+  "errors.me.schedule": "Impossible de charger vos horaires.",
   "me.schedule.work": "Horaires de travail",
   "me.schedule.lunch": "Pause déjeuner",
   "me.schedule.presence": "Limite de présence",
@@ -608,7 +618,8 @@ export const fr = {
   "errors.USER_1113": "Délégation invalide ou affectation expirée",
   "errors.USER_1114": "Cette délégation est déjà terminée",
   "errors.USER_1115": "Telegram doit être lié avant la fin de l’onboarding",
-  "errors.USER_1116": "Impossible de vous désactiver ou de désactiver le dernier admin",
+  "errors.USER_1116":
+    "Impossible de retirer vos propres droits d’administration ou de laisser l’application sans administrateur actif.",
   "errors.PERM_1201": "Permission refusée",
   "errors.PERM_1203": "Accès à cette ressource interdit",
   "errors.PERM_1204": "Les rôles système ne peuvent pas être modifiés",

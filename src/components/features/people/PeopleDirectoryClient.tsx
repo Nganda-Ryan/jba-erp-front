@@ -32,6 +32,8 @@ import { useUserList } from "@/hooks/useUsers";
 import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
 import { replaceSearchParams } from "@/lib/navigation/replace-search-params";
+import { USER_LIST_POLE_UNASSIGNED } from "@/lib/constants/user-list";
+import { formatOrgDisplayName } from "@/lib/organization/format-org-label";
 import { CATALOG_PERMISSION } from "@/lib/rbac/catalog-permission-codes";
 import { formatShortDate } from "@/lib/utils";
 import { useSessionUser } from "@/store/sessionUserStore";
@@ -168,10 +170,14 @@ export function PeopleDirectoryClient() {
         key: "poleId",
         label: t("people.filter.pole"),
         allOptionLabel: t("people.filter.poleAll"),
-        values: poles.map((pole) => ({
-          value: pole.id,
-          label: pole.name,
-        })),
+        fieldWidthClass: "min-w-[13rem] w-56",
+        values: [
+          { value: USER_LIST_POLE_UNASSIGNED, label: t("people.poleUnset") },
+          ...poles.map((pole) => ({
+            value: pole.id,
+            label: pole.name,
+          })),
+        ],
       },
     ],
     [poles],
@@ -183,6 +189,7 @@ export function PeopleDirectoryClient() {
         key: "fullName",
         label: t("people.table.collaborator"),
         headerClassName: "text-sm",
+        columnClassName: "w-[38%] min-w-56",
         priority: "medium",
         render: (_value, row) => (
           <span className="inline-flex min-w-0 items-center gap-2">
@@ -202,14 +209,17 @@ export function PeopleDirectoryClient() {
         key: "org",
         label: t("people.table.pole"),
         headerClassName: "text-sm",
+        columnClassName: "w-[18%] min-w-32",
         priority: "medium",
-        render: (_value, row) => row.org.poleName ?? t("people.poleUnset"),
+        render: (_value, row) =>
+          formatOrgDisplayName(row.org.poleName) ?? t("people.poleUnset"),
       },
       {
         key: "isActive",
         filterKey: "status",
         label: t("people.table.status"),
         headerClassName: "text-sm",
+        columnClassName: "w-[14%] whitespace-nowrap",
         priority: "low",
         filter: {
           values: [
@@ -225,6 +235,7 @@ export function PeopleDirectoryClient() {
         key: "createdAt",
         label: t("people.table.createdAt"),
         headerClassName: "text-sm",
+        columnClassName: "w-[14%] whitespace-nowrap",
         priority: "medium",
         sortable: true,
         sortKey: "createdAt",
@@ -237,6 +248,7 @@ export function PeopleDirectoryClient() {
       {
         key: "actions",
         label: "",
+        columnClassName: "w-12",
         render: (_value, row) => {
           const isSelf = session?.userId === row.userId;
           const canEditAccount = canWriteUsers;
@@ -328,6 +340,7 @@ export function PeopleDirectoryClient() {
         columns={columns}
         data={users?.items ?? []}
         keyField="userId"
+        fixedTableLayout
         isLoading={listQuery.isPending || listQuery.isPlaceholderData}
         searchPlaceholder={t("people.search")}
         searchDebounceMs={PEOPLE_SEARCH_DEBOUNCE_MS}
@@ -370,12 +383,11 @@ export function PeopleDirectoryClient() {
             replaceParams({ q: term || null, page: "1" });
           },
           onFilterChange: (next) => {
-            const patch: Record<string, string | null> = {
+            replaceParams({
               poleId: next.poleId || null,
+              status: next.status || null,
               page: "1",
-            };
-            if ("status" in next) patch.status = next.status || null;
-            replaceParams(patch);
+            });
           },
           onSortChange: (nextOrderBy, nextOrder) => {
             replaceParams({
@@ -405,6 +417,9 @@ export function PeopleDirectoryClient() {
           open
           userId={sheetUser.userId}
           profile={sheetProfile}
+          poleLabel={sheetUser.org.poleName}
+          departmentLabel={sheetUser.org.departmentName ?? null}
+          scheduleLabel={sheetUser.org.scheduleName ?? null}
           onOpenChange={setProfileOpen}
           onSaved={() => setProfileOpen(false)}
         />
@@ -417,10 +432,15 @@ export function PeopleDirectoryClient() {
           userId={sheetUser.userId}
           fullName={sheetUser.fullName}
           isActive={sheetUser.isActive}
+          hasActivatedBefore={sheetUser.hasActivatedBefore}
           onStatusChanged={({ userId, isActive: nextActive }) => {
             setSheetUser((prev) =>
               prev && prev.userId === userId
-                ? { ...prev, isActive: nextActive }
+                ? {
+                    ...prev,
+                    isActive: nextActive,
+                    hasActivatedBefore: nextActive ? true : prev.hasActivatedBefore,
+                  }
                 : prev,
             );
           }}

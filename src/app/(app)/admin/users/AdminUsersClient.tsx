@@ -17,6 +17,7 @@ import { applyApiMutationError } from "@/hooks/useApiMutationError";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
 import { CATALOG_PERMISSION } from "@/lib/rbac/catalog-permission-codes";
 import { roleLabel } from "@/lib/rbac/roles";
+import { useSessionUser } from "@/store/sessionUserStore";
 import type { UserResponseDto } from "@/types/dto/users/users.dto";
 
 function StatusToggle({
@@ -75,6 +76,7 @@ function StatusToggle({
 }
 
 export function AdminUsersClient() {
+  const session = useSessionUser();
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [q, setQ] = useState("");
@@ -148,14 +150,15 @@ export function AdminUsersClient() {
         key: "userId",
         label: "",
         priority: "low",
-        render: (_value, row) => (
-          <div className="flex justify-end">
-            <StatusToggle userId={row.userId} isActive={row.isActive} />
-          </div>
-        ),
+        render: (_value, row) =>
+          session?.userId === row.userId ? null : (
+            <div className="flex justify-end">
+              <StatusToggle userId={row.userId} isActive={row.isActive} />
+            </div>
+          ),
       },
     ],
-    [],
+    [session?.userId],
   );
 
   return (

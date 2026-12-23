@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ChevronDown, Menu, Moon, Search, Sun } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   DropdownMenu,
@@ -29,8 +30,8 @@ export default function AppHeader() {
   const user = useSessionUser();
   const logout = useLogout();
   const [logoutOpen, setLogoutOpen] = useState(false);
-  const displayName =
-    user?.fullName?.split(/\s+/)[0] ?? user?.fullName ?? "Compte";
+  const accountLoading = !user;
+  const displayName = user?.fullName?.split(/\s+/)[0] ?? user?.fullName ?? "";
 
   return (
     <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border bg-background/90 px-3 backdrop-blur md:px-4">
@@ -94,10 +95,18 @@ export default function AppHeader() {
               aria-label="Menu du compte"
             >
               <span className="flex size-8 items-center justify-center rounded-full bg-jba-charcoal text-[11px] font-medium text-white">
-                {getInitials(user?.fullName ?? user?.email ?? "JBA")}
+                {accountLoading ? (
+                  <span className="size-4 animate-pulse rounded-full bg-white/30" aria-hidden />
+                ) : (
+                  getInitials(user.fullName ?? user.email)
+                )}
               </span>
               <span className="hidden max-w-28 truncate text-sm font-medium sm:inline">
-                {displayName}
+                {accountLoading ? (
+                  <Skeleton className="inline-block h-4 w-20" aria-hidden />
+                ) : (
+                  displayName
+                )}
               </span>
               <ChevronDown
                 className="hidden size-4 text-muted-foreground sm:block"
@@ -107,10 +116,17 @@ export default function AppHeader() {
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-64 p-2">
             <div className="px-2 py-2">
-              <p className="text-sm font-medium text-foreground">
-                {user?.fullName ?? "Compte"}
-              </p>
-              <p className="mt-0.5 text-xs text-muted-foreground">{user?.email}</p>
+              {accountLoading ? (
+                <div className="space-y-1.5" aria-hidden>
+                  <Skeleton className="h-4 w-36" />
+                  <Skeleton className="h-3 w-44" />
+                </div>
+              ) : (
+                <>
+                  <p className="text-sm font-medium text-foreground">{user.fullName}</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">{user.email}</p>
+                </>
+              )}
             </div>
             <DropdownMenuItem asChild className="min-h-9">
               <Link href="/me">{t("layout.header.profile")}</Link>

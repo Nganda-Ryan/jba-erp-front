@@ -1,4 +1,4 @@
-import { List, Network, Printer, Table2 } from "lucide-react";
+import { Eraser, List, Network, Printer, Table2 } from "lucide-react";
 
 import { OrgChartButtonGroup } from "@/components/features/organization/chart/OrgChartButtonGroup";
 import { OrgChartLevelSelector } from "@/components/features/organization/chart/OrgChartLevelSelector";
@@ -25,6 +25,8 @@ export function OrgChartToolbar({
   onQueryChange,
   onLevelChange,
   onShowInactiveChange,
+  showResetFilters,
+  onResetFilters,
 }: {
   query: string;
   view: "tree" | "list" | "table";
@@ -32,15 +34,17 @@ export function OrgChartToolbar({
   departmentOptions: { value: string; label: string }[];
   chartLevel: number;
   showInactive: boolean;
+  showResetFilters: boolean;
   onViewChange: (value: "tree" | "list" | "table") => void;
   onDepartmentChange: (value: string) => void;
   onQueryChange: (value: string) => void;
   onLevelChange: (level: number) => void;
   onShowInactiveChange: (value: boolean) => void;
+  onResetFilters: () => void;
 }) {
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card p-3">
-      <div className="w-full min-w-[12rem] max-w-sm shrink-0">
+      <div className="min-w-[16rem] max-w-md flex-1 shrink-0 basis-64">
         <Label htmlFor="org-chart-search" className="sr-only">
           {t("org.chart.searchPlaceholder")}
         </Label>
@@ -106,6 +110,20 @@ export function OrgChartToolbar({
         />
         {t("org.chart.filter.showInactive")}
       </label>
+
+      {showResetFilters ? (
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          className="h-8 shrink-0 shadow-none"
+          aria-label={t("org.chart.filter.resetAria")}
+          onClick={onResetFilters}
+        >
+          <Eraser size={16} aria-hidden />
+          {t("org.chart.filter.reset")}
+        </Button>
+      ) : null}
 
       <Button
         type="button"

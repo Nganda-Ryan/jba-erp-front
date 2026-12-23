@@ -13,6 +13,7 @@ import {
 import { t } from "@/i18n/t";
 import type { OrgChartPersonIndex } from "@/lib/org-chart/build-org-index";
 import { resolvePersonName } from "@/lib/org-chart/build-org-index";
+import { formatOrgDisplayName } from "@/lib/organization/format-org-label";
 
 export function DrawerOrgMemberQuick({
   person,
@@ -37,9 +38,11 @@ export function DrawerOrgMemberQuick({
         <dt className="text-muted-foreground">Email</dt>
         <dd className="min-w-0 break-all">{person.email}</dd>
         <dt className="text-muted-foreground">{t("org.chart.field.department")}</dt>
-        <dd>{person.departmentName ?? t("people.profile.unset")}</dd>
+        <dd>
+          {formatOrgDisplayName(person.departmentName) ?? t("people.profile.unset")}
+        </dd>
         <dt className="text-muted-foreground">{t("org.chart.field.pole")}</dt>
-        <dd>{person.poleName ?? t("people.profile.unset")}</dd>
+        <dd>{formatOrgDisplayName(person.poleName) ?? t("people.profile.unset")}</dd>
         <dt className="text-muted-foreground">{t("org.chart.field.lead")}</dt>
         <dd>{leadName ?? t("people.profile.unset")}</dd>
         <dt className="text-muted-foreground">{t("org.chart.field.roles")}</dt>

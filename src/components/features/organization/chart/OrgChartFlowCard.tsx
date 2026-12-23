@@ -2,7 +2,10 @@ import type { ReactNode } from "react";
 
 import { OrgChartExpandToggle } from "@/components/features/organization/chart/OrgChartExpandToggle";
 import { useOrgChartFlowHoverPathIds } from "@/components/features/organization/chart/org-chart-flow-context";
-import { t } from "@/i18n/t";
+import {
+  orgChartMemberCountLabel,
+  orgChartPoleCountLabel,
+} from "@/lib/org-chart/org-chart-count-label";
 import { orgChartInitials } from "@/lib/org-chart/org-chart-initials";
 import { cn } from "@/lib/utils";
 
@@ -34,8 +37,8 @@ type OrgChartFlowCardProps = {
 function childSummary(count: number, key: "pole" | "member"): string {
   if (count <= 0) return "";
   return key === "pole"
-    ? t("org.chart.poleCount", undefined, { count: String(count) })
-    : t("org.chart.memberCount", undefined, { count: String(count) });
+    ? orgChartPoleCountLabel(count)
+    : orgChartMemberCountLabel(count);
 }
 
 export function OrgChartFlowCard({

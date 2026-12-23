@@ -1,5 +1,7 @@
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
+import { endSessionIfAccountInactive } from "@/lib/auth/end-inactive-session";
 import { getCachedAppUserFromCookie } from "@/lib/rbac/session-user";
 import { SessionUserAssign } from "@/store/sessionUserStore";
 
@@ -17,5 +19,8 @@ export function AppCookieSessionBoundary() {
 
 async function AppCookieSessionLoader() {
   const user = await getCachedAppUserFromCookie();
+  if (user && (await endSessionIfAccountInactive())) {
+    redirect("/login");
+  }
   return <SessionUserAssign user={user} />;
 }

@@ -3,6 +3,7 @@ export const peopleRoleAssignmentsMessages = {
   "people.roleAssignments.hint": "Affectations actives pour ce collaborateur.",
   "people.roleAssignments.add": "Ajouter",
   "people.roleAssignments.column.role": "Rôle",
+  "people.roleAssignments.roleUnknown": "Rôle indisponible",
   "people.roleAssignments.column.scope": "Périmètre",
   "people.roleAssignments.column.end": "Fin",
   "people.roleAssignments.removeAria": "Retirer l’affectation",

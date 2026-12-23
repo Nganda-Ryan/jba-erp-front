@@ -6,6 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { toast } from "sonner";
 
+import { authLogoutAction } from "@/actions/authentication.actions";
 import {
   isPermissionDenied,
   refreshAppSessionAfterDenied,
@@ -49,10 +50,16 @@ export function applyApiMutationError<TFieldValues extends FieldValues>({
   const behavior = resolveApiErrorBehavior(res.code, res.details);
 
   if (behavior.channel === "redirect_login") {
-    router?.push("/login");
     if (toastId !== undefined) {
       toast.error(message, { id: toastId });
     }
+    void authLogoutAction().finally(() => {
+      if (typeof window !== "undefined") {
+        window.location.assign("/login");
+      } else {
+        router?.push("/login");
+      }
+    });
     return true;
   }
 

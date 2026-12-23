@@ -62,7 +62,7 @@ export function resolveApiErrorBehavior(
     case ErrorCode.UNAUTHORIZED:
       return { channel: "redirect_login" };
     case ErrorCode.USER_INACTIVE:
-      return { channel: "blocking" };
+      return { channel: "redirect_login" };
     case ErrorCode.RESOURCE_FORBIDDEN:
       return { channel: "refresh_session" };
     case ErrorCode.PERMISSION_DENIED:

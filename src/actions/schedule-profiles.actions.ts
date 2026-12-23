@@ -3,6 +3,7 @@
 import { handleApi } from "@/lib/api/handle-api";
 import {
   deleteScheduleProfile,
+  getMyScheduleProfile,
   getScheduleProfile,
   getScheduleProfiles,
   patchScheduleProfile,
@@ -25,6 +26,12 @@ export async function findOneScheduleProfileAction(
   id: string,
 ): Promise<ApiResponse<ScheduleProfileDto>> {
   return handleApi(() => getScheduleProfile(id));
+}
+
+export async function findMyScheduleProfileAction(): Promise<
+  ApiResponse<ScheduleProfileDto>
+> {
+  return handleApi(() => getMyScheduleProfile());
 }
 
 export async function createScheduleProfileAction(

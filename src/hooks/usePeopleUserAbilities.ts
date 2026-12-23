@@ -36,7 +36,7 @@ export function usePeopleUserAbilities(
     isSelf,
     canEditAccount: canWriteUsers,
     canEditProfile: orgProfile.loaded && orgProfile.canEdit,
-    canToggleStatus: canWriteUsers,
+    canToggleStatus: canWriteUsers && !isSelf,
     canViewRoleAssignments: canReadRoles,
     canAssignRoles: canWriteRoles,
     canViewHr: canReadSalary || canReadPayroll || canReadHrDossier,

@@ -48,12 +48,9 @@ describe("expandedSetsForLevel", () => {
     assert.equal(poleIds.size, 0);
   });
 
-  it("level 3+ opens poles and members", () => {
+  it("level 3 opens poles and members", () => {
     const level3 = expandedSetsForLevel(3, TREE);
     assert.deepEqual([...level3.departmentIds], ["d1"]);
     assert.deepEqual([...level3.poleIds], ["p1"]);
-
-    const level4 = expandedSetsForLevel(4, TREE);
-    assert.deepEqual([...level4.poleIds], ["p1"]);
   });
 });

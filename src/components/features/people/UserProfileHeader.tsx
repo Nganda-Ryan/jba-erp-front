@@ -161,6 +161,7 @@ export function UserProfileHeader({
         userId={user.userId}
         fullName={user.fullName}
         isActive={user.isActive}
+        hasActivatedBefore={user.hasActivatedBefore}
       />
     </>
   );

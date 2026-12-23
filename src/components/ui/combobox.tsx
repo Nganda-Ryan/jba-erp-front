@@ -280,6 +280,7 @@ export function Combobox(props: ComboboxProps) {
                 "min-w-0 flex-1 truncate text-left font-normal",
                 !singleSelected && "text-muted-foreground",
               )}
+              title={singleSelected ? singleSelected.label : undefined}
             >
               {singleSelected ? singleSelected.label : placeholder}
             </span>

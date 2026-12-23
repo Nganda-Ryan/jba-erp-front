@@ -34,6 +34,7 @@ export type UserResponseDto = {
   gender: "F" | "M" | null;
   timezone: string | null;
   isActive: boolean;
+  hasActivatedBefore: boolean;
   createdAt?: string | null;
   isProjectManager: boolean;
   isPoleLead: boolean;

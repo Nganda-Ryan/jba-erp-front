@@ -14,14 +14,13 @@ import {
 } from "@/components/layout/SidenavLayout";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useDepartmentList } from "@/hooks/useDepartments";
-import { useCompetencyPoleList } from "@/hooks/useCompetencyPoles";
 import { useIsHydrated } from "@/hooks/useIsHydrated";
 import { useMe } from "@/hooks/useMe";
-import { useScheduleProfile } from "@/hooks/useScheduleProfile";
 import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
+import { formatOrgDisplayName } from "@/lib/organization/format-org-label";
 import { ErrorCode } from "@/lib/constants/error-codes.enum";
+import { cn } from "@/lib/utils";
 
 type MeTab = "info" | "telegram";
 
@@ -59,6 +58,24 @@ function MePageSkeleton() {
   );
 }
 
+function InfoRowLoading({ className }: { className?: string }) {
+  return <Skeleton className={cn("inline-block h-4 w-32 max-w-full", className)} aria-hidden />;
+}
+
+function OrgInfoValue({
+  value,
+  loading,
+  unsetLabel,
+}: {
+  value: string | null | undefined;
+  loading: boolean;
+  unsetLabel: string;
+}) {
+  if (loading) return <InfoRowLoading />;
+  const display = formatOrgDisplayName(value);
+  return display ?? unsetLabel;
+}
+
 function InfoRow({
   label,
   children,
@@ -90,20 +107,6 @@ export function MeClient() {
         ? t("me.loadError")
         : null;
 
-  const polesQuery = useCompetencyPoleList();
-  const departmentsQuery = useDepartmentList();
-  const poles = polesQuery.data?.data ?? [];
-  const departments = departmentsQuery.data?.data ?? [];
-
-  const pole = poles.find((item) => item.id === me?.org.poleId) ?? null;
-  const department =
-    departments.find((item) => item.id === pole?.departmentId) ?? null;
-
-  const scheduleQuery = useScheduleProfile(me?.org.scheduleProfileId);
-  const schedule = scheduleQuery.data?.error
-    ? null
-    : scheduleQuery.data?.data;
-
   const [coupleOpen, setCoupleOpen] = useState(false);
   const [scheduleOpen, setScheduleOpen] = useState(false);
 
@@ -121,6 +124,11 @@ export function MeClient() {
       scroll: false,
     });
   }
+
+  const orgMetaLoading =
+    meQuery.isFetching &&
+    Boolean(me?.org.poleId) &&
+    (!me?.org.poleName || !me?.org.departmentName);
 
   if (!hydrated || meQuery.isPending) {
     return <MePageSkeleton />;
@@ -200,14 +208,22 @@ export function MeClient() {
                 {me.timezone ?? t("me.info.unset")}
               </InfoRow>
               <InfoRow label={t("me.info.pole")}>
-                {pole?.name ?? t("me.info.unset")}
+                <OrgInfoValue
+                  value={me.org.poleName}
+                  loading={orgMetaLoading}
+                  unsetLabel={t("me.info.unset")}
+                />
               </InfoRow>
               <InfoRow label={t("me.info.department")}>
-                {department?.name ?? t("me.info.unset")}
+                <OrgInfoValue
+                  value={me.org.departmentName}
+                  loading={orgMetaLoading}
+                  unsetLabel={t("me.info.unset")}
+                />
               </InfoRow>
               <InfoRow label={t("me.info.schedule")}>
                 <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <span>{schedule?.name ?? t("me.info.unset")}</span>
+                  <span>{me.org.scheduleName ?? t("me.info.unset")}</span>
                   {me.org.scheduleProfileId ? (
                     <Button
                       type="button"
@@ -240,7 +256,6 @@ export function MeClient() {
       <DrawerScheduleProfile
         open={scheduleOpen}
         onOpenChange={setScheduleOpen}
-        scheduleProfileId={me.org.scheduleProfileId}
       />
     </>
   );

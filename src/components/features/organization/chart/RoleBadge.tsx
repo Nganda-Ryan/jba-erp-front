@@ -1,11 +1,5 @@
 import { Badge } from "@/components/ui/badge";
-import { t } from "@/i18n/t";
-
-function roleLabel(code: string): string {
-  const key = `org.chart.role.${code}`;
-  const resolved = t(key);
-  return resolved === key ? code : resolved;
-}
+import { roleLabel } from "@/lib/rbac/roles";
 
 export function RoleBadgeList({ roles }: { roles: string[] }) {
   const visible = roles.slice(0, 3);

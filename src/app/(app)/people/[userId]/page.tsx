@@ -152,6 +152,7 @@ export default function PeopleUserPage() {
                   canEditProfile={abilities.canEditProfile}
                   canViewRoleAssignments={abilities.canViewRoleAssignments}
                   canAssignRoles={abilities.canAssignRoles}
+                  isSelf={abilities.isSelf}
                   canDesignateInterim={abilities.canDesignateInterim}
                   onEditAccount={() => setAccountOpen(true)}
                   onEditProfile={() => setProfileOpen(true)}
@@ -199,6 +200,9 @@ export default function PeopleUserPage() {
                 open={profileOpen}
                 userId={user.userId}
                 profile={orgProfile}
+                poleLabel={user.org.poleName}
+                departmentLabel={user.org.departmentName ?? null}
+                scheduleLabel={user.org.scheduleName ?? null}
                 onOpenChange={setProfileOpen}
                 onSaved={() => setProfileOpen(false)}
               />

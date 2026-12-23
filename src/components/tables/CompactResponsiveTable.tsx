@@ -518,12 +518,15 @@ export const CompactResponsiveTable = <T extends object>({
   }, []);
 
   const handleFiltersReset = useCallback(() => {
+    const clearedFilters = Object.fromEntries(
+      filters.map((filter) => [filter.key, ""]),
+    );
     selectedFiltersRef.current = {};
     setSelectedFilters({});
     queueMicrotask(() => {
-      onFilterChangeRef.current?.({});
+      onFilterChangeRef.current?.(clearedFilters);
     });
-  }, []);
+  }, [filters]);
 
   const activeFilterCount = Object.values(selectedFilters).filter(
     (v) => v && v !== "",
@@ -572,7 +575,7 @@ export const CompactResponsiveTable = <T extends object>({
           {totalItems}
         </span>{" "}
         {locale === "fr" ? "résultat" : "result"}
-        {totalItems !== 1 ? "s" : ""}
+        {totalItems > 1 ? "s" : ""}
       </div>
     ) : null;
 

@@ -8,15 +8,19 @@ import { Combobox, type Option } from "@/components/ui/combobox";
 import { useDepartmentList } from "@/hooks/useDepartments";
 import { useCompetencyPoleList } from "@/hooks/useCompetencyPoles";
 import { t } from "@/i18n/t";
+import { compareFoldedLabels } from "@/lib/sort/folded-label";
 
 export function PoleByDepartmentPicker({
   value,
   onChange,
   disabled = false,
+  selectedLabel = null,
 }: {
   value: string | null;
   onChange: (poleId: string | null) => void;
   disabled?: boolean;
+  /** Label already known (fiche) so the trigger is not empty while the catalogue loads. */
+  selectedLabel?: string | null;
 }) {
   const departmentsQuery = useDepartmentList();
   const polesQuery = useCompetencyPoleList();
@@ -35,16 +39,20 @@ export function PoleByDepartmentPicker({
     const sorted = [...poles].sort((a, b) => {
       const deptA = departmentNameById.get(a.departmentId) ?? "";
       const deptB = departmentNameById.get(b.departmentId) ?? "";
-      const byDept = deptA.localeCompare(deptB, "fr");
+      const byDept = compareFoldedLabels(deptA, deptB);
       if (byDept !== 0) return byDept;
-      return a.name.localeCompare(b.name, "fr");
+      return compareFoldedLabels(a.name, b.name);
     });
-    return sorted.map((pole) => ({
+    const mapped = sorted.map((pole) => ({
       value: pole.id,
       label: `${departmentNameById.get(pole.departmentId) ?? "-"} · ${pole.name}`,
       keywords: [pole.code, pole.name],
     }));
-  }, [poles, departmentNameById]);
+    if (value && selectedLabel && !mapped.some((option) => option.value === value)) {
+      return [{ value, label: selectedLabel }, ...mapped];
+    }
+    return mapped;
+  }, [poles, departmentNameById, value, selectedLabel]);
 
   const pending = departmentsQuery.isPending || polesQuery.isPending;
 
@@ -53,7 +61,7 @@ export function PoleByDepartmentPicker({
       <Combobox
         className="min-w-0 flex-1"
         value={value ?? ""}
-        disabled={disabled}
+        disabled={disabled || pending}
         isLoading={pending}
         options={options}
         placeholder={t("people.profile.picker.pole")}
@@ -65,7 +73,7 @@ export function PoleByDepartmentPicker({
           type="button"
           variant="outline"
           className="size-10 shrink-0 px-0 sm:size-8"
-          disabled={disabled}
+          disabled={disabled || pending}
           aria-label={t("people.profile.picker.clear")}
           onClick={() => onChange(null)}
         >

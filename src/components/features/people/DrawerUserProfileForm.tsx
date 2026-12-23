@@ -20,6 +20,8 @@ import {
   DrawerTitle,
 } from "@/components/ui/drawer";
 import { Label } from "@/components/ui/label";
+import { useCompetencyPoleList } from "@/hooks/useCompetencyPoles";
+import { useDepartmentList } from "@/hooks/useDepartments";
 import { useOrgMemberProfileUpdate } from "@/hooks/useOrgMemberProfile";
 import { useScheduleProfiles } from "@/hooks/useScheduleProfiles";
 import { t } from "@/i18n/t";
@@ -30,6 +32,9 @@ type DrawerUserProfileFormProps = {
   open: boolean;
   userId: string;
   profile: OrgMemberProfileDto;
+  poleLabel?: string | null;
+  departmentLabel?: string | null;
+  scheduleLabel?: string | null;
   onOpenChange: (open: boolean) => void;
   onSaved: () => void;
 };
@@ -43,18 +48,44 @@ export function DrawerUserProfileForm({
   open,
   userId,
   profile,
+  poleLabel = null,
+  departmentLabel = null,
+  scheduleLabel = null,
   onOpenChange,
   onSaved,
 }: DrawerUserProfileFormProps) {
   const router = useRouter();
   const updateProfile = useOrgMemberProfileUpdate(userId);
-  const scheduleQuery = useScheduleProfiles(open);
+  const polesQuery = useCompetencyPoleList();
+  const departmentsQuery = useDepartmentList();
+  const scheduleQuery = useScheduleProfiles();
   const [discardOpen, setDiscardOpen] = useState(false);
+
+  const catalogsPending =
+    polesQuery.isPending || departmentsQuery.isPending || scheduleQuery.isPending;
+
+  const poleSelectedLabel =
+    profile.poleId && poleLabel
+      ? departmentLabel
+        ? `${departmentLabel} · ${poleLabel}`
+        : poleLabel
+      : null;
 
   const scheduleOptions: Option[] = useMemo(() => {
     const items = scheduleQuery.data?.data ?? [];
-    return items.map((item) => ({ value: item.id, label: item.name }));
-  }, [scheduleQuery.data?.data]);
+    const mapped = items.map((item) => ({ value: item.id, label: item.name }));
+    if (
+      profile.scheduleProfileId &&
+      scheduleLabel &&
+      !mapped.some((option) => option.value === profile.scheduleProfileId)
+    ) {
+      return [
+        { value: profile.scheduleProfileId, label: scheduleLabel },
+        ...mapped,
+      ];
+    }
+    return mapped;
+  }, [scheduleQuery.data?.data, profile.scheduleProfileId, scheduleLabel]);
 
   const {
     control,
@@ -131,6 +162,8 @@ export function DrawerUserProfileForm({
                   <PoleByDepartmentPicker
                     value={field.value}
                     onChange={field.onChange}
+                    selectedLabel={poleSelectedLabel}
+                    disabled={catalogsPending}
                   />
                 )}
               />
@@ -150,6 +183,7 @@ export function DrawerUserProfileForm({
                     value={field.value}
                     options={scheduleOptions}
                     isLoading={scheduleQuery.isPending}
+                    disabled={catalogsPending}
                     placeholder={t("people.profile.picker.schedule")}
                     emptyMessage={t("people.profile.picker.empty")}
                     onChange={field.onChange}
@@ -164,13 +198,19 @@ export function DrawerUserProfileForm({
             </div>
           </form>
 
-          <DrawerFooter>
-            <Button type="button" variant="outline" onClick={requestClose}>
+          <DrawerFooter className="flex-row gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              className="h-9 min-w-0 flex-1"
+              onClick={requestClose}
+            >
               {t("people.profile.form.cancel")}
             </Button>
             <Button
               type="submit"
-              disabled={pending}
+              className="h-9 min-w-0 flex-1"
+              disabled={pending || catalogsPending}
               onClick={handleSubmit(onSubmit)}
             >
               {pending ? t("people.profile.form.saving") : t("people.profile.form.save")}

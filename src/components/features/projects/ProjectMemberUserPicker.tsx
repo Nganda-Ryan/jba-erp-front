@@ -8,6 +8,7 @@ import { Combobox, type Option } from "@/components/ui/combobox";
 import { useProjectMembers } from "@/hooks/useProjects";
 import { useUser } from "@/hooks/useUsers";
 import { t } from "@/i18n/t";
+import { compareFoldedLabels } from "@/lib/sort/folded-label";
 
 export function ProjectMemberUserPicker({
   projectId,
@@ -44,7 +45,7 @@ export function ProjectMemberUserPicker({
     const rows = [...members]
       .filter((member) => member.status === "ACTIVE")
       .sort((a, b) =>
-      (a.fullName ?? a.email).localeCompare(b.fullName ?? b.email, "fr"),
+      compareFoldedLabels(a.fullName ?? a.email, b.fullName ?? b.email),
     );
     const next: Option[] = rows.map((member) => ({
       value: member.userId,

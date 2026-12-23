@@ -35,6 +35,8 @@ export interface TableColumn<T> {
   label: string;
   /** Classes appliquées au libellé de l’en-tête (ex. `text-sm`). */
   headerClassName?: string;
+  /** Classes appliquées à la cellule et à l’en-tête (ex. largeur fixe avec `table-fixed`). */
+  columnClassName?: string;
   render?: (value: unknown, row: T) => React.ReactNode;
   priority?: "high" | "medium" | "low";
   /** Trie serveur : `key` ou `sortKey` doit matcher `orderBy` de l’API. */
@@ -84,6 +86,8 @@ export type FilterOption =
       /** Libellé de l’option « tout » (valeur vide), préfixée automatiquement. */
       allOptionLabel?: string;
       values: { label: string; value: string }[];
+      /** Conteneur du filtre (barre desktop), ex. `min-w-[13rem] w-56`. */
+      fieldWidthClass?: string;
     }
   | {
       key: string;
@@ -214,6 +218,8 @@ export interface DataTableProps<T> {
   initialSearch?: string;
   /** Filtres colonnes synchronisés avec l’URL ou l’état serveur (`pagination.onFilterChange`). */
   initialSelectedFilters?: Record<string, string>;
+  /** Largeurs de colonnes stables (`table-fixed` + `columnClassName`). */
+  fixedTableLayout?: boolean;
   /** Render prop optionnel pour remplacer le rendu standard de la carte sur mobile. */
   renderMobileCard?: (row: T, ctx: MobileCardContext<T>) => React.ReactNode;
 }
@@ -573,7 +579,11 @@ const DesktopFiltersRow = React.memo(
             key={filter.key}
             className={cn(
               "flex min-w-[9.5rem] flex-col",
-              isDateTableFilter(filter) ? "w-44" : "w-40",
+              isDateTableFilter(filter)
+                ? "w-44"
+                : !isDateTableFilter(filter) && filter.fieldWidthClass
+                  ? filter.fieldWidthClass
+                  : "w-52",
             )}
           >
             <TableFilterField
@@ -661,6 +671,7 @@ export const ResponsiveTable = <T extends object>({
   showResultCount = true,
   initialSearch = "",
   initialSelectedFilters = {},
+  fixedTableLayout = false,
 }: DataTableProps<T>) => {
   const {
     onSearchChange,
@@ -921,13 +932,16 @@ export const ResponsiveTable = <T extends object>({
   }, []);
 
   const handleFiltersReset = useCallback(() => {
+    const clearedFilters = Object.fromEntries(
+      mobilePanelFilters.map((filter) => [filter.key, ""]),
+    );
     selectedFiltersRef.current = {};
     setSelectedFilters({});
     queueMicrotask(() => {
-      onFilterChangeRef.current?.({});
+      onFilterChangeRef.current?.(clearedFilters);
       onResetFilterExtras?.();
     });
-  }, [onResetFilterExtras]);
+  }, [mobilePanelFilters, onResetFilterExtras]);
 
   const activeFilterCount = Object.values(selectedFilters).filter(
     (v) => v && v !== "",
@@ -990,7 +1004,7 @@ export const ResponsiveTable = <T extends object>({
           {totalItems}
         </span>{" "}
         {locale === "fr" ? "résultat" : "result"}
-        {totalItems !== 1 ? "s" : ""}
+        {totalItems > 1 ? "s" : ""}
       </div>
     ) : null;
 
@@ -1274,7 +1288,12 @@ export const ResponsiveTable = <T extends object>({
           </div>
         ) : null}
         <div className="overflow-x-auto">
-        <table className="min-w-full divide-y divide-border">
+        <table
+          className={cn(
+            "min-w-full divide-y divide-border",
+            fixedTableLayout && "w-full table-fixed",
+          )}
+        >
           <thead className="bg-muted/40">
             <tr>
               {selection ? (
@@ -1304,7 +1323,7 @@ export const ResponsiveTable = <T extends object>({
                 return (
                   <th
                     key={col.key}
-                    className="px-2 py-1.5 text-left"
+                    className={cn("px-2 py-1.5 text-left", col.columnClassName)}
                     aria-sort={
                       sortable && orderBy === sortKey
                         ? order === "ASC"
@@ -1414,7 +1433,10 @@ export const ResponsiveTable = <T extends object>({
                       {columns.map((col) => (
                         <td
                           key={col.key}
-                          className="px-3 py-2 text-sm text-foreground"
+                          className={cn(
+                            "px-3 py-2 text-sm text-foreground",
+                            col.columnClassName,
+                          )}
                         >
                           {renderCellContent(row, col)}
                         </td>

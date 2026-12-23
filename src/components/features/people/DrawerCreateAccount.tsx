@@ -6,6 +6,7 @@ import { Controller, useForm } from "react-hook-form";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
+import { FieldMaxLengthCounter } from "@/components/common/FieldMaxLengthCounter";
 import { applyCreateAccountFormApiErrors } from "@/components/features/people/user-form-api-errors";
 import { PersonUserPicker } from "@/components/features/people/PersonUserPicker";
 import { PoleByDepartmentPicker } from "@/components/features/people/PoleByDepartmentPicker";
@@ -35,6 +36,7 @@ import {
   DEFAULT_IANA_TIMEZONE,
   listIanaTimeZones,
 } from "@/lib/timezone/iana-timezones";
+import { roleLabel } from "@/lib/rbac/roles";
 import { isAccountEmailFormatValid } from "@/lib/validation/account-email";
 
 type FormValues = {
@@ -58,6 +60,8 @@ const TIMEZONE_OPTIONS: Option[] = listIanaTimeZones().map((zone) => ({
   value: zone,
   label: zone,
 }));
+
+const PERSON_NAME_MAX_LENGTH = 80;
 
 function RequiredMark() {
   return (
@@ -86,8 +90,8 @@ export function DrawerCreateAccount({
   const roleOptions: Option[] =
     rolesQuery.data?.data?.map((role) => ({
       value: role.code,
-      label: role.name,
-      keywords: [role.code],
+      label: roleLabel(role.code),
+      keywords: [role.code, role.name],
     })) ?? [];
 
   const {
@@ -96,6 +100,7 @@ export function DrawerCreateAccount({
     handleSubmit,
     reset,
     setError,
+    watch,
     formState: { errors, isDirty },
   } = useForm<FormValues>({
     defaultValues: {
@@ -112,6 +117,8 @@ export function DrawerCreateAccount({
   const schedules = useScheduleProfiles(open);
 
   const pending = createUser.isPending;
+  const firstNameValue = watch("firstName");
+  const lastNameValue = watch("lastName");
 
   function close() {
     onOpenChange(false);
@@ -182,14 +189,20 @@ export function DrawerCreateAccount({
                   </Label>
                   <Input
                     id="account-firstName"
-                    maxLength={80}
+                    maxLength={PERSON_NAME_MAX_LENGTH}
                     aria-required
                     aria-invalid={Boolean(errors.firstName)}
+                    aria-describedby="account-firstName-count"
                     {...register("firstName", {
                       required: t("people.form.firstNameRequired"),
                       validate: (value) =>
                         value.trim().length > 0 || t("people.form.firstNameRequired"),
                     })}
+                  />
+                  <FieldMaxLengthCounter
+                    id="account-firstName-count"
+                    value={firstNameValue}
+                    max={PERSON_NAME_MAX_LENGTH}
                   />
                   {errors.firstName ? (
                     <p className="text-sm text-destructive" role="alert">
@@ -203,14 +216,20 @@ export function DrawerCreateAccount({
                   </Label>
                   <Input
                     id="account-lastName"
-                    maxLength={80}
+                    maxLength={PERSON_NAME_MAX_LENGTH}
                     aria-required
                     aria-invalid={Boolean(errors.lastName)}
+                    aria-describedby="account-lastName-count"
                     {...register("lastName", {
                       required: t("people.form.lastNameRequired"),
                       validate: (value) =>
                         value.trim().length > 0 || t("people.form.lastNameRequired"),
                     })}
+                  />
+                  <FieldMaxLengthCounter
+                    id="account-lastName-count"
+                    value={lastNameValue}
+                    max={PERSON_NAME_MAX_LENGTH}
                   />
                   {errors.lastName ? (
                     <p className="text-sm text-destructive" role="alert">

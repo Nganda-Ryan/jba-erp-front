@@ -14,6 +14,7 @@ export function UserAccountStatusConfirm({
   userId,
   fullName,
   isActive,
+  hasActivatedBefore = true,
   disabled = false,
   hideTrigger = false,
   open: openProp,
@@ -23,6 +24,8 @@ export function UserAccountStatusConfirm({
   userId: string;
   fullName: string;
   isActive: boolean;
+  /** False for a newly created account that has never been activated. */
+  hasActivatedBefore?: boolean;
   disabled?: boolean;
   hideTrigger?: boolean;
   open?: boolean;
@@ -34,6 +37,7 @@ export function UserAccountStatusConfirm({
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
   const open = openProp ?? uncontrolledOpen;
   const setOpen = onOpenChange ?? setUncontrolledOpen;
+  const isFirstActivation = !isActive && !hasActivatedBefore;
 
   return (
     <>
@@ -55,7 +59,9 @@ export function UserAccountStatusConfirm({
         title={
           isActive
             ? t("people.deactivate.title")
-            : t("people.reactivate.title")
+            : isFirstActivation
+              ? t("people.activate.title")
+              : t("people.reactivate.title")
         }
         description={
           isActive ? (
@@ -68,6 +74,8 @@ export function UserAccountStatusConfirm({
                 <li>{t("people.deactivate.effectDelegations")}</li>
               </ul>
             </div>
+          ) : isFirstActivation ? (
+            t("people.activate.description", undefined, { name: fullName })
           ) : (
             t("people.reactivate.description", undefined, { name: fullName })
           )
@@ -75,7 +83,9 @@ export function UserAccountStatusConfirm({
         confirmLabel={
           isActive
             ? t("people.deactivate.confirm")
-            : t("people.reactivate.confirm")
+            : isFirstActivation
+              ? t("people.activate.confirm")
+              : t("people.reactivate.confirm")
         }
         confirmVariant={isActive ? "destructive" : "default"}
         pending={mutation.isPending}
@@ -83,7 +93,9 @@ export function UserAccountStatusConfirm({
           const toastId = toast.loading(
             isActive
               ? t("people.status.deactivating")
-              : t("people.status.reactivating"),
+              : isFirstActivation
+                ? t("people.status.activating")
+                : t("people.status.reactivating"),
           );
           void mutation.mutateAsync({ isActive: !isActive }).then((res) => {
             if (res.error) {
@@ -98,7 +110,9 @@ export function UserAccountStatusConfirm({
             toast.success(
               isActive
                 ? t("people.status.deactivated")
-                : t("people.status.reactivated"),
+                : isFirstActivation
+                  ? t("people.status.activated")
+                  : t("people.status.reactivated"),
               { id: toastId },
             );
             if (res.data) {

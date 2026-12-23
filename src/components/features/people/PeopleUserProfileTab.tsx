@@ -14,6 +14,7 @@ import { DetailCard, DetailFieldRow } from "@/components/cards/detail-ui";
 import { UserRoleAssignmentsCard } from "@/components/features/people/UserRoleAssignmentsCard";
 import { Button } from "@/components/ui/button";
 import { t } from "@/i18n/t";
+import { formatOrgDisplayName } from "@/lib/organization/format-org-label";
 import { ROLE } from "@/lib/rbac/roles";
 import { useSessionRoles } from "@/store/sessionUserStore";
 import type { UserResponseDto } from "@/types/dto/users/users.dto";
@@ -63,6 +64,7 @@ export function PeopleUserProfileTab({
   canEditProfile,
   canViewRoleAssignments,
   canAssignRoles,
+  isSelf,
   canDesignateInterim,
   onEditAccount,
   onEditProfile,
@@ -73,6 +75,7 @@ export function PeopleUserProfileTab({
   canEditProfile: boolean;
   canViewRoleAssignments: boolean;
   canAssignRoles: boolean;
+  isSelf?: boolean;
   canDesignateInterim: boolean;
   onEditAccount: () => void;
   onEditProfile: () => void;
@@ -143,12 +146,12 @@ export function PeopleUserProfileTab({
           <DetailFieldRow
             icon={Briefcase}
             label={t("people.profile.field.pole")}
-            value={user.org.poleName ?? unset}
+            value={formatOrgDisplayName(user.org.poleName) ?? unset}
           />
           <DetailFieldRow
             icon={MapPin}
             label={t("people.profile.field.department")}
-            value={user.org.departmentName ?? unset}
+            value={formatOrgDisplayName(user.org.departmentName) ?? unset}
           />
           <DetailFieldRow
             icon={CalendarClock}
@@ -162,6 +165,7 @@ export function PeopleUserProfileTab({
             className="md:col-span-2"
             userId={user.userId}
             canAssign={canAssignRoles}
+            isSelf={isSelf}
             canDesignateInterim={canDesignateInterim}
             onDesignateInterim={onDesignateInterim}
           />

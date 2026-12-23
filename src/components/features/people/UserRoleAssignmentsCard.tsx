@@ -19,11 +19,14 @@ import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
 import { isDelegatableLeadRoleAssignment } from "@/lib/people/lead-delegation";
 import { CATALOG_PERMISSION } from "@/lib/rbac/catalog-permission-codes";
-import { roleLabel } from "@/lib/rbac/roles";
+import { ROLE, roleLabel } from "@/lib/rbac/roles";
 import { cn } from "@/lib/utils";
+import { Skeleton } from "@/components/ui/skeleton";
 import type { RoleAssignmentDto } from "@/types/dto/roles/role-assignments.dto";
 
 const EMPTY_ROLE_ASSIGNMENT_ROWS: RoleAssignmentDto[] = [];
+
+const ADMIN_ROLE_CODES = new Set<string>([ROLE.SYS_ADMIN, ROLE.GERANT, ROLE.ASS_ADMIN]);
 
 function scopeLabel(row: RoleAssignmentDto) {
   if (row.scopeType === "GLOBAL") return "Global";
@@ -34,12 +37,14 @@ function scopeLabel(row: RoleAssignmentDto) {
 export function UserRoleAssignmentsCard({
   userId,
   canAssign,
+  isSelf = false,
   canDesignateInterim,
   className,
   onDesignateInterim,
 }: {
   userId: string;
   canAssign: boolean;
+  isSelf?: boolean;
   canDesignateInterim: boolean;
   className?: string;
   onDesignateInterim?: (roleAssignmentId: string | undefined) => void;
@@ -79,7 +84,17 @@ export function UserRoleAssignmentsCard({
         key: "role",
         label: t("people.roleAssignments.column.role"),
         priority: "high",
-        render: (_v, row) => roleLabel(roleCodeById.get(row.roleId) ?? row.roleId),
+        render: (_v, row) => {
+          const code = roleCodeById.get(row.roleId);
+          if (!code) {
+            return rolesQuery.isPending ? (
+              <Skeleton className="h-5 w-28" aria-hidden />
+            ) : (
+              <span className="text-muted-foreground">{t("people.roleAssignments.roleUnknown")}</span>
+            );
+          }
+          return roleLabel(code);
+        },
       },
       {
         key: "scope",
@@ -103,7 +118,8 @@ export function UserRoleAssignmentsCard({
             canDesignateInterim &&
             Boolean(onDesignateInterim) &&
             isDelegatableLeadRoleAssignment(roleCode, row.isDelegate);
-          if (!showDesignate && !canAssign) return null;
+          const canRemove = canAssign && !(isSelf && ADMIN_ROLE_CODES.has(roleCode));
+          if (!showDesignate && !canRemove) return null;
           return (
             <div className="flex justify-end gap-0.5">
               {showDesignate ? (
@@ -118,7 +134,7 @@ export function UserRoleAssignmentsCard({
                   <UserRoundCheck size={16} aria-hidden />
                 </Button>
               ) : null}
-              {canAssign ? (
+              {canRemove ? (
                 <Button
                   type="button"
                   variant="ghost"
@@ -135,7 +151,7 @@ export function UserRoleAssignmentsCard({
         },
       },
     ],
-    [canAssign, canDesignateInterim, onDesignateInterim, roleCodeById],
+    [canAssign, canDesignateInterim, isSelf, onDesignateInterim, roleCodeById, rolesQuery.isPending],
   );
 
   const addRoleAction = canAssign ? (

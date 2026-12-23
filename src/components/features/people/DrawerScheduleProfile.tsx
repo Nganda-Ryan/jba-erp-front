@@ -10,26 +10,22 @@ import {
   DrawerTitle,
 } from "@/components/ui/drawer";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useScheduleProfile } from "@/hooks/useScheduleProfile";
+import { useMyScheduleProfile } from "@/hooks/useScheduleProfile";
 import { t } from "@/i18n/t";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
 
 export function DrawerScheduleProfile({
   open,
   onOpenChange,
-  scheduleProfileId,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  scheduleProfileId: string | null | undefined;
 }) {
-  const query = useScheduleProfile(
-    open ? scheduleProfileId : null,
-  );
+  const query = useMyScheduleProfile(open);
   const profile = query.data?.error ? null : query.data?.data;
   const error =
     query.data?.error === true
-      ? getApiErrorMessage(query.data, t("me.schedule.loading"))
+      ? getApiErrorMessage(query.data, t("errors.me.schedule"))
       : null;
 
   return (
@@ -38,12 +34,22 @@ export function DrawerScheduleProfile({
         <DrawerHeader className="border-b border-border px-4">
           <DrawerTitle>{t("me.schedule.drawerTitle")}</DrawerTitle>
           <DrawerDescription>
-            {profile?.name ?? t("me.schedule.loading")}
+            {error
+              ? t("errors.me.schedule")
+              : (profile?.name ?? t("me.schedule.loading"))}
           </DrawerDescription>
         </DrawerHeader>
         <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4">
           {query.isPending ? (
-            <Skeleton className="h-32 w-full" />
+            <div
+              className="space-y-3"
+              role="status"
+              aria-label={t("layout.loading")}
+            >
+              <Skeleton className="h-16 w-full" />
+              <Skeleton className="h-16 w-full" />
+              <Skeleton className="h-16 w-full" />
+            </div>
           ) : error ? (
             <p className="text-sm text-destructive" role="alert">
               {error}
@@ -75,9 +81,14 @@ export function DrawerScheduleProfile({
             <p className="text-sm text-muted-foreground">{t("me.info.unset")}</p>
           )}
         </div>
-        <DrawerFooter className="flex-row justify-end gap-2">
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-            Fermer
+        <DrawerFooter className="flex-row gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            className="h-9 min-w-0 flex-1"
+            onClick={() => onOpenChange(false)}
+          >
+            {t("me.schedule.close")}
           </Button>
         </DrawerFooter>
       </DrawerContent>

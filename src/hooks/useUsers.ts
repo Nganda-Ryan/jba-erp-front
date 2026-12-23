@@ -49,9 +49,7 @@ function patchUserInListCaches(
 
     const queryParams = key[2] as UserListQueryDto | undefined;
     let items = cached.data.items.map((item) =>
-      item.userId === updated.userId
-        ? { ...item, isActive: updated.isActive }
-        : item,
+      item.userId === updated.userId ? { ...item, ...updated } : item,
     );
 
     if (queryParams?.isActive === false && updated.isActive) {
@@ -71,10 +69,12 @@ function patchUserInListCaches(
 
   queryClient.setQueryData<ApiResponse<UserResponseDto>>(
     [...usersRootKey, "detail", updated.userId],
-    (cached) => {
-      if (!cached || cached.error || !cached.data) return cached;
-      return { ...cached, data: { ...cached.data, isActive: updated.isActive } };
-    },
+    (cached) => ({
+      error: false,
+      code: null,
+      detail: null,
+      data: cached?.data ? { ...cached.data, ...updated } : updated,
+    }),
   );
 }
 
@@ -139,8 +139,17 @@ export function useUserStatus(id: string) {
       updateUserStatusAction(id, body),
     onSuccess: async (res) => {
       if (res.error || !res.data) return;
-      patchUserInListCaches(queryClient, res.data);
-      await invalidateAllUsers(queryClient);
+      const updated = res.data;
+      patchUserInListCaches(queryClient, updated);
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: [...usersRootKey],
+          predicate: (query) =>
+            query.queryKey[1] !== "detail" || query.queryKey[2] !== updated.userId,
+        }),
+        queryClient.invalidateQueries({ queryKey: ["auth", "me"] }),
+        queryClient.invalidateQueries({ queryKey: ["org-tree"] }),
+      ]);
     },
   });
 }

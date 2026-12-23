@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   useCallback,
   useDeferredValue,
+  useEffect,
   useMemo,
   useState,
 } from "react";
@@ -21,6 +22,14 @@ import { replaceSearchParams } from "@/lib/navigation/replace-search-params";
 import { buildOrgIndex } from "@/lib/org-chart/build-org-index";
 import { expandedSetsForLevel } from "@/lib/org-chart/chart-level";
 import { filterOrgTree } from "@/lib/org-chart/filter-org-tree";
+import {
+  hasOrgChartFilterOverrides,
+  ORG_CHART_DEFAULT_LEVEL,
+  ORG_CHART_FILTER_URL_RESET,
+  ORG_CHART_SEARCH_DEBOUNCE_MS,
+  parseOrgChartLevel,
+  readOrgChartFiltersFromSearchParams,
+} from "@/lib/org-chart/org-chart-url-params";
 import type { DepartmentDetailDto } from "@/types/dto/organization/departments.dto";
 import type { OrgTreeDto } from "@/types/dto/organization/org-tree.dto";
 
@@ -91,17 +100,34 @@ export function OrganizationChartTab() {
   const isDesktopLayout = useMediaQuery("(min-width: 768px)");
   const isLargeLayout = useMediaQuery("(min-width: 1024px)");
 
+  const urlFilters = readOrgChartFiltersFromSearchParams(
+    (key) => searchParams.get(key),
+  );
+  const { departmentId, showInactive } = urlFilters;
+  const urlQ = urlFilters.q;
+  const levelUrlKey = `${searchParams.get("level") ?? ""}|${urlQ}`;
+
+  const replaceParams = useCallback(
+    (patch: Record<string, string | null>) => {
+      replaceSearchParams(pathname, patch);
+    },
+    [pathname],
+  );
+
   const treeQuery = useOrgTree();
   const source = treeQuery.data?.error ? null : treeQuery.data?.data;
 
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(urlQ);
   const deferredQuery = useDeferredValue(query);
-  const [departmentId, setDepartmentId] = useState("");
-  const [showInactive, setShowInactive] = useState(false);
-  const [chartLevel, setChartLevel] = useState(2);
+  const [prevUrlQ, setPrevUrlQ] = useState(urlQ);
+  if (urlQ !== prevUrlQ) {
+    setPrevUrlQ(urlQ);
+    setQuery(urlQ);
+  }
+
+  const [chartLevel, setChartLevel] = useState(urlFilters.chartLevel);
   const [expandedDepartments, setExpandedDepartments] = useState<Set<string>>(new Set());
   const [expandedPoles, setExpandedPoles] = useState<Set<string>>(new Set());
-  const [expansionsInitialized, setExpansionsInitialized] = useState(false);
   const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
   const [quickOpen, setQuickOpen] = useState(false);
   const [departmentDetailId, setDepartmentDetailId] = useState<string | null>(null);
@@ -156,14 +182,29 @@ export function OrganizationChartTab() {
     return set;
   }, [expandedPoles, filtered?.expandedPoleIds, searchActive]);
 
-  // Initialize expansions on the first loaded tree only; a background refetch
-  // returns a new object and must not reset the user's manual toggles.
-  if (source && !expansionsInitialized) {
-    setExpansionsInitialized(true);
-    const { departmentIds, poleIds } = expandedSetsForLevel(chartLevel, source);
-    setExpandedDepartments(departmentIds);
-    setExpandedPoles(poleIds);
-  }
+  useEffect(() => {
+    const [levelPart, qPart] = levelUrlKey.split("|");
+    const nextLevel = parseOrgChartLevel(levelPart || null, qPart ?? "");
+    setChartLevel(nextLevel);
+    if (source && nextLevel >= 1) {
+      const { departmentIds, poleIds } = expandedSetsForLevel(nextLevel, source);
+      setExpandedDepartments(departmentIds);
+      setExpandedPoles(poleIds);
+    }
+  }, [levelUrlKey, source]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const trimmed = query.trim();
+      const currentQ =
+        typeof window === "undefined"
+          ? urlQ
+          : new URLSearchParams(window.location.search).get("q") ?? "";
+      if (trimmed === currentQ.trim()) return;
+      replaceParams({ q: trimmed || null });
+    }, ORG_CHART_SEARCH_DEBOUNCE_MS);
+    return () => window.clearTimeout(timer);
+  }, [query, replaceParams, urlQ]);
 
   const applyChartLevel = useCallback(
     (level: number) => {
@@ -171,9 +212,20 @@ export function OrganizationChartTab() {
       const { departmentIds, poleIds } = expandedSetsForLevel(level, treeData);
       setExpandedDepartments(departmentIds);
       setExpandedPoles(poleIds);
+      replaceParams({
+        level: level === ORG_CHART_DEFAULT_LEVEL ? null : String(level),
+      });
     },
-    [treeData],
+    [treeData, replaceParams],
   );
+
+  const resetFilters = useCallback(() => {
+    replaceParams(ORG_CHART_FILTER_URL_RESET);
+    setQuery("");
+    applyChartLevel(ORG_CHART_DEFAULT_LEVEL);
+  }, [applyChartLevel, replaceParams]);
+
+  const showResetFilters = hasOrgChartFilterOverrides(urlFilters);
 
   const toggleDepartment = useCallback((id: string) => {
     setChartLevel(-1);
@@ -295,16 +347,17 @@ export function OrganizationChartTab() {
         departmentOptions={departmentOptions}
         chartLevel={chartLevel}
         showInactive={showInactive}
+        showResetFilters={showResetFilters}
         onViewChange={setView}
-        onDepartmentChange={setDepartmentId}
-        onQueryChange={(value) => {
-          setQuery(value);
-          if (value.trim()) {
-            setChartLevel(-1);
-          }
+        onDepartmentChange={(value) => {
+          replaceParams({ departmentId: value || null });
         }}
+        onQueryChange={setQuery}
         onLevelChange={applyChartLevel}
-        onShowInactiveChange={setShowInactive}
+        onShowInactiveChange={(value) => {
+          replaceParams({ inactive: value ? "1" : null });
+        }}
+        onResetFilters={resetFilters}
       />
 
       {filtered?.isEmpty ? (
@@ -351,6 +404,12 @@ export function OrganizationChartTab() {
           <OrgChartListTree
             tree={chartTree}
             index={index}
+            searchActive={searchActive}
+            expandedDepartmentIds={effectiveExpandedDepartments}
+            expandedPoleIds={effectiveExpandedPoles}
+            highlightDepartmentIds={filtered?.highlightDepartmentIds ?? EMPTY_SET}
+            highlightPoleIds={filtered?.highlightPoleIds ?? EMPTY_SET}
+            highlightMemberIds={filtered?.highlightMemberIds ?? EMPTY_SET}
             onOpenDepartment={setDepartmentDetailId}
             onOpenPole={openPole}
             onSelectMember={selectMember}
