@@ -20,7 +20,20 @@ function detailsRecord(details: unknown): Record<string, unknown> | null {
   return details as Record<string, unknown>;
 }
 
-/** Champ cible API (`details.field` ou première clé métier connue). */
+/** Zod route validation: `details.fields[name] = [{ type }]`. */
+export function resolveZodFieldIssues(
+  details: unknown,
+): Record<string, Array<{ type: string }>> | null {
+  const record = detailsRecord(details);
+  if (!record) return null;
+  const fields = record.fields;
+  if (fields === null || typeof fields !== "object" || Array.isArray(fields)) {
+    return null;
+  }
+  return fields as Record<string, Array<{ type: string }>>;
+}
+
+/** Champ cible API (`details.field`, `details.fields`, ou première clé métier connue). */
 export function resolveDetailsField(details: unknown): string | null {
   const record = detailsRecord(details);
   if (!record) return null;
@@ -28,7 +41,12 @@ export function resolveDetailsField(details: unknown): string | null {
   if (typeof field === "string" && field.trim().length > 0) {
     return field.trim();
   }
-  const keys = Object.keys(record);
+  const zodFields = resolveZodFieldIssues(details);
+  if (zodFields) {
+    const names = Object.keys(zodFields);
+    if (names.length > 0) return names[0]!;
+  }
+  const keys = Object.keys(record).filter((key) => key !== "fields" && key !== "reason");
   return keys.length === 1 ? keys[0]! : null;
 }
 

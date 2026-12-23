@@ -3,6 +3,10 @@ import { toast } from "sonner";
 
 import { applyApiMutationError } from "@/hooks/useApiMutationError";
 import { t } from "@/i18n/t";
+import {
+  resolveDetailsField,
+  resolveZodFieldIssues,
+} from "@/lib/api/api-error-behavior";
 import { ErrorCode } from "@/lib/constants/error-codes.enum";
 import type { ApiResponse } from "@/types/api-response";
 
@@ -11,14 +15,44 @@ type CreateAccountFormValues = {
   lastName: string;
   email: string;
   timezone: string;
+  roleCodes: string[];
+  scheduleProfileId: string;
+  poleId: string | null;
 };
 
-function detailsHasKey(details: unknown, key: string): boolean {
-  return (
-    details !== null &&
-    typeof details === "object" &&
-    key in (details as Record<string, unknown>)
-  );
+const CREATE_ACCOUNT_FORM_FIELDS = new Set<string>([
+  "firstName",
+  "lastName",
+  "email",
+  "timezone",
+  "roleCodes",
+  "scheduleProfileId",
+  "poleId",
+]);
+
+function asCreateAccountFormField(
+  apiField: string | null,
+): keyof CreateAccountFormValues | null {
+  if (!apiField || !CREATE_ACCOUNT_FORM_FIELDS.has(apiField)) {
+    return null;
+  }
+  return apiField as keyof CreateAccountFormValues;
+}
+
+function validationMessageForCreateAccountField(
+  field: keyof CreateAccountFormValues,
+  details: unknown,
+): string {
+  if (field === "email") {
+    const issues = resolveZodFieldIssues(details)?.email;
+    const invalidFormat = issues?.some(
+      (issue) => issue.type === "INVALID_FORMAT" || issue.type === "INVALID_STRING",
+    );
+    if (invalidFormat) {
+      return t("people.form.emailInvalid");
+    }
+  }
+  return t("errors.VAL_1301");
 }
 
 export function applyCreateAccountFormApiErrors(
@@ -26,7 +60,7 @@ export function applyCreateAccountFormApiErrors(
   setError: UseFormSetError<CreateAccountFormValues>,
   toastId?: string | number,
 ): boolean {
-  if (!res.error || !res.code) return false;
+  if (!res.error) return false;
 
   if (res.code === ErrorCode.USER_ALREADY_EXISTS) {
     setError("email", { message: t("errors.USER_1102") });
@@ -41,23 +75,12 @@ export function applyCreateAccountFormApiErrors(
   }
 
   if (res.code === ErrorCode.VALIDATION_ERROR) {
-    if (detailsHasKey(res.details, "email")) {
-      setError("email", { message: t("errors.VAL_1301") });
-      if (toastId !== undefined) toast.dismiss(toastId);
-      return true;
-    }
-    if (detailsHasKey(res.details, "firstName")) {
-      setError("firstName", { message: t("errors.VAL_1301") });
-      if (toastId !== undefined) toast.dismiss(toastId);
-      return true;
-    }
-    if (detailsHasKey(res.details, "lastName")) {
-      setError("lastName", { message: t("errors.VAL_1301") });
-      if (toastId !== undefined) toast.dismiss(toastId);
-      return true;
-    }
-    if (detailsHasKey(res.details, "timezone")) {
-      setError("timezone", { message: t("errors.VAL_1301") });
+    const apiField = resolveDetailsField(res.details);
+    const formField = asCreateAccountFormField(apiField);
+    if (formField) {
+      setError(formField, {
+        message: validationMessageForCreateAccountField(formField, res.details),
+      });
       if (toastId !== undefined) toast.dismiss(toastId);
       return true;
     }

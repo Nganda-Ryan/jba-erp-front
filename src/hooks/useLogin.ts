@@ -5,8 +5,16 @@ import { useRouter } from "next/navigation";
 
 import { authLoginAction } from "@/actions/authentication.actions";
 import { getApiErrorMessage } from "@/lib/api/api-error-message";
+import { ErrorCode } from "@/lib/constants/error-codes.enum";
 import { safePostLoginPath } from "@/lib/utils";
 import { t } from "@/i18n/t";
+
+function loginErrorFallback(code: string | null): string {
+  if (code === ErrorCode.INTERNAL_SERVER_ERROR || code === "500") {
+    return t("errors.loginUnavailable");
+  }
+  return t("errors.login");
+}
 
 export function useLogin(callbackUrl?: string | null) {
   const router = useRouter();
@@ -15,7 +23,7 @@ export function useLogin(callbackUrl?: string | null) {
     mutationFn: async (credentials: { email: string; password: string }) => {
       const result = await authLoginAction(credentials);
       if (result.error) {
-        throw new Error(getApiErrorMessage(result, t("errors.login")));
+        throw new Error(getApiErrorMessage(result, loginErrorFallback(result.code)));
       }
       return result.data;
     },

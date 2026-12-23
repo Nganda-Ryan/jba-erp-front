@@ -35,6 +35,7 @@ import {
   DEFAULT_IANA_TIMEZONE,
   listIanaTimeZones,
 } from "@/lib/timezone/iana-timezones";
+import { isAccountEmailFormatValid } from "@/lib/validation/account-email";
 
 type FormValues = {
   firstName: string;
@@ -140,9 +141,12 @@ export function DrawerCreateAccount({
     });
 
     if (res.error) {
-      if (applyCreateAccountFormApiErrors(res, setError, toastId)) {
-        return;
-      }
+      applyCreateAccountFormApiErrors(res, setError, toastId);
+      return;
+    }
+
+    if (!res.data?.userId) {
+      toast.error(t("errors.users.create"), { id: toastId });
       return;
     }
 
@@ -253,11 +257,16 @@ export function DrawerCreateAccount({
                 <Input
                   id="account-email"
                   type="email"
+                  inputMode="email"
+                  autoComplete="email"
                   autoCapitalize="none"
                   aria-required
                   aria-invalid={Boolean(errors.email)}
                   {...register("email", {
                     required: t("people.form.emailRequired"),
+                    validate: (value) =>
+                      isAccountEmailFormatValid(value) ||
+                      t("people.form.emailInvalid"),
                     onChange: (event) => {
                       event.target.value = event.target.value
                         .trim()

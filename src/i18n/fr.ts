@@ -14,6 +14,8 @@ export const fr = {
   "errors.generic": "Une erreur est survenue.",
   "errors.login":
     "Connexion impossible. Vérifiez l’adresse e-mail et le mot de passe.",
+  "errors.loginUnavailable":
+    "Connexion impossible pour le moment. Réessayez dans quelques instants.",
   "errors.loginAccess":
     "Connexion impossible. Vérifiez que votre compte existe et qu’il est actif.",
   "errors.apiNotFound":
@@ -248,6 +250,8 @@ export const fr = {
   "people.form.nameRequired": "Le nom est obligatoire.",
   "people.form.email": "Email",
   "people.form.emailRequired": "L’email est obligatoire.",
+  "people.form.emailInvalid":
+    "Saisissez une adresse valide (ex. prenom.nom@entreprise.com).",
   "people.form.emailHelp": "Cette adresse est utilisée pour la connexion.",
   "people.form.roles": "Rôles",
   "people.form.rolesRequired": "Choisissez au moins un rôle.",

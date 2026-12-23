@@ -8,7 +8,7 @@ import { fr } from "@/i18n/fr";
 describe("getApiErrorMessage", () => {
   for (const code of Object.values(ErrorCode)) {
     it(`mappe ${code}`, () => {
-      const message = getApiErrorMessage({ code, detail: "x" });
+      const message = getApiErrorMessage({ code, detail: code });
       assert.notEqual(message, "x");
       assert.ok(message.length > 0);
     });
@@ -26,6 +26,26 @@ describe("getApiErrorMessage", () => {
     assert.equal(
       getApiErrorMessage({ code: "403", detail: "" }),
       fr["errors.PERM_1201"],
+    );
+  });
+
+  it("SYS_2101 avec repli métier → repli (pas message interne)", () => {
+    assert.equal(
+      getApiErrorMessage(
+        { code: ErrorCode.INTERNAL_SERVER_ERROR, detail: ErrorCode.INTERNAL_SERVER_ERROR },
+        fr["errors.login"],
+      ),
+      fr["errors.login"],
+    );
+  });
+
+  it("SYS_2101 sans repli métier → message catalogue", () => {
+    assert.equal(
+      getApiErrorMessage({
+        code: ErrorCode.INTERNAL_SERVER_ERROR,
+        detail: ErrorCode.INTERNAL_SERVER_ERROR,
+      }),
+      fr["errors.SYS_2101"],
     );
   });
 

@@ -18,6 +18,7 @@ export function UserAccountStatusConfirm({
   hideTrigger = false,
   open: openProp,
   onOpenChange,
+  onStatusChanged,
 }: {
   userId: string;
   fullName: string;
@@ -26,6 +27,7 @@ export function UserAccountStatusConfirm({
   hideTrigger?: boolean;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  onStatusChanged?: (user: { userId: string; isActive: boolean }) => void;
 }) {
   const router = useRouter();
   const mutation = useUserStatus(userId);
@@ -99,6 +101,12 @@ export function UserAccountStatusConfirm({
                 : t("people.status.reactivated"),
               { id: toastId },
             );
+            if (res.data) {
+              onStatusChanged?.({
+                userId: res.data.userId,
+                isActive: res.data.isActive,
+              });
+            }
             setOpen(false);
           });
         }}

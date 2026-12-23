@@ -417,6 +417,13 @@ export function PeopleDirectoryClient() {
           userId={sheetUser.userId}
           fullName={sheetUser.fullName}
           isActive={sheetUser.isActive}
+          onStatusChanged={({ userId, isActive: nextActive }) => {
+            setSheetUser((prev) =>
+              prev && prev.userId === userId
+                ? { ...prev, isActive: nextActive }
+                : prev,
+            );
+          }}
         />
       ) : null}
     </>

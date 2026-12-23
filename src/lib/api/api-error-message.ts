@@ -4,8 +4,21 @@ import type { ApiResponse } from "@/types/api-response";
 
 const KNOWN_ERROR_CODES = new Set<string>(Object.values(ErrorCode));
 
+/** Codes too generic for end users when a screen provides a contextual fallback. */
+const CONTEXTUAL_FALLBACK_SERVER_CODES = new Set<string>([
+  ErrorCode.INTERNAL_SERVER_ERROR,
+  "500",
+]);
+
 function isKnownErrorCode(code: string): code is ErrorCode {
   return KNOWN_ERROR_CODES.has(code);
+}
+
+function preferContextualFallback(code: string | null, fallback: string): boolean {
+  if (!code || !CONTEXTUAL_FALLBACK_SERVER_CODES.has(code)) {
+    return false;
+  }
+  return fallback !== t("errors.generic");
 }
 
 function uploadValidationMessage(details: unknown): string | null {
@@ -51,6 +64,10 @@ export function getApiErrorMessage(
 
   if (code === "CONFIG_BASE_URL") {
     return t("errors.configBaseUrl", fallback);
+  }
+
+  if (preferContextualFallback(code, fallback)) {
+    return fallback;
   }
 
   if (

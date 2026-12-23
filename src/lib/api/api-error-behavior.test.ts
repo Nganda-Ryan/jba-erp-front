@@ -42,4 +42,13 @@ describe("resolveDetailsField", () => {
   it("retombe sur une seule clé métier", () => {
     assert.equal(resolveDetailsField({ departmentId: "x" }), "departmentId");
   });
+
+  it("lit details.fields (validation Zod)", () => {
+    assert.equal(
+      resolveDetailsField({
+        fields: { email: [{ type: "INVALID_FORMAT" }] },
+      }),
+      "email",
+    );
+  });
 });
